@@ -40,6 +40,22 @@ language sql stable security definer set search_path = public as $$
   select exists (select 1 from members where household_id = h and user_id = auth.uid());
 $$;
 
+-- Vem ser vad: en lista med fältet "sh" (lista med användar-id) syns bara för dem.
+-- Utan "sh" syns listan för alla i hushållet. Varor följer sin lista (fältet "list", annars "main").
+create or replace function public.list_open(h uuid, lid text) returns boolean
+language sql stable security definer set search_path = public as $$
+  select coalesce((
+    select jsonb_typeof(data->'sh') is distinct from 'array' or (data->'sh') ? auth.uid()::text
+    from docs where household_id = h and col = 'lists' and id = lid), true);
+$$;
+create or replace function public.can_see(h uuid, c text, i text, d jsonb) returns boolean
+language sql stable security definer set search_path = public as $$
+  select is_member(h) and case
+    when c = 'lists' then jsonb_typeof(d->'sh') is distinct from 'array' or (d->'sh') ? auth.uid()::text
+    when c = 'items' then list_open(h, coalesce(d->>'list', 'main'))
+    else true end;
+$$;
+
 alter table public.households enable row level security;
 alter table public.members enable row level security;
 alter table public.docs enable row level security;
@@ -57,13 +73,13 @@ create policy "members leave self" on public.members for delete to authenticated
   using (user_id = auth.uid());
 
 drop policy if exists "docs read" on public.docs;
-create policy "docs read" on public.docs for select to authenticated using (is_member(household_id));
+create policy "docs read" on public.docs for select to authenticated using (can_see(household_id, col, id, data));
 drop policy if exists "docs insert" on public.docs;
 create policy "docs insert" on public.docs for insert to authenticated with check (is_member(household_id));
 drop policy if exists "docs update" on public.docs;
-create policy "docs update" on public.docs for update to authenticated using (is_member(household_id)) with check (is_member(household_id));
+create policy "docs update" on public.docs for update to authenticated using (can_see(household_id, col, id, data)) with check (is_member(household_id));
 drop policy if exists "docs delete" on public.docs;
-create policy "docs delete" on public.docs for delete to authenticated using (is_member(household_id));
+create policy "docs delete" on public.docs for delete to authenticated using (can_see(household_id, col, id, data));
 
 -- Skapa ett nytt hushåll och bli medlem.
 create or replace function public.create_household(hh_name text, member_name text)
@@ -105,6 +121,8 @@ grant select on public.households to authenticated;
 grant select, update, delete on public.members to authenticated;
 grant select, insert, update, delete on public.docs to authenticated;
 grant execute on function public.is_member(uuid) to authenticated;
+grant execute on function public.list_open(uuid, text) to authenticated;
+grant execute on function public.can_see(uuid, text, text, jsonb) to authenticated;
 revoke all on public.households, public.members, public.docs from anon;
 
 -- Liveuppdateringar

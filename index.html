@@ -192,6 +192,9 @@ h1,h2{font-size:34px;line-height:1.05;font-weight:700;letter-spacing:-.02em;marg
 .panel .card b{font-size:26px}
 
 .lhead{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+.lshare{font:inherit;font-size:13px;color:var(--mute);background:none;border:1px solid var(--line);border-radius:999px;padding:4px 10px;white-space:nowrap;flex:none}
+.lshare[hidden]{display:none}
+.sheet .irow.me{color:var(--mute)}
 .count{color:var(--mute);font-size:15px;white-space:nowrap}
 .prog{height:4px;background:var(--line);border-radius:3px;overflow:hidden;margin:0 0 6px}
 .prog div{height:100%;background:var(--or);width:0;transition:width .3s}
@@ -337,7 +340,7 @@ h1,h2{font-size:34px;line-height:1.05;font-weight:700;letter-spacing:-.02em;marg
   <section class="pane list" aria-label="Listan">
     <div class="top"><button type="button" class="hidebtn" id="hideDone" hidden></button><span class="count" id="count"></span></div>
     <div class="lists" id="lists"></div>
-    <div class="lhead"><h2><button type="button" id="lname" class="lname" aria-label="Byt namn på listan"></button></h2></div>
+    <div class="lhead"><h2><button type="button" id="lname" class="lname" aria-label="Byt namn på listan"></button></h2><button type="button" id="lshare" class="lshare" hidden></button></div>
     <div class="prog"><div id="bar"></div></div>
     <form class="ladd" id="laddf" autocomplete="off"><span aria-hidden="true">+</span><input id="ladd" autocomplete="off" enterkeyhint="done" placeholder="Lägg till…" aria-label="Lägg till i listan"><div class="sug" id="lsug" role="listbox"></div></form>
     <div class="ltools"><button type="button" class="hidebtn" id="selBtn">Välj varor att flytta</button><button type="button" class="hidebtn" id="splitBtn" hidden>🏪 Dela upp på butiker</button></div>
@@ -471,6 +474,14 @@ h1,h2{font-size:34px;line-height:1.05;font-weight:700;letter-spacing:-.02em;marg
     <label for="msh-n">Tillfälle</label><input id="msh-n" autocomplete="off" maxlength="40" placeholder="T.ex. Julafton, Nyår, Lucia-fika">
     <label for="msh-w">När (valfritt)</label><input id="msh-w" autocomplete="off" maxlength="30" placeholder="T.ex. 24 dec">
     <div class="acts"><button type="button" class="btn del" id="msh-del">Ta bort tillfället</button><span style="display:flex;gap:8px"><button type="button" class="btn" id="msh-x">Avbryt</button><button class="btn pri">Spara</button></span></div>
+  </form>
+</div>
+<div class="sheet-bg" id="ssh-bg">
+  <form class="sheet" id="ssh" role="dialog" aria-modal="true" aria-labelledby="ssh-t">
+    <h5 id="ssh-t">Vem ser listan?</h5>
+    <div id="ssh-l"></div>
+    <p style="color:var(--mute);font-size:13px;margin:10px 0 0">De som inte är valda ser varken listan eller varorna i den.</p>
+    <div class="acts"><span></span><span style="display:flex;gap:8px"><button type="button" class="btn" id="ssh-x">Avbryt</button><button class="btn pri">Spara</button></span></div>
   </form>
 </div>
 <div class="conf" id="conf" role="status" aria-live="polite"></div>
@@ -882,7 +893,7 @@ let matCur=null;try{matCur=localStorage.getItem('inkop.mat')}catch(e){}
 const matTarget=()=>{if(listType(curList)==='mat')return curList;const L=allLists().filter(([id])=>listType(id)==='mat');return(L.find(([id])=>id===matCur)||L[0]||['main'])[0]};
 const createList=(type,name,emo)=>{const id=uid();if(!S.lists.main)write('lists','main',{name:DEF_NAME,at:0,type:'mat'});
  const base=name||TYPES[type].def,taken=new Set(allLists().map(([,l])=>l.name));let n=base,i=2;while(!name&&taken.has(n))n=base+' '+i++;
- write('lists',id,{name:n,at:Date.now(),type,by:meId||'',...(emo?{emo}:{})});return id};
+ write('lists',id,{name:n,at:Date.now(),type,by:meId||'',...(emo?{emo}:{}),...(shareOn()?{sh:[window.OKD_ME]}:{})});return id};
 const saveLocal=()=>{if(mode!=='local')return;try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}};
 const queue={};
 const write=(col,id,data)=>{
@@ -1191,7 +1202,7 @@ let hideDone=false;try{hideDone=localStorage.getItem('inkop.hide')==='1'}catch(e
 const listChips=mat=>{const L=allLists().filter(([id])=>!mat||listType(id)==='mat'),sel=mat?matTarget():curList;
  return (mat?'<span>Lägger till i</span>':'')+L.map(([id,l])=>{const n=items(id).filter(i=>!i.done).length;
   return `<button type="button" data-list="${esc(id)}" aria-pressed="${id===sel}">${mat?'':listEmo(id)+' '}${esc(l.name)}${n?`<small>${n}</small>`:''}</button>`}).join('')+`<button type="button" class="new" data-newlist="${mat?'mat':''}">+ Ny${mat?' matlista':' lista'}</button>`};
-const renderLists=()=>{fixCur();const lt=listType(curList);$('ladd').placeholder=lt==='todo'?'Lägg till att göra…':lt==='kop'?'Lägg till sak…':'Lägg till vara, t.ex. 2 l mjölk';$('lists').innerHTML=listChips(false);$('target').innerHTML=listChips(true);$('lname').textContent=listEmo(curList)+' '+listName(curList)};
+const renderLists=()=>{fixCur();const lt=listType(curList);$('ladd').placeholder=lt==='todo'?'Lägg till att göra…':lt==='kop'?'Lägg till sak…':'Lägg till vara, t.ex. 2 l mjölk';$('lists').innerHTML=listChips(false);$('target').innerHTML=listChips(true);$('lname').textContent=listEmo(curList)+' '+listName(curList);const sb2=$('lshare');sb2.hidden=!shareOn()||storeView!=null;if(!sb2.hidden)sb2.textContent=shareText(curList)};
 
 // ---------- startsidans översikt ----------
 const names={};let namesBusy=false;
@@ -1205,7 +1216,7 @@ const renderOverview=()=>{
  $('ov').innerHTML=L.map(([id,l])=>{
   const its=items(id),left=its.filter(i=>!i.done),t=listType(id);
   const who=[...new Set([l.by,...its.map(i=>i.by)].filter(Boolean))],others=who.filter(w=>w!==meId&&!sameAsMe(w));others.forEach(w=>ids.add(w));
-  const share=others.length?`<span class="av">${others.slice(0,3).map((w,i)=>`<span style="background:${AVC[i%AVC.length]}">${esc((names[w]||'?').charAt(0).toUpperCase())}</span>`).join('')}</span>Delad med ${esc(others.map(w=>names[w]||'någon').slice(0,2).join(', '))}${others.length>2?' m.fl.':''}`
+  const share=shareOn()?esc(shareText(id)):others.length?`<span class="av">${others.slice(0,3).map((w,i)=>`<span style="background:${AVC[i%AVC.length]}">${esc((names[w]||'?').charAt(0).toUpperCase())}</span>`).join('')}</span>Delad med ${esc(others.map(w=>names[w]||'någon').slice(0,2).join(', '))}${others.length>2?' m.fl.':''}`
    :(mode==='db'?'👤 Bara du hittills':'📱 Bara på den här enheten');
   const prev=left.slice(0,5).map(i=>i.name).join(', ');
   return `<button type="button" class="lc${id===curList?' on':''}" data-open="${esc(id)}"><div class="lc-top"><i>${listEmo(id)}</i><b>${esc(l.name)}</b><span class="n">${left.length}<em>${esc(unitWord(t,left.length))}</em></span></div>
@@ -1249,6 +1260,28 @@ const renderTpls=()=>{
    <div class="acts"><button type="button" class="btn pri" data-use="${esc(id)}">Använd</button><button type="button" class="btn" data-ren="${esc(id)}">Byt namn</button><button type="button" class="btn del" data-rm="${esc(id)}">Ta bort</button></div></div>`}).join('')
   :`<div class="empty"><b>🗒️</b>Inga mallar än.<br>När du trycker på "Handlingen klar" sparas listan här.</div>`;
 };
+// ---------- vem ser listan (bara i webbappen med hushåll) ----------
+const HM=()=>window.OKD_MEMBERS||null; // {userId: namn}
+const shareOn=()=>!!HM()&&!!window.OKD_ME;
+const shOf=id=>{const l=S.lists[id];return l&&Array.isArray(l.sh)?l.sh:null};
+const shareText=id=>{const sh=shOf(id),M=HM()||{},me=window.OKD_ME;
+ if(!sh)return '👪 Alla i familjen';
+ const o=[...new Set(sh.filter(u=>u!==me&&M[u]).map(u=>M[u]))];
+ return o.length?'👥 '+o.slice(0,2).join(', ')+(o.length>2?' m.fl.':''):'🔒 Bara du'};
+const openShare=id=>{const M=HM()||{},me=window.OKD_ME,sh=shOf(id);
+ const ppl=Object.entries(M).filter(([u,n])=>n).sort((a,b)=>a[0]===me?-1:b[0]===me?1:a[1].localeCompare(b[1],'sv'));
+ $('ssh-t').textContent='Vem ser '+listName(id)+'?';
+ $('ssh-l').innerHTML=`<label class="irow"><input type="checkbox" id="ssh-all"${sh?'':' checked'}><span class="it">Alla i familjen<span class="was">Även de som går med senare</span></span></label>`+
+  ppl.map(([u,n])=>`<label class="irow${u===me?' me':''}"><input type="checkbox" data-u="${esc(u)}"${u===me?' checked disabled':(!sh||sh.includes(u))?' checked':''}><span class="it">${esc(n)}${u===me?' (du)':''}</span></label>`).join('');
+ const sync=()=>{const all=$('ssh-all').checked;$('ssh-l').querySelectorAll('[data-u]').forEach(c=>{if(c.dataset.u!==me){if(all)c.checked=true;c.disabled=all}})};
+ $('ssh-all').onchange=sync;sync();
+ $('ssh').dataset.l=id;$('ssh-bg').classList.add('on')};
+$('ssh-x').onclick=()=>$('ssh-bg').classList.remove('on');
+$('ssh').onsubmit=e=>{e.preventDefault();const id=$('ssh').dataset.l,me=window.OKD_ME;$('ssh-bg').classList.remove('on');
+ const l={...(S.lists[id]||{name:listName(id),at:id==='main'?0:Date.now(),type:listType(id)})};
+ if($('ssh-all').checked)delete l.sh;else l.sh=[me,...[...$('ssh-l').querySelectorAll('[data-u]:checked')].map(c=>c.dataset.u).filter(u=>u!==me)];
+ write('lists',id,l);render();toast(shareText(id).replace(/^\S+ /,'Nu ser: '))};
+$('lshare').onclick=()=>openShare(curList);
 const render=()=>{if(typeof drawDest==='function'&&!$('free').value.trim()&&!fdBusy())drawDest();renderLists();renderOverview();renderStores();renderCards();renderList();renderTpls();renderMenu();if(typeof drawQbar==='function'&&$('qbar'))drawQbar()};
 
 // ---------- meny: rätter med varor som skickas till en inköpslista ----------
@@ -1828,7 +1861,7 @@ const keepUrl=()=>{if(!hh)return;const u=new URL(location.href);u.search='';u.se
 const inviteUrl=()=>{const u=new URL(location.href);u.search='';u.hash='';u.searchParams.set('hem',hh.code);return u.toString()};
 // namn på medlemmar
 meUser={profiles:async ids=>{const o={};ids.forEach(i=>{if(members[i])o[i]={name:members[i]}});return o}};
-const loadMembers=async()=>{const{data}=await sb.from('members').select('user_id,name').eq('household_id',hh.id);(data||[]).forEach(m=>{members[m.user_id]=m.name;delete names[m.user_id]});renderOverview()};
+const loadMembers=async()=>{const{data}=await sb.from('members').select('user_id,name').eq('household_id',hh.id);if(data){for(const k in members)delete members[k]}(data||[]).forEach(m=>{members[m.user_id]=m.name;delete names[m.user_id]});window.OKD_MEMBERS=members;window.OKD_ME=meId;render()};
 // samma person på en ny enhet får nytt id: visa inte sig själv som "delad med"
 function sameAsMe(w){return w!==meId&&!!members[w]&&members[w]===members[meId]}
 
@@ -1854,11 +1887,12 @@ const fetchAll=async()=>{
  for(const col in all){for(const id in S[col])if(pend[col+'/'+id])all[col][id]=S[col][id];S[col]=all[col]}
  render();
 };
+let refT=null;
 const subscribe=()=>{
  if(chan)sb.removeChannel(chan);
  chan=sb.channel('hh-'+hh.id)
   .on('postgres_changes',{event:'*',schema:'public',table:'docs',filter:'household_id=eq.'+hh.id},p=>{
-   if(p.eventType==='DELETE'){const o=p.old||{};if(o.household_id===hh.id)applyRow(o.col,o.id,null)}else applyRow(p.new.col,p.new.id,p.new.data);soon()})
+   if(p.eventType==='DELETE'){const o=p.old||{};if(o.household_id===hh.id)applyRow(o.col,o.id,null)}else{applyRow(p.new.col,p.new.id,p.new.data);if(p.new.col==='lists'){clearTimeout(refT);refT=setTimeout(()=>fetchAll().catch(()=>{}),400)}}soon()})
   .on('postgres_changes',{event:'DELETE',schema:'public',table:'docs'},p=>{const o=p.old||{};if(o.household_id===hh.id){applyRow(o.col,o.id,null);soon()}})
   .on('postgres_changes',{event:'*',schema:'public',table:'members',filter:'household_id=eq.'+hh.id},()=>loadMembers())
   .subscribe(async st=>{
@@ -1878,7 +1912,7 @@ const makeSampler=()=>({json:async(prompt,o)=>{
 // välkomst / inbjudan
 const welcome=(invited)=>new Promise(res=>{
  const bg=$('welbg'),f=$('wel');$('wel-t').textContent=invited?'Du är inbjuden till OK, done':'Välkommen till OK, done';
- $('wel-p').textContent=invited?'Listorna delas med alla i familjen som har länken. Skriv ditt namn så ser de andra vem som lagt till vad.':'Skriv ditt namn. Sedan kan du bjuda in familjen med en länk, så delar ni alla listor.';
+ $('wel-p').textContent=invited?'Skriv ditt namn. Sedan ser du de listor som delas med dig, och du väljer själv vem som ser dina egna listor.':'Skriv ditt namn. Sedan kan du bjuda in familjen med en länk och välja vem som ser varje lista.';
  $('wel-hw').hidden=!!invited;$('wel-n').value=lsGet(NKEY)||'';bg.classList.add('on');setTimeout(()=>$('wel-n').focus(),50);
  f.onsubmit=e=>{e.preventDefault();const n=$('wel-n').value.trim();if(!n){$('wel-n').focus();return}bg.classList.remove('on');const lk=$('wel-l').value.trim(),lc=(lk.match(/[?&]hem=([^&#\s]+)/)||[])[1]||(/^[\w-]{8,20}$/.test(lk)?lk:'');res({name:n.slice(0,40),hname:$('wel-h').value.trim(),code:lc?decodeURIComponent(lc):''})};
 });
