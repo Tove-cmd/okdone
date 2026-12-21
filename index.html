@@ -1105,7 +1105,7 @@ const rowHtml0=i=>{
  return `<div class="row${i.done?' done':''}">
   <button type="button" class="tap" data-t="${esc(i.id)}" aria-pressed="${!!i.done}" aria-label="${esc(i.name)}${i.done?', plockad':''}">
    <span class="chk" aria-hidden="true"></span><span class="dot" style="--c:${hex(i.col||CAT[i.cat]?.col)}" aria-hidden="true">${esc(i.emoji||'🛒')}</span>
-   <span class="nm">${esc(i.name)}${i.eko?'<span class="eko">Eko</span>':''}${i.fr&&i.fr.length?`<small class="fr">till ${esc(i.fr.join(', '))}</small>`:''}</span></button>
+   <span class="nm">${esc(i.name)}${i.eko?'<span class="eko">Eko</span>':''}${(()=>{const fr=(i.fr||[]).filter(f=>norm(f)!==norm(i.name));return fr.length?`<small class="fr">till ${esc(fr.join(', '))}</small>`:''})()}</span></button>
   <button type="button" class="qb${one?' one':''}" data-e="${esc(i.id)}" aria-label="Mängd och ändra, ${esc(fmt(i.qty||1,u))}">${one?'1':esc(fmt(i.qty||1,u))}</button></div>`;
 };
 
