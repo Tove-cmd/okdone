@@ -876,8 +876,10 @@ const write=(col,id,data)=>{
    else if(e&&e.code==='invalid_argument')toast('Du har bara läsrätt till den här listan.');
   })};
   queue[k]=(queue[k]||Promise.resolve()).then(go);
- }else saveLocal();
+ }else if(mode==='wait')waitQ.push([col,id,data]);else saveLocal();
 };
+// ändringar gjorda innan anslutningen är klar sparas när den är klar
+const waitQ=[];const flushWait=()=>waitQ.splice(0).forEach(([c,i,d])=>write(c,i,d));
 const setSync=(cls,txt)=>{const s=$('sync');s.className='sync '+cls;s.lastElementChild.textContent=txt};
 
 // ---------- åtgärder ----------
@@ -1702,7 +1704,7 @@ ro.observe($('cards'));
 // ---------- start: Supabase (delade listor) ----------
 // Konfig i config.js. Utan konfig körs appen lokalt på enheten.
 const CFG=window.PLUPPA||{};
-const goLocal=why=>{if(mode==='local')return;mode='local';loadLocal();setSync('',why||'Offline: alla listor sparas bara på den här enheten och delas inte');render()};
+const goLocal=why=>{if(mode==='local')return;mode='local';loadLocal();flushWait();setSync('',why||'Offline: alla listor sparas bara på den här enheten och delas inte');render()};
 const qs=new URLSearchParams(location.search);
 const HKEY='pluppa.hem',NKEY='pluppa.namn';
 let hh=null,sb=null,chan=null;const members={};
@@ -1804,7 +1806,7 @@ const start=async()=>{
    lsSet(NKEY,w.name);
   }
   lsSet(HKEY,hh.code);keepUrl();
-  clearTimeout(timer);mode='db';
+  clearTimeout(timer);mode='db';flushWait();
   sampler=makeSampler();
   await loadMembers();
   subscribe();
