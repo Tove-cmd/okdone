@@ -1247,8 +1247,9 @@ let mEdit=null;
 const openMenuSheet=id=>{mEdit=id||null;const m=id&&S.menus[id];$('msh-t').textContent=m?'Ändra tillfälle':'Nytt tillfälle';$('msh-n').value=m?m.name:'';$('msh-w').value=m&&m.when||'';$('msh-del').hidden=!m;$('msh-bg').classList.add('on');setTimeout(()=>$('msh-n').focus(),50)};
 const dishList=()=>{const mid=fixMenu();return Object.entries(S.dishes||{}).map(([id,d])=>({id,...d})).filter(d=>mid&&(d.m===mid||(!d.m||!S.menus[d.m])&&mid===menuList()[0].id)).sort((a,b)=>(a.at||0)-(b.at||0))};
 const mTarget=()=>{const L=allLists().filter(([id])=>listType(id)==='mat'),mm=curMenu&&S.menus[curMenu];return(mm&&L.find(([id])=>id===mm.l)||L.find(([id])=>id===menuTarget)||L.find(([id])=>id===matTarget())||L[0]||['main'])[0]};
-const ingHtml=(d,g,k)=>{const gg=guessFor('mat',g.name);return `<div class="ing"><span class="e" style="background:${hex(gg.col)}">${esc(gg.e||'🛒')}</span><span class="n">${esc(g.name)}</span><span class="q">${(g.unit||'st')==='st'&&(g.qty||1)===1?'':esc(fmt(g.qty||1,g.unit||'st'))}</span><button type="button" data-irm="${esc(d.id)}:${k}" aria-label="Ta bort ${esc(g.name)}">×</button></div>`};
-const renderMenu=()=>{if(!$('dishes'))return;const ds=dishList(),t=mTarget(),ms=menuList(),cm=curMenu&&S.menus[curMenu];
+const ingHtml=(d,g,k)=>{const gg=g.e?{e:g.e,col:g.col}:guessFor('mat',g.name);return `<div class="ing"><span class="e" style="background:${hex(gg.col)}">${esc(gg.e||'🛒')}</span><span class="n">${esc(g.name)}</span><span class="q">${(g.unit||'st')==='st'&&(g.qty||1)===1?'':esc(fmt(g.qty||1,g.unit||'st'))}</span><button type="button" data-irm="${esc(d.id)}:${k}" aria-label="Ta bort ${esc(g.name)}">×</button></div>`};
+const renderMenu=()=>{if(!$('dishes'))return;const ae=document.activeElement,keep=ae&&ae.closest&&ae.closest('[data-ingf]')?{id:ae.closest('[data-ingf]').dataset.ingf,v:ae.value,a:ae.selectionStart,b:ae.selectionEnd}:null;try{renderMenu0()}finally{if(keep){const f=document.querySelector(`[data-ingf="${CSS.escape(keep.id)}"] input`);if(f){f.value=keep.v;f.focus();try{f.setSelectionRange(keep.a,keep.b)}catch(e){}}}}};
+const renderMenu0=()=>{const ds=dishList(),t=mTarget(),ms=menuList(),cm=curMenu&&S.menus[curMenu];
  $('mhead').innerHTML=ms.length?`<div class="mchips">${ms.map(m=>`<button type="button" data-menu="${esc(m.id)}" aria-pressed="${m.id===curMenu}">${esc(m.name)}</button>`).join('')}<button type="button" class="new" data-newmenu>+ Nytt tillfälle</button></div>
   <div class="mtop"><h2>${esc(cm.name)}</h2><span style="display:flex;gap:14px">${ds.length>1?`<button type="button" class="back" data-foldall>${ds.every(d=>folded.has(d.id))?'Fäll ut alla':'Fäll ihop alla'}</button>`:''}<button type="button" class="back" data-editmenu>Ändra</button></span></div>${cm.when?`<small class="when">${esc(cm.when)}</small>`:''}`
   :`<p class="sub">Skapa ett tillfälle, t.ex. Julafton eller Nyår. Lägg sedan in rätterna och vad varje rätt behöver, och skicka allt till en inköpslista.</p><div class="acts" style="justify-content:flex-start"><button type="button" class="btn pri" data-newmenu>+ Nytt tillfälle</button></div>`;
@@ -1258,7 +1259,7 @@ const renderMenu=()=>{if(!$('dishes'))return;const ds=dishList(),t=mTarget(),ms=
   const fo=folded.has(d.id);
   return `<div class="dish${fo?' fo':''}"><div class="tpl-top"><div><h4><button type="button" data-dfold="${esc(d.id)}" aria-expanded="${!fo}"><span class="chev" aria-hidden="true">›</span>${esc(d.name)}</button></h4><span class="when">${esc([d.when,d.port?d.port+' portioner':''].filter(Boolean).join(' · '))||(its.length?its.length+(its.length===1?' vara':' varor'):'Inga varor än')}</span></div><button type="button" class="back" data-dedit="${esc(d.id)}" aria-label="Ändra ${esc(d.name)}">Ändra</button></div>
   ${fo?`<p class="fprev">${esc(its.map(g=>g.name).join(', '))}</p>${sent?`<p class="sent">✓ Skickad till ${esc(listName(sent.l))}</p>`:''}</div>`:`${its.map((g,k)=>ingHtml(d,g,k)).join('')}
-  <form class="ladd" data-ingf="${esc(d.id)}" autocomplete="off"><span aria-hidden="true">+</span><input autocomplete="off" enterkeyhint="done" placeholder="Vara, t.ex. 2 dl grädde" aria-label="Lägg till vara i ${esc(d.name)}"></form>
+  <form class="ladd" data-ingf="${esc(d.id)}" autocomplete="off"><span aria-hidden="true">+</span><input autocomplete="off" enterkeyhint="done" placeholder="Vara, t.ex. 2 dl grädde" aria-label="Lägg till vara i ${esc(d.name)}" role="combobox" aria-expanded="false"><div class="sug" role="listbox"></div></form>
   <div class="acts">${sampler?`<button type="button" class="btn" data-dsug="${esc(d.id)}">✨ Föreslå varor</button>`:''}${its.length?`<button type="button" class="btn${sent?'':' pri'}" data-dsend="${esc(d.id)}">${sent?'Skicka igen':'Till inköpslistan'}</button>`:''}</div>
   ${sent?`<p class="sent">✓ Skickad till ${esc(listName(sent.l))}</p>`:''}</div>`}`}).join('')
   :`<div class="empty"><b>🍽️</b>Inga rätter för ${esc(cm.name)} än.<br>Skriv en rätt ovan, t.ex. "Janssons frestelse".</div>`;
@@ -1267,13 +1268,25 @@ const renderMenu=()=>{if(!$('dishes'))return;const ds=dishList(),t=mTarget(),ms=
   <div class="acts"><button type="button" class="btn pri" data-sendall>${unsent.length?`Lägg ${unsent.length===ds.filter(d=>(d.items||[]).length).length?'alla rätter':unsent.length+' nya rätter'} i ${esc(listName(t))}`:'Allt är skickat ✓'}</button></div>`:'';
 };
 const addDish=name=>{name=cap(String(name).trim());if(!name||!fixMenu())return;write('dishes',uid(),{name,items:[],at:Date.now(),by:meId||'',m:curMenu})};
-const addIngs=(id,str)=>{const d=S.dishes[id];if(!d)return;const its=[...(d.items||[])];
- parse(str).forEach(g=>{const n=cap(g.name.trim());if(!n)return;const ex=its.find(x=>norm(x.name)===norm(n)&&(x.unit||'st')===g.unit);if(ex)ex.qty=(ex.qty||1)+g.qty;else its.push({name:n,qty:g.qty,unit:g.unit})});
- write('dishes',id,{...d,items:its})};
+const addIngs=(id,str,src)=>{const d=S.dishes[id];if(!d)return[];const its=(d.items||[]).map(x=>({...x})),done=[];
+ const put=(n,q,u,nd)=>{n=cap(String(n).trim());if(!n)return;const ex=its.find(x=>norm(x.name)===norm(n)&&(x.unit||'st')===u);
+  if(ex)ex.qty=Math.round(((ex.qty||1)+q)*100)/100;else{const g=nd?{c:nd.c,e:nd.e,col:nd.col}:guessFor('mat',n);its.push({name:n,qty:q,unit:u,...(g.c&&g.c!=='ovrigt'?{c:g.c,e:g.e,col:g.col}:{})})}done.push(n)};
+ if(src)put(src.nd.n,src.qty,src.unit,src.nd);else parse(str).forEach(g=>put(g.name,g.qty,g.unit));
+ write('dishes',id,{...d,items:its});return done};
+// förslag medan man skriver, som i listorna
+let iSug={id:null,list:[],sel:-1,last:null};
+const ingForm=id=>document.querySelector(`[data-ingf="${CSS.escape(id)}"]`);
+const drawISug=()=>{document.querySelectorAll('[data-ingf] .sug').forEach(B=>{const on=B.parentElement.dataset.ingf===iSug.id&&iSug.list.length>0;B.classList.toggle('on',on);B.previousElementSibling.setAttribute('aria-expanded',on);
+ B.innerHTML=on?iSug.list.map((s,i)=>`<button type="button" role="option" data-isug="${i}" aria-selected="${i===iSug.sel}"><span class="dot" style="--c:${hex(s.nd.col)}">${esc(s.nd.e)}</span><span>${esc(s.nd.n)}</span><small>${s.set?'Sätt mängd till '+esc(fmt(s.qty,s.unit)):(s.qty!==1||s.unit!=='st'?esc(fmt(s.qty,s.unit))+' · ':'')+esc(CAT[s.nd.c]?.name||'')}</small></button>`).join(''):''})};
+const ingDone=(id,names,set)=>{iSug={id,list:[],sel:-1,last:names&&names.length?{id,name:names[names.length-1]}:iSug.last};const f=ingForm(id);if(f){f.querySelector('input').value='';f.querySelector('input').focus()}drawISug();
+ const d=S.dishes[id];if(names&&names.length&&d){const g=(d.items||[]).find(x=>norm(x.name)===norm(names[names.length-1]));aiNote('✓ '+(names.length>1?names.length+' varor':names[0]+(g&&!((g.unit||'st')==='st'&&(g.qty||1)===1)?', '+fmt(g.qty,g.unit):''))+' → '+d.name)}};
+const setIngQty=(id,name,q,u)=>{const d=S.dishes[id];if(!d)return;write('dishes',id,{...d,items:(d.items||[]).map(x=>norm(x.name)===norm(name)?{...x,qty:q,unit:u}:x)})};
+const ingPick=(id,i)=>{const s=iSug.list[i];if(!s)return;if(s.set){setIngQty(id,s.set,s.qty,s.unit);return ingDone(id,[s.set],true)}
+ const names=[];(s.pre||[]).length&&names.push(...addIngs(id,s.pre.join(',')));names.push(...addIngs(id,'',s));ingDone(id,names)};
 // skickar rätternas varor till listan; samma vara från flera rätter läggs ihop (2 dl + 3 dl grädde = 5 dl)
 const sendDishes=ids=>{const l=mTarget(),snap0={...S.items},touched=new Set(),dsnap={};let n=0;
  ids.forEach(id=>{const d=S.dishes[id];if(!d)return;dsnap[id]=d;(d.items||[]).forEach(g=>{
-  const iid=addItem(g.name,g.qty||1,g.unit||'st',undefined,l);if(!iid)return;n++;touched.add(iid);
+  const iid=addItem(g.name,g.qty||1,g.unit||'st',g.c?{c:g.c,e:g.e,col:g.col}:undefined,l);if(!iid)return;n++;touched.add(iid);
   const it=S.items[iid];if(it){const fr=[...new Set([...(it.fr||[]),d.name])];write('items',iid,{...it,fr})}});
   write('dishes',id,{...d,sent:{l,at:Date.now()}})});
  if(!n)return;
@@ -1307,8 +1320,21 @@ $('msh-del').onclick=()=>{const id=mEdit,m=S.menus[id];$('msh-bg').classList.rem
  write('menus',id,null);ds.forEach(([did])=>write('dishes',did,null));curMenu=null;renderMenu();
  toast(m.name+' borttaget.',()=>{write('menus',id,m);ds.forEach(([did,d])=>write('dishes',did,d));setMenu(id)})};
 $('maddf').onsubmit=e=>{e.preventDefault();addDish($('madd').value);$('madd').value=''};
-$('dishes').addEventListener('submit',e=>{const f=e.target.closest('[data-ingf]');if(!f)return;e.preventDefault();const inp=f.querySelector('input'),id=f.dataset.ingf;if(inp.value.trim()){addIngs(id,inp.value);inp.value='';setTimeout(()=>{const f2=document.querySelector(`[data-ingf="${CSS.escape(id)}"] input`);f2&&f2.focus()},0)}});
+$('dishes').addEventListener('submit',e=>{const f=e.target.closest('[data-ingf]');if(!f)return;e.preventDefault();const inp=f.querySelector('input'),id=f.dataset.ingf,raw=inp.value;
+ if(iSug.id===id&&iSug.sel>=0)return ingPick(id,iSug.sel);if(!raw.trim())return;
+ const pq=pureQty(raw),la=iSug.last;if(pq&&la&&la.id===id){setIngQty(id,la.name,pq.qty,pq.unit);return ingDone(id,[la.name],true)}
+ ingDone(id,addIngs(id,raw))});
+$('dishes').addEventListener('input',e=>{const f=e.target.closest('[data-ingf]');if(!f)return;const id=f.dataset.ingf,raw=e.target.value,pq=pureQty(raw),la=iSug.last;
+ if(pq&&la&&la.id===id){const d=S.dishes[id],g=d&&(d.items||[]).find(x=>norm(x.name)===norm(la.name));if(g){const gg=g.e?g:guessFor('mat',g.name);iSug={...iSug,id,list:[{set:g.name,nd:{n:g.name,e:gg.e||gg.emoji,col:gg.col,c:g.c||gg.c},qty:pq.qty,unit:pq.unit}],sel:0};return drawISug()}}
+ const parts=raw.split(/,(?!\d)|;/),last=parseOne(parts[parts.length-1]||'');
+ iSug={...iSug,id,list:raw.trim()?foodMatches(last.name,6).map(nd=>({nd,qty:last.qty,unit:last.unit,pre:parts.slice(0,-1)})):[],sel:-1};drawISug()});
+$('dishes').addEventListener('keydown',e=>{const f=e.target.closest&&e.target.closest('[data-ingf]');if(!f||iSug.id!==f.dataset.ingf||!iSug.list.length)return;
+ if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();iSug.sel+=e.key==='ArrowDown'?1:-1;if(iSug.sel>=iSug.list.length)iSug.sel=-1;if(iSug.sel<-1)iSug.sel=iSug.list.length-1;drawISug()}
+ else if(e.key==='Escape'){iSug.list=[];drawISug()}});
+$('dishes').addEventListener('focusout',e=>{if(e.target.closest&&e.target.closest('[data-ingf]'))setTimeout(()=>{if(!document.activeElement||!document.activeElement.closest||!document.activeElement.closest('[data-ingf]')){iSug.list=[];drawISug()}},150)});
+$('dishes').addEventListener('pointerdown',e=>{if(e.target.closest('.sug'))e.preventDefault()});
 $('dishes').onclick=e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.isug!=null){const f=b.closest('[data-ingf]');if(f)ingPick(f.dataset.ingf,+b.dataset.isug);return}
  if(b.dataset.dfold){const id=b.dataset.dfold;folded.has(id)?folded.delete(id):folded.add(id);saveFold();renderMenu();return}
  if(b.dataset.dedit)return openDish(b.dataset.dedit);
  if(b.dataset.irm){const[id,k]=b.dataset.irm.split(':');const d=S.dishes[id];if(!d)return;const its=[...(d.items||[])];its.splice(+k,1);write('dishes',id,{...d,items:its});return}
