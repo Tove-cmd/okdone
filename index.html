@@ -564,8 +564,11 @@ Frukost|🥣|#F4E6CF|flingor
  Havregryn;Müsli;Granola;Cornflakes;Välling|🍼;O'boy|🍫|#EADAD0|oboy,o boy,chokladdryck;Fruktsoppa|🍑|#FFE0C2;Blåbärssoppa|🫐|#DCE0F5
 Bak|🌾|#F2E7CD|mjöl
  Vetemjöl;Rågmjöl;Socker;Florsocker;Bakpulver;Jäst;Vaniljsocker;Kakao|🍫|#EADAD0;Kokosflingor|🥥
-Kaffe & te|☕|#E8DACD|kaffe
- Bryggkaffe;Espressobönor;Snabbkaffe;Kaffekapslar;Te|🍵|#DDEDD3;Grönt te|🍵|#DDEDD3
+Kaffe|☕|#E8DACD|kaffe & te
+ Bryggkaffe;Espressobönor;Snabbkaffe;Kaffekapslar
+Te|🍵|#DDEDD3|kaffe & te
+ Grönt te
+Matlagningsvin|🍷|#F3D9DE|vitt matlagningsvin,rött matlagningsvin,vin till matlagning
 Konserver|🥫|#F8D9D2
  Krossade tomater;Passata;Tomatpuré;Kokosmjölk|🥥|#F0E8DE;Kikärtor|🫘|#F3E3C8;Kidneybönor|🫘;Svarta bönor|🫘;Linser|🫘|#F3E3C8;Tonfisk|🐟|#D6E8F5
 Såser|🫙|#FBE3D0
@@ -840,7 +843,10 @@ const parseOne=s=>{
 };
 const QRE=/^(\d+(?:[.,]\d+)?)\s*(kvadratmeter|kvm|m2|m²|meter|rullar|rulle|hinkar|hink|tuber|tub|säckar|säck|stycken|styck|stk|st|förpackningar|förpackning|förp\.?|paket|pkt|burkar|burk|flaskor|flaska|påsar|påse|gram|gr|g|hg|kilo|kg|dl|liter|litet|lit|l|m)?\.?$/i;
 const pureQty=s=>{const m=String(s).trim().match(QRE);if(!m)return null;let q=+m[1].replace(',','.'),u=m[2]?unitOf(m[2]):'st';if(u==='hg'){u='g';q*=100}return{qty:q,unit:u}};
+// "Matlagningsvin, vitt": ett beskrivande ord efter kommat hör till varan före, det är ingen ny vara
+const VARIANT_RE=/^(vit|vitt|vita|röd|rött|röda|rosé|gul|gula|grön|gröna|svart|svarta|mörk|mörkt|mörka|ljus|ljust|ljusa|fryst|frysta|färsk|färskt|färska|torkad|torkat|torkade|riven|rivet|rivna|skivad|skivat|skivade|hel|helt|hela|malen|malet|malda|krossad|krossade|hackad|hackade|stor|stort|stora|liten|litet|små|lätt|light|fet|feta|mager|magra|laktosfri|glutenfri|veganskt?|osaltat|osaltad|saltat|saltad|naturell|osötad|osötat|sötad|ekologisk|ekologiska|ekologiskt|kravmärkt|extra|klassisk|original|mild|milt|stark|starkt|het|torr|torrt|halvtorr|söt|sött|kokt|kokta|rökt|rökta|gravad|gravat|benfri|benfria|utan skal|med skal|i bitar|i skivor)$/i;
 const parse=str=>{const out=[];str.split(/,(?!\d)|;|\n/).map(s=>s.trim()).filter(Boolean).forEach(seg=>{const pq=pureQty(seg);
+ if(!pq&&out.length&&VARIANT_RE.test(seg)){out[out.length-1].name+=', '+seg.toLowerCase();return}
  if(pq&&out.length){Object.assign(out[out.length-1],pq)}else out.push(parseOne(seg))});return out};
 // standardenhet per vara, används för snabbvalen
 const defUnit=(name,cat)=>{const bn=byName(norm(name));if(bn&&bn.brand&&bn.par)name=bn.par.n;const ws=norm(name).split(/[\s,-]+/).filter(w=>/[a-zåäöé]/.test(w)&&w!=='eko');
