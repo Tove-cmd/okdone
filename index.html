@@ -245,6 +245,7 @@ h1,h2{font-size:34px;line-height:1.05;font-weight:700;letter-spacing:-.02em;marg
 .ing button{color:var(--mute);font-size:20px;min-width:36px;min-height:36px}
 .dish .ladd{min-height:44px;margin-top:2px}.dish .ladd input{font-size:16px;padding:8px 0;min-height:40px}
 .dish .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.newb{display:inline-block;margin-left:6px;font-size:11px;font-weight:600;color:var(--or);border:1px solid var(--or);border-radius:5px;padding:0 4px;vertical-align:2px}
 .dish .sent{font-size:13px;color:var(--grn);margin-top:8px}
 .mchips{display:flex;gap:6px;overflow-x:auto;margin:0 0 6px;padding-bottom:2px;scrollbar-width:none}.mchips::-webkit-scrollbar{display:none}
 .mchips button{flex:none;min-height:40px;padding:0 14px;border-radius:8px;background:var(--field);font-size:16px}
@@ -1269,7 +1270,7 @@ const iqHtml=(d,g)=>{const u=g.unit||'st',q=g.qty||1,du=defUnit(g.name,g.c);
  return `<div class="iq" data-iqd="${esc(d.id)}" data-iqn="${esc(g.name)}">${opts.map(([v,uu])=>`<button type="button" data-iqv="${v}" data-iqu="${uu}" aria-pressed="${v===q&&uu===u}">${esc(fmt(v,uu))}</button>`).join('')}
   <span class="iqs"><button type="button" data-iqstep="-1" aria-label="Mindre">−</button><output>${esc(fmt(q,u))}</output><button type="button" data-iqstep="1" aria-label="Mer">+</button></span>
   <span class="iqu">${unitKeys('mat').map(x=>`<button type="button" data-iqunit="${x}" aria-pressed="${x===u}">${x}</button>`).join('')}</span><button type="button" class="iqok" data-iqok>Klar</button></div>`};
-const ingHtml=(d,g,k)=>{const gg=g.e?{e:g.e,col:g.col}:guessFor('mat',g.name);return `<div class="ing"><span class="e" style="background:${hex(gg.col)}">${esc(gg.e||'🛒')}</span><span class="n">${esc(g.name)}</span><button type="button" class="q${(g.unit||'st')==='st'&&(g.qty||1)===1?' one':''}" data-iq="${esc(d.id)}" data-iqn="${esc(g.name)}" aria-label="Mängd för ${esc(g.name)}">${esc(fmt(g.qty||1,g.unit||'st'))}</button><button type="button" data-irm="${esc(d.id)}:${k}" aria-label="Ta bort ${esc(g.name)}">×</button></div>${iEdit&&iEdit.id===d.id&&norm(iEdit.name)===norm(g.name)?iqHtml(d,g):''}`};
+const ingHtml=(d,g,k)=>{const sm=d.sent?sentMap(d):null,sk=sm&&(sm.has(norm(g.name))?sm.get(norm(g.name))!==(g.qty||1)+' '+(g.unit||'st')?'ändrad':'':'ny');const gg=g.e?{e:g.e,col:g.col}:guessFor('mat',g.name);return `<div class="ing"><span class="e" style="background:${hex(gg.col)}">${esc(gg.e||'🛒')}</span><span class="n">${esc(g.name)}${sk?`<span class="newb">${sk}</span>`:''}</span><button type="button" class="q${(g.unit||'st')==='st'&&(g.qty||1)===1?' one':''}" data-iq="${esc(d.id)}" data-iqn="${esc(g.name)}" aria-label="Mängd för ${esc(g.name)}">${esc(fmt(g.qty||1,g.unit||'st'))}</button><button type="button" data-irm="${esc(d.id)}:${k}" aria-label="Ta bort ${esc(g.name)}">×</button></div>${iEdit&&iEdit.id===d.id&&norm(iEdit.name)===norm(g.name)?iqHtml(d,g):''}`};
 const renderMenu=()=>{if(!$('dishes'))return;const ae=document.activeElement,keep=ae&&ae.closest&&ae.closest('[data-ingf]')?{id:ae.closest('[data-ingf]').dataset.ingf,v:ae.value,a:ae.selectionStart,b:ae.selectionEnd}:null;try{renderMenu0()}finally{if(keep){const f=document.querySelector(`[data-ingf="${CSS.escape(keep.id)}"] input`);if(f){f.value=keep.v;f.focus();try{f.setSelectionRange(keep.a,keep.b)}catch(e){}}}}};
 const renderMenu0=()=>{const ds=dishList(),t=mTarget(),ms=menuList(),cm=curMenu&&S.menus[curMenu];
  $('mhead').innerHTML=ms.length?`<div class="mchips">${ms.map(m=>`<button type="button" data-menu="${esc(m.id)}" aria-pressed="${m.id===curMenu}">${esc(m.name)}</button>`).join('')}<button type="button" class="new" data-newmenu>+ Nytt tillfälle</button></div>
@@ -1282,12 +1283,12 @@ const renderMenu0=()=>{const ds=dishList(),t=mTarget(),ms=menuList(),cm=curMenu&
   return `<div class="dish${fo?' fo':''}"><div class="tpl-top"><div><h4><button type="button" data-dfold="${esc(d.id)}" aria-expanded="${!fo}"><span class="chev" aria-hidden="true">›</span>${esc(d.name)}</button></h4><span class="when">${esc([d.when,d.port?d.port+' portioner':''].filter(Boolean).join(' · '))||(its.length?its.length+(its.length===1?' vara':' varor'):'Inga varor än')}</span></div><button type="button" class="back" data-dedit="${esc(d.id)}" aria-label="Ändra ${esc(d.name)}">Ändra</button></div>
   ${fo?`<p class="fprev">${esc(its.map(g=>g.name).join(', '))}</p>${sent?`<p class="sent">✓ Skickad till ${esc(listName(sent.l))}</p>`:''}</div>`:`${its.map((g,k)=>ingHtml(d,g,k)).join('')}
   <form class="ladd" data-ingf="${esc(d.id)}" autocomplete="off"><span aria-hidden="true">+</span><input autocomplete="off" enterkeyhint="done" placeholder="Vara, t.ex. 2 dl grädde" aria-label="Lägg till vara i ${esc(d.name)}" role="combobox" aria-expanded="false"><div class="sug" role="listbox"></div></form>
-  <div class="acts">${sampler?`<button type="button" class="btn" data-dsug="${esc(d.id)}">✨ Föreslå varor</button>`:''}${its.length?`<button type="button" class="btn${sent?'':' pri'}" data-dsend="${esc(d.id)}">${sent?'Skicka igen':'Till inköpslistan'}</button>`:''}</div>
-  ${sent?`<p class="sent">✓ Skickad till ${esc(listName(sent.l))}</p>`:''}</div>`}`}).join('')
+  <div class="acts">${sampler?`<button type="button" class="btn" data-dsug="${esc(d.id)}">✨ Föreslå varor</button>`:''}${(()=>{const pd=sent?pendingOf(d):null;if(!its.length&&!(pd&&pd.n))return'';if(pd&&!pd.n&&sent.l===t)return'';return `<button type="button" class="btn pri" data-dsend="${esc(d.id)}">${!sent?'Till inköpslistan':pd.n?(pd.add&&!pd.chg&&!pd.rm?'Skicka '+pd.add+(pd.add===1?' ny vara':' nya varor'):'Skicka ändringarna'):'Skicka till '+esc(listName(t))}</button>`})()}</div>
+  ${sent?`<p class="sent">${(()=>{const pd=pendingOf(d);if(!pd.n)return'✓ Allt finns i '+esc(listName(sent.l));const ps=[pd.add?pd.add+(pd.add===1?' ny vara':' nya varor'):'',pd.chg?pd.chg+' ändrad'+(pd.chg>1?'e':''):'',pd.rm?pd.rm+' borttagen'+(pd.rm>1?'a':''):''].filter(Boolean).join(', ');return ps+' är inte skickat till '+esc(listName(sent.l))+' än. Bara det skickas, inget dubbleras.'})()}</p>`:''}</div>`}`}).join('')
   :`<div class="empty"><b>🍽️</b>Inga rätter för ${esc(cm.name)} än.<br>Skriv en rätt ovan, t.ex. "Janssons frestelse".</div>`;
- const L=allLists().filter(([id])=>listType(id)==='mat'),unsent=ds.filter(d=>(d.items||[]).length&&!d.sent);
+ const L=allLists().filter(([id])=>listType(id)==='mat'),unsent=ds.filter(d=>(d.items||[]).length&&(!d.sent||d.sent.sig!==dishSig(d)||d.sent.l!==t));
  $('mall').innerHTML=ds.some(d=>(d.items||[]).length)?`<div class="mtarget"><span>Skicka till</span>${L.map(([id,l])=>`<button type="button" data-mt="${esc(id)}" aria-pressed="${id===t}">${esc(l.name)}</button>`).join('')}${L.some(([,l])=>norm(l.name)===norm(cm.name))?'':`<button type="button" data-mtnew>+ Ny lista "${esc(cm.name)}"</button>`}</div>
-  <div class="acts"><button type="button" class="btn pri" data-sendall>${unsent.length?`Lägg ${unsent.length===ds.filter(d=>(d.items||[]).length).length?'alla rätter':unsent.length+' nya rätter'} i ${esc(listName(t))}`:'Allt är skickat ✓'}</button></div>`:'';
+  <div class="acts"><button type="button" class="btn pri" data-sendall>${unsent.length?(unsent.some(d=>d.sent)?`Uppdatera ${esc(listName(t))} (${unsent.length} ${unsent.length===1?'rätt':'rätter'})`:`Lägg ${unsent.length===ds.filter(d=>(d.items||[]).length).length?'alla rätter':unsent.length+' rätter'} i ${esc(listName(t))}`):'Allt finns i listan ✓'}</button></div>`:'';
 };
 const addDish=name=>{name=cap(String(name).trim());if(!name||!fixMenu())return;write('dishes',uid(),{name,items:[],at:Date.now(),by:meId||'',m:curMenu})};
 const addIngs=(id,str,src)=>{const d=S.dishes[id];if(!d)return[];const its=(d.items||[]).map(x=>({...x})),done=[];
@@ -1306,14 +1307,42 @@ const setIngQty=(id,name,q,u)=>{const d=S.dishes[id];if(!d)return;write('dishes'
 const ingPick=(id,i)=>{const s=iSug.list[i];if(!s)return;if(s.set){setIngQty(id,s.set,s.qty,s.unit);return ingDone(id,[s.set],true)}
  const names=[];(s.pre||[]).length&&names.push(...addIngs(id,s.pre.join(',')));names.push(...addIngs(id,'',s));ingDone(id,names)};
 // skickar rätternas varor till listan; samma vara från flera rätter läggs ihop (2 dl + 3 dl grädde = 5 dl)
-const sendDishes=ids=>{const l=mTarget(),snap0={...S.items},touched=new Set(),dsnap={};let n=0;
- ids.forEach(id=>{const d=S.dishes[id];if(!d)return;dsnap[id]=d;(d.items||[]).forEach(g=>{
-  const iid=addItem(g.name,g.qty||1,g.unit||'st',g.c?{c:g.c,e:g.e,col:g.col}:undefined,l);if(!iid)return;n++;touched.add(iid);
-  const it=S.items[iid];if(it){const fr=[...new Set([...(it.fr||[]),d.name])];write('items',iid,{...it,fr})}});
-  write('dishes',id,{...d,sent:{l,at:Date.now()}})});
- if(!n)return;
- toast(n+(n===1?' vara':' varor')+' lagda i '+listName(l)+'.',()=>{touched.forEach(i=>write('items',i,snap0[i]||null));Object.entries(dsnap).forEach(([i,v])=>write('dishes',i,v))});
+// varje vara minns hur mycket varje rätt bidrar med (dq). Skickar man igen ändras bara skillnaden,
+// så samma rätt kan aldrig läggas till två gånger.
+const dishSig=d=>JSON.stringify((d.items||[]).map(g=>[norm(g.name),g.qty||1,g.unit||'st']));
+const r2=x=>Math.round(x*100)/100;
+// g↔kg och dl↔l kan räknas ihop
+const UF={g:['w',1],kg:['w',1000],dl:['v',1],l:['v',10],st:['st',1],förp:['förp',1],m:['m',1],'m²':['m²',1]};
+const conv=(q,f,t)=>{const a=UF[f||'st'],b=UF[t||'st'];return a&&b&&a[0]===b[0]?r2(q*a[1]/b[1]):null};
+const sendDishes=(ids,lo,quiet)=>{const l=lo||mTarget(),snap0={...S.items},touched=new Set(),dsnap={};let n=0;
+ ids.forEach(id=>{const d=S.dishes[id];if(!d)return;dsnap[id]=d;const want={};
+  (d.items||[]).forEach(g=>{const k=norm(g.name);if(!want[k])want[k]={g,q:0,u:g.unit||'st'};const c=conv(g.qty||1,g.unit,want[k].u);if(c!=null)want[k].q=r2(want[k].q+c)});
+  // ta bort bidrag för varor som inte längre finns i rätten (eller som skickats till en annan lista)
+  Object.entries(S.items).forEach(([iid,it])=>{const c=it.dq&&it.dq[id];if(!c)return;if(itemList(it)===l&&want[norm(it.name)])return;
+   const dq={...it.dq};delete dq[id];const fr=(it.fr||[]).filter(f=>f!==d.name);touched.add(iid);n++;
+   if(it.done){write('items',iid,{...it,dq,fr});return}
+   const cc=conv(c.q,c.u,it.unit),q=cc!=null?r2((it.qty||1)-cc):(it.qty||1);
+   if(q<=0&&!Object.keys(dq).length)write('items',iid,null);else write('items',iid,{...it,qty:Math.max(q,UNITS[it.unit||'st'].min),dq,fr})});
+  Object.values(want).forEach(({g,q,u})=>{
+   const cand=items(l).filter(i=>norm(i.name)===norm(g.name));const it=cand.find(i=>i.dq&&i.dq[id])||cand.find(i=>!i.done&&(i.unit||'st')===u)||cand.find(i=>!i.done)||cand[0];
+   const old=it&&it.dq&&it.dq[id];
+   if(it&&old&&old.q===q&&old.u===u)return; // oförändrat: rör inte (behåller även avbockning)
+   if(it){const iu=it.unit||'st',cq=it.qty||1;
+    // det som inte kommer från den här rätten (egen mängd eller andra rätter)
+    const oc=old?conv(old.q,old.u,iu):null,base=it.done&&!old?0:old?(oc!=null?r2(cq-oc):cq):cq,qc=conv(q,u,iu);
+    let nq,nu=iu;if(base<=0){nq=q;nu=u}else if(qc!=null)nq=r2(base+qc);else nq=cq;
+    write('items',it.id,{...S.items[it.id],qty:Math.max(nq,UNITS[nu].min),unit:nu,done:false,dq:{...(it.dq||{}),[id]:{q,u}},fr:[...new Set([...(it.fr||[]),d.name])]});touched.add(it.id);n++;return}
+   const iid=addItem(g.name,q,u,g.c?{c:g.c,e:g.e,col:g.col}:undefined,l);if(!iid)return;n++;touched.add(iid);
+   const ni=S.items[iid];if(ni)write('items',iid,{...ni,dq:{...(ni.dq||{}),[id]:{q,u}},fr:[...new Set([...(ni.fr||[]),d.name])]})});
+  write('dishes',id,{...d,sent:{l,at:Date.now(),sig:dishSig(d)}})});
+ if(!n){if(!quiet)aiNote('Listan är redan uppdaterad ✓');return}
+ if(quiet){aiNote('✓ Uppdaterat i '+listName(l));return}
+ toast(n+(n===1?' vara':' varor')+' uppdaterade i '+listName(l)+'.',()=>{touched.forEach(i=>write('items',i,snap0[i]||null));Object.entries(dsnap).forEach(([i,v])=>write('dishes',i,v))});
 };
+// en rätt som redan skickats håller listan uppdaterad av sig själv
+const sentMap=d=>{try{return new Map(JSON.parse(d.sent&&d.sent.sig||'[]').map(([n,q,u])=>[n,q+' '+u]))}catch(e){return new Map()}};
+const pendingOf=d=>{if(!d.sent)return null;const m=sentMap(d),now=new Set();let add=0,chg=0;(d.items||[]).forEach(g=>{const k=norm(g.name);now.add(k);if(!m.has(k))add++;else if(m.get(k)!==(g.qty||1)+' '+(g.unit||'st'))chg++});let rm=0;m.forEach((v,k)=>{if(!now.has(k))rm++});return{add,chg,rm,n:add+chg+rm,m}};
+const autoSync=id=>{const d=S.dishes[id];if(d&&d.sent&&(S.lists[d.sent.l]||d.sent.l==='main')&&d.sent.sig!==dishSig(d))sendDishes([id],d.sent.l,true)};
 const suggestIngs=async id=>{const d=S.dishes[id];if(!d||!sampler)return;const btn=document.querySelector(`[data-dsug="${CSS.escape(id)}"]`);if(btn){btn.disabled=true;btn.textContent='Tänker…'}
  try{const v=await sampler.json(`Du hjälper till att planera mat i en svensk familj. Rätt: ${JSON.stringify(d.name)}${d.port?', '+d.port+' portioner':', 4 portioner'}.\nLista de varor man behöver köpa för att laga rätten, med korta, vanliga svenska namn som man skriver på en inköpslista (t.ex. ströbröd, vispgrädde, ansjovis, löjrom), utan beskrivningar, alternativ eller parenteser, och rimlig mängd. Hoppa över vatten, salt och peppar.${(d.items||[]).length?'\nDe här finns redan med, ta inte med dem igen: '+JSON.stringify(d.items.map(g=>g.name)):''}\nEnhet ska vara en av: st, förp, g, kg, dl, l.\nSvara bara med en JSON-array: [{"name":"…","qty":1,"unit":"st"}]`,{modelTier:'default'});
   const cur=S.dishes[id];if(!cur||!Array.isArray(v))throw 0;const its=[...(cur.items||[])];
@@ -1374,7 +1403,7 @@ $('dishes').onclick=e=>{const b=e.target.closest('button');if(!b)return;
 $('mall').onclick=e=>{const b=e.target.closest('button');if(!b)return;
  if(b.dataset.mt){menuTarget=b.dataset.mt;try{localStorage.setItem('okdone.menyl',menuTarget)}catch(x){}const mm=S.menus[curMenu];if(mm)write('menus',curMenu,{...mm,l:b.dataset.mt});renderMenu();return}
  if('mtnew' in b.dataset){const mm=S.menus[curMenu];if(!mm)return;const l=createList('mat',mm.name,'🍽️');write('menus',curMenu,{...S.menus[curMenu],l});renderMenu();return}
- if('sendall' in b.dataset){const ds=dishList().filter(d=>(d.items||[]).length),un=ds.filter(d=>!d.sent);sendDishes((un.length?un:[]).map(d=>d.id));return}
+ if('sendall' in b.dataset){const t=mTarget(),un=dishList().filter(d=>(d.items||[]).length&&(!d.sent||d.sent.sig!==dishSig(d)||d.sent.l!==t));sendDishes(un.map(d=>d.id));return}
 };
 
 // ---------- vyer ----------
