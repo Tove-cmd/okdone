@@ -226,6 +226,8 @@ h1,h2{font-size:34px;line-height:1.05;font-weight:700;letter-spacing:-.02em;marg
 .fr{display:block;font-size:13px;color:var(--mute);text-decoration:none}
 .dish{background:var(--bg);border-radius:8px;padding:12px 14px 14px;margin-bottom:12px;border:1px solid var(--line)}
 .dish h4{margin:0;font-size:19px;font-weight:700}.dish h4 button{font:inherit;text-align:left}
+.dish h4 .chev{display:inline-block;margin-right:8px;color:var(--mute);transition:transform .15s;transform:rotate(90deg)}.dish.fo h4 .chev{transform:none}
+.fprev{margin:6px 0 0;font-size:14px;color:var(--mute);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .dish .when{font-size:13px;color:var(--mute)}
 .ing{display:flex;align-items:center;gap:10px;min-height:40px;border-bottom:1px solid var(--line);font-size:16px}
 .ing .e{width:28px;height:28px;border-radius:6px;display:grid;place-items:center;font-size:17px;flex:none}
@@ -1233,6 +1235,8 @@ const renderTpls=()=>{
 const render=()=>{if(typeof drawDest==='function'&&!$('free').value.trim()&&!fdBusy())drawDest();renderLists();renderOverview();renderStores();renderCards();renderList();renderTpls();renderMenu();if(typeof drawQbar==='function'&&$('qbar'))drawQbar()};
 
 // ---------- meny: rätter med varor som skickas till en inköpslista ----------
+let folded=new Set();try{folded=new Set(JSON.parse(localStorage.getItem('okdone.fold')||'[]'))}catch(e){}
+const saveFold=()=>{try{localStorage.setItem('okdone.fold',JSON.stringify([...folded]))}catch(e){}};
 let menuTarget=null;try{menuTarget=localStorage.getItem('okdone.menyl')}catch(e){}
 // tillfällen (menyer): varje rätt hör till ett tillfälle, t.ex. Julafton
 let curMenu=null;try{curMenu=localStorage.getItem('okdone.meny')}catch(e){}
@@ -1246,16 +1250,17 @@ const mTarget=()=>{const L=allLists().filter(([id])=>listType(id)==='mat'),mm=cu
 const ingHtml=(d,g,k)=>{const gg=guessFor('mat',g.name);return `<div class="ing"><span class="e" style="background:${hex(gg.col)}">${esc(gg.e||'🛒')}</span><span class="n">${esc(g.name)}</span><span class="q">${(g.unit||'st')==='st'&&(g.qty||1)===1?'':esc(fmt(g.qty||1,g.unit||'st'))}</span><button type="button" data-irm="${esc(d.id)}:${k}" aria-label="Ta bort ${esc(g.name)}">×</button></div>`};
 const renderMenu=()=>{if(!$('dishes'))return;const ds=dishList(),t=mTarget(),ms=menuList(),cm=curMenu&&S.menus[curMenu];
  $('mhead').innerHTML=ms.length?`<div class="mchips">${ms.map(m=>`<button type="button" data-menu="${esc(m.id)}" aria-pressed="${m.id===curMenu}">${esc(m.name)}</button>`).join('')}<button type="button" class="new" data-newmenu>+ Nytt tillfälle</button></div>
-  <div class="mtop"><h2>${esc(cm.name)}</h2><button type="button" class="back" data-editmenu>Ändra</button></div>${cm.when?`<small class="when">${esc(cm.when)}</small>`:''}`
+  <div class="mtop"><h2>${esc(cm.name)}</h2><span style="display:flex;gap:14px">${ds.length>1?`<button type="button" class="back" data-foldall>${ds.every(d=>folded.has(d.id))?'Fäll ut alla':'Fäll ihop alla'}</button>`:''}<button type="button" class="back" data-editmenu>Ändra</button></span></div>${cm.when?`<small class="when">${esc(cm.when)}</small>`:''}`
   :`<p class="sub">Skapa ett tillfälle, t.ex. Julafton eller Nyår. Lägg sedan in rätterna och vad varje rätt behöver, och skicka allt till en inköpslista.</p><div class="acts" style="justify-content:flex-start"><button type="button" class="btn pri" data-newmenu>+ Nytt tillfälle</button></div>`;
  $('maddf').hidden=!ms.length;
  if(!ms.length){$('dishes').innerHTML='';$('mall').innerHTML='';return}
  $('dishes').innerHTML=ds.length?ds.map(d=>{const its=d.items||[];const sent=d.sent&&S.lists[d.sent.l]||d.sent&&d.sent.l==='main'?d.sent:null;
-  return `<div class="dish"><div class="tpl-top"><div><h4><button type="button" data-dedit="${esc(d.id)}">${esc(d.name)}</button></h4><span class="when">${esc([d.when,d.port?d.port+' portioner':''].filter(Boolean).join(' · '))||(its.length?its.length+(its.length===1?' vara':' varor'):'Inga varor än')}</span></div><button type="button" class="back" data-dedit="${esc(d.id)}" aria-label="Ändra ${esc(d.name)}">Ändra</button></div>
-  ${its.map((g,k)=>ingHtml(d,g,k)).join('')}
+  const fo=folded.has(d.id);
+  return `<div class="dish${fo?' fo':''}"><div class="tpl-top"><div><h4><button type="button" data-dfold="${esc(d.id)}" aria-expanded="${!fo}"><span class="chev" aria-hidden="true">›</span>${esc(d.name)}</button></h4><span class="when">${esc([d.when,d.port?d.port+' portioner':''].filter(Boolean).join(' · '))||(its.length?its.length+(its.length===1?' vara':' varor'):'Inga varor än')}</span></div><button type="button" class="back" data-dedit="${esc(d.id)}" aria-label="Ändra ${esc(d.name)}">Ändra</button></div>
+  ${fo?`<p class="fprev">${esc(its.map(g=>g.name).join(', '))}</p>${sent?`<p class="sent">✓ Skickad till ${esc(listName(sent.l))}</p>`:''}</div>`:`${its.map((g,k)=>ingHtml(d,g,k)).join('')}
   <form class="ladd" data-ingf="${esc(d.id)}" autocomplete="off"><span aria-hidden="true">+</span><input autocomplete="off" enterkeyhint="done" placeholder="Vara, t.ex. 2 dl grädde" aria-label="Lägg till vara i ${esc(d.name)}"></form>
   <div class="acts">${sampler?`<button type="button" class="btn" data-dsug="${esc(d.id)}">✨ Föreslå varor</button>`:''}${its.length?`<button type="button" class="btn${sent?'':' pri'}" data-dsend="${esc(d.id)}">${sent?'Skicka igen':'Till inköpslistan'}</button>`:''}</div>
-  ${sent?`<p class="sent">✓ Skickad till ${esc(listName(sent.l))}</p>`:''}</div>`}).join('')
+  ${sent?`<p class="sent">✓ Skickad till ${esc(listName(sent.l))}</p>`:''}</div>`}`}).join('')
   :`<div class="empty"><b>🍽️</b>Inga rätter för ${esc(cm.name)} än.<br>Skriv en rätt ovan, t.ex. "Janssons frestelse".</div>`;
  const L=allLists().filter(([id])=>listType(id)==='mat'),unsent=ds.filter(d=>(d.items||[]).length&&!d.sent);
  $('mall').innerHTML=ds.some(d=>(d.items||[]).length)?`<div class="mtarget"><span>Skicka till</span>${L.map(([id,l])=>`<button type="button" data-mt="${esc(id)}" aria-pressed="${id===t}">${esc(l.name)}</button>`).join('')}${L.some(([,l])=>norm(l.name)===norm(cm.name))?'':`<button type="button" data-mtnew>+ Ny lista "${esc(cm.name)}"</button>`}</div>
@@ -1290,7 +1295,8 @@ $('dsh-del').onclick=()=>{const d=S.dishes[dEdit],id=dEdit;$('dshbg').classList.
 $('mhead').onclick=e=>{const b=e.target.closest('button');if(!b)return;
  if(b.dataset.menu)return setMenu(b.dataset.menu);
  if('newmenu' in b.dataset)return openMenuSheet(null);
- if('editmenu' in b.dataset)return openMenuSheet(curMenu)};
+ if('editmenu' in b.dataset)return openMenuSheet(curMenu);
+ if('foldall' in b.dataset){const ds=dishList(),all=ds.every(d=>folded.has(d.id));ds.forEach(d=>all?folded.delete(d.id):folded.add(d.id));saveFold();renderMenu()}};
 $('msh-x').onclick=()=>$('msh-bg').classList.remove('on');
 $('msh-bg').onclick=e=>{if(e.target.id==='msh-bg')$('msh-bg').classList.remove('on')};
 $('msh').onsubmit=e=>{e.preventDefault();const n=cap($('msh-n').value.trim());if(!n){$('msh-n').focus();return}$('msh-bg').classList.remove('on');
@@ -1303,6 +1309,7 @@ $('msh-del').onclick=()=>{const id=mEdit,m=S.menus[id];$('msh-bg').classList.rem
 $('maddf').onsubmit=e=>{e.preventDefault();addDish($('madd').value);$('madd').value=''};
 $('dishes').addEventListener('submit',e=>{const f=e.target.closest('[data-ingf]');if(!f)return;e.preventDefault();const inp=f.querySelector('input'),id=f.dataset.ingf;if(inp.value.trim()){addIngs(id,inp.value);inp.value='';setTimeout(()=>{const f2=document.querySelector(`[data-ingf="${CSS.escape(id)}"] input`);f2&&f2.focus()},0)}});
 $('dishes').onclick=e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.dfold){const id=b.dataset.dfold;folded.has(id)?folded.delete(id):folded.add(id);saveFold();renderMenu();return}
  if(b.dataset.dedit)return openDish(b.dataset.dedit);
  if(b.dataset.irm){const[id,k]=b.dataset.irm.split(':');const d=S.dishes[id];if(!d)return;const its=[...(d.items||[])];its.splice(+k,1);write('dishes',id,{...d,items:its});return}
  if(b.dataset.dsug)return suggestIngs(b.dataset.dsug);
