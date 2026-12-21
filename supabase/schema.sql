@@ -52,6 +52,9 @@ create policy "members read" on public.members for select to authenticated using
 drop policy if exists "members rename self" on public.members;
 create policy "members rename self" on public.members for update to authenticated
   using (user_id = auth.uid()) with check (user_id = auth.uid());
+drop policy if exists "members leave self" on public.members;
+create policy "members leave self" on public.members for delete to authenticated
+  using (user_id = auth.uid());
 
 drop policy if exists "docs read" on public.docs;
 create policy "docs read" on public.docs for select to authenticated using (is_member(household_id));
@@ -99,7 +102,7 @@ grant execute on function public.join_household(text, text) to authenticated;
 -- Inloggade (även anonyma) användare får läsa/skriva; RLS ovan avgör vilka rader.
 grant usage on schema public to authenticated;
 grant select on public.households to authenticated;
-grant select, update on public.members to authenticated;
+grant select, update, delete on public.members to authenticated;
 grant select, insert, update, delete on public.docs to authenticated;
 grant execute on function public.is_member(uuid) to authenticated;
 revoke all on public.households, public.members, public.docs from anon;
