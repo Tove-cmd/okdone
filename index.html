@@ -194,6 +194,14 @@ h1,h2{font-size:34px;line-height:1.05;font-weight:700;letter-spacing:-.02em;marg
 .lhead{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
 .lshare{font:inherit;font-size:13px;color:var(--mute);background:none;border:1px solid var(--line);border-radius:999px;padding:4px 10px;white-space:nowrap;flex:none}
 .lshare[hidden]{display:none}
+.lmore{font:inherit;font-size:20px;line-height:1;color:var(--mute);background:none;border:0;padding:4px 6px;flex:none}
+.lc{position:relative}
+.lc{cursor:pointer}
+.lc .lca{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.lc .lca .btn{padding:7px 12px;font-size:14px}
+.acts1{display:flex;flex-direction:column;gap:8px;margin-top:6px}
+.acts1 .btn{text-align:left;font-size:16px;padding:12px 14px}
+.acts1 .btn.del{color:#c0392b}
 .sheet .irow.me{color:var(--mute)}
 .count{color:var(--mute);font-size:15px;white-space:nowrap}
 .prog{height:4px;background:var(--line);border-radius:3px;overflow:hidden;margin:0 0 6px}
@@ -340,7 +348,7 @@ h1,h2{font-size:34px;line-height:1.05;font-weight:700;letter-spacing:-.02em;marg
   <section class="pane list" aria-label="Listan">
     <div class="top"><button type="button" class="hidebtn" id="hideDone" hidden></button><span class="count" id="count"></span></div>
     <div class="lists" id="lists"></div>
-    <div class="lhead"><h2><button type="button" id="lname" class="lname" aria-label="Byt namn på listan"></button></h2><button type="button" id="lshare" class="lshare" hidden></button></div>
+    <div class="lhead"><h2><button type="button" id="lname" class="lname" aria-label="Byt namn på listan"></button></h2><span style="display:flex;align-items:center;gap:4px"><button type="button" id="lshare" class="lshare" hidden></button><button type="button" id="lmore" class="lmore" aria-label="Fler val för listan">⋯</button></span></div>
     <div class="prog"><div id="bar"></div></div>
     <form class="ladd" id="laddf" autocomplete="off"><span aria-hidden="true">+</span><input id="ladd" autocomplete="off" enterkeyhint="done" placeholder="Lägg till…" aria-label="Lägg till i listan"><div class="sug" id="lsug" role="listbox"></div></form>
     <div class="ltools"><button type="button" class="hidebtn" id="selBtn">Välj varor att flytta</button><button type="button" class="hidebtn" id="splitBtn" hidden>🏪 Dela upp på butiker</button></div>
@@ -475,6 +483,18 @@ h1,h2{font-size:34px;line-height:1.05;font-weight:700;letter-spacing:-.02em;marg
     <label for="msh-w">När (valfritt)</label><input id="msh-w" autocomplete="off" maxlength="30" placeholder="T.ex. 24 dec">
     <div class="acts"><button type="button" class="btn del" id="msh-del">Ta bort tillfället</button><span style="display:flex;gap:8px"><button type="button" class="btn" id="msh-x">Avbryt</button><button class="btn pri">Spara</button></span></div>
   </form>
+</div>
+<div class="sheet-bg" id="ash-bg">
+  <div class="sheet" id="ash" role="dialog" aria-modal="true" aria-labelledby="ash-t">
+    <h5 id="ash-t">Lista</h5>
+    <div class="acts1">
+      <button type="button" class="btn" data-a="open">📋 Öppna listan</button>
+      <button type="button" class="btn" data-a="ren">✏️ Byt namn och ikon</button>
+      <button type="button" class="btn" data-a="share">👪 Vem ser listan?</button>
+      <button type="button" class="btn del" data-a="del">🗑️ Ta bort listan</button>
+      <button type="button" class="btn" data-a="x">Avbryt</button>
+    </div>
+  </div>
 </div>
 <div class="sheet-bg" id="ssh-bg">
   <form class="sheet" id="ssh" role="dialog" aria-modal="true" aria-labelledby="ssh-t">
@@ -1219,8 +1239,9 @@ const renderOverview=()=>{
   const share=shareOn()?esc(shareText(id)):others.length?`<span class="av">${others.slice(0,3).map((w,i)=>`<span style="background:${AVC[i%AVC.length]}">${esc((names[w]||'?').charAt(0).toUpperCase())}</span>`).join('')}</span>Delad med ${esc(others.map(w=>names[w]||'någon').slice(0,2).join(', '))}${others.length>2?' m.fl.':''}`
    :(mode==='db'?'👤 Bara du hittills':'📱 Bara på den här enheten');
   const prev=left.slice(0,5).map(i=>i.name).join(', ');
-  return `<button type="button" class="lc${id===curList?' on':''}" data-open="${esc(id)}"><div class="lc-top"><i>${listEmo(id)}</i><b>${esc(l.name)}</b><span class="n">${left.length}<em>${esc(unitWord(t,left.length))}</em></span></div>
-   <p>${left.length?esc(prev)+(left.length>5?' …':''):its.length?'Allt klart ✓':'Tom'}</p><small>${share}</small></button>`}).join('');
+  return `<div class="lc${id===curList?' on':''}" data-open="${esc(id)}" role="button" tabindex="0"><div class="lc-top"><i>${listEmo(id)}</i><b>${esc(l.name)}</b><span class="n">${left.length}<em>${esc(unitWord(t,left.length))}</em></span></div>
+   <p>${left.length?esc(prev)+(left.length>5?' …':''):its.length?'Allt klart ✓':'Tom'}</p><small>${share}</small>
+   <div class="acts lca"><button type="button" class="btn" data-lren="${esc(id)}">Byt namn</button>${shareOn()?`<button type="button" class="btn" data-lshr="${esc(id)}">Dela</button>`:''}<button type="button" class="btn del" data-ldel="${esc(id)}">${id==='main'&&L.length===1?'Töm':'Ta bort'}</button></div></div>`}).join('');
  resolveNames([...ids]);
 };
 const renderList=()=>{
@@ -1443,7 +1464,10 @@ $('mall').onclick=e=>{const b=e.target.closest('button');if(!b)return;
 const go=v=>{if(v!=='list')storeView=null;if(v!=='list'&&selMode){selMode=false;selSet.clear();drawSel();renderList()}document.body.dataset.v=v;document.querySelectorAll('[data-go]').forEach(b=>b.setAttribute('aria-current',b.dataset.go===v))};
 document.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b)go(b.dataset.go)});
 $('stores').onclick=e=>{const b=e.target.closest('[data-store]');if(b)openStore(b.dataset.store)};
-$('ov').onclick=e=>{const b=e.target.closest('[data-open]');if(b){setCur(b.dataset.open);go('list')}};
+$('ov').onclick=e=>{const a=e.target.closest('[data-lren],[data-lshr],[data-ldel]');
+ if(a){const d=a.dataset;if(d.lren)openSheet(d.lren,'list');else if(d.lshr)openShare(d.lshr);else delList(d.ldel);return}
+ const b=e.target.closest('[data-open]');if(b){setCur(b.dataset.open);go('list')}};
+$('ov').onkeydown=e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('[data-open]')){e.preventDefault();setCur(e.target.dataset.open);go('list')}};
 $('newList').onclick=()=>openSheet(null,'new');
 
 // ---------- förslag i fritext ----------
@@ -1820,8 +1844,25 @@ $('sh-pre').onclick=e=>{const b=e.target.closest('[data-pv]');if(!b)return;q=+b.
 $('sh-x').onclick=closeSheet;
 $('sheetbg').onclick=e=>{if(e.target.id==='sheetbg')closeSheet()};
 addEventListener('keydown',e=>{if(e.key==='Escape'){closeSheet();qpClose()}});
+const delList=id=>{const its=items(id),snap={};its.forEach(i=>snap[i.id]=S.items[i.id]);const prevL=S.lists[id];
+  its.forEach(i=>write('items',i.id,null));
+  if(id!=='main')write('lists',id,null);
+  if(curList===id)setCur('main');else render();
+  return toast(id==='main'?'Listan tömd.':'Listan "'+(prevL?.name||'')+'" borttagen.',()=>{if(prevL)write('lists',id,prevL);Object.entries(snap).forEach(([k,v])=>write('items',k,v));setCur(id)})};
+let ashL=null;
+const openAct=(id,fromList)=>{ashL=id;$('ash-t').textContent=listEmo(id)+' '+listName(id);
+ $('ash').querySelector('[data-a=open]').hidden=!!fromList;
+ $('ash').querySelector('[data-a=share]').hidden=!shareOn();
+ $('ash').querySelector('[data-a=share]').textContent='👪 Vem ser listan? ('+shareText(id).replace(/^\S+ /,'')+')';
+ $('ash').querySelector('[data-a=del]').textContent=id==='main'&&allLists().length===1?'🗑️ Töm listan':'🗑️ Ta bort listan';
+ $('ash-bg').classList.add('on')};
+$('ash').onclick=e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,id=ashL;$('ash-bg').classList.remove('on');
+ if(a==='open'){setCur(id);go('list')}else if(a==='ren')openSheet(id,'list');else if(a==='share')openShare(id);else if(a==='del')delList(id)};
+$('ash-bg').onclick=e=>{if(e.target===$('ash-bg'))$('ash-bg').classList.remove('on')};
+$('lmore').onclick=()=>{if(storeView!=null)return;openAct(curList,true)};
 $('sh-del').onclick=()=>{
- if(listMode){const id=cur,its=items(id),snap={};its.forEach(i=>snap[i.id]=S.items[i.id]);const prevL=S.lists[id];closeSheet();
+ if(listMode){const id=cur;closeSheet();return delList(id)}
+ if(false){const id=cur,its=items(id),snap={};its.forEach(i=>snap[i.id]=S.items[i.id]);const prevL=S.lists[id];closeSheet();
   its.forEach(i=>write('items',i.id,null));
   if(id!=='main')write('lists',id,null);
   if(curList===id)setCur('main');
