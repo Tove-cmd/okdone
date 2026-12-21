@@ -104,10 +104,13 @@ body.selmode #rows{padding-bottom:96px}
 @media(min-width:900px){.selbar{bottom:24px;left:auto;right:24px;width:380px}}
 #impBtn{font-size:15px;margin-top:4px}
 #imp textarea{width:100%;font:inherit;font-size:16px;border:0;background:var(--field);color:var(--ink);border-radius:6px;padding:11px 12px;resize:vertical}
-.irow{display:flex;align-items:center;gap:10px;min-height:44px;border-bottom:1px solid var(--line);font-size:16px}
-.irow input{width:22px;height:22px;accent-color:#2d4bb4;flex:none}
-.irow small{color:var(--mute);margin-left:auto;font-size:13px;text-align:right}
-.irow .was{color:var(--mute);font-size:13px}
+.sheet .irow{display:flex;align-items:center;gap:10px;min-height:48px;margin:0;padding:6px 0;border-bottom:1px solid var(--line);font-size:16px;color:var(--ink)}
+.sheet .irow input{width:22px;height:22px;min-height:0;padding:0;accent-color:#2d4bb4;flex:none;background:none}
+.sheet .irow .it{flex:1;min-width:0}
+.sheet .irow .was{display:block;color:var(--mute);font-size:12px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.sheet .irow .iq2{font-size:14px;white-space:nowrap;color:var(--ink)}
+.sheet .irow small{color:var(--mute);font-size:12px;text-align:right;min-width:64px}
+.sheet .irow.off .it{color:var(--mute);text-decoration:line-through}
 .eko{display:inline-block;vertical-align:2px;margin-left:8px;font-size:11px;font-weight:700;color:#3f6b37;background:#e4eedb;border-radius:4px;padding:1px 6px;text-decoration:none}
 :root[data-theme=dark] .eko{color:#8be0a4;background:#183522}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]) .eko{color:#8be0a4;background:#183522}}
@@ -1558,6 +1561,23 @@ makeAdder('paddf','padd','psug',()=>matTarget());
 
 // ---------- import av inklistrad lista (t.ex. ReciMe) ----------
 let impRows=[],impDest=null;
+// engelska receptmängder → svenska enheter för inköp (skedmått blir 1 st)
+const EN_Q=/^((?:\d+\s+)?\d+\/\d+|\d+(?:[.,]\d+)?|[½¼¾⅓⅔])\s*(cups?|c\.|quarts?|qt|pints?|pt|ounces?|oz|pounds?|lbs?|lb|grams?|g|kilograms?|kg|ml|milliliters?|l|liters?|litres?|tablespoons?|tbsp|tbs|teaspoons?|tsp|cloves?|cans?|packages?|pkg|bunch(?:es)?|sticks?|pieces?|large|medium|small|whole|racks?|heads?|stalks?|sprigs?|pinch(?:es)?|dash(?:es)?)?\.?\s+(?:of\s+)?/i;
+const FR={'½':.5,'¼':.25,'¾':.75,'⅓':1/3,'⅔':2/3};
+const enNum=t=>{if(FR[t])return FR[t];const m=t.match(/^(?:(\d+)\s+)?(\d+)\/(\d+)$/);if(m)return(+(m[1]||0))+(+m[2])/(+m[3]);return+t.replace(',','.')};
+const enQty=raw=>{const m=raw.match(EN_Q);if(!m)return null;let q=enNum(m[1]),u=(m[2]||'').toLowerCase().replace(/\.$/,''),rest=raw.slice(m[0].length).trim();
+ const r1=x=>Math.max(1,Math.round(x));
+ if(/^(cups?|c)$/.test(u))return{qty:Math.round(q*2.4*2)/2,unit:'dl',rest};
+ if(/^(quarts?|qt)$/.test(u))return{qty:Math.round(q*.95*2)/2,unit:'l',rest};
+ if(/^(pints?|pt)$/.test(u))return{qty:Math.round(q*4.7),unit:'dl',rest};
+ if(/^(ounces?|oz)$/.test(u))return{qty:Math.round(q*28/10)*10,unit:'g',rest};
+ if(/^(pounds?|lbs?|lb)$/.test(u)){const g=q*454;return g>=1000?{qty:Math.round(g/500)/2,unit:'kg',rest}:{qty:Math.round(g/50)*50,unit:'g',rest}}
+ if(/^(grams?|g)$/.test(u))return{qty:q,unit:'g',rest};if(/^(kilograms?|kg)$/.test(u))return{qty:q,unit:'kg',rest};
+ if(/^(ml|milliliters?)$/.test(u))return{qty:Math.round(q/100*2)/2||1,unit:'dl',rest};if(/^(l|liters?|litres?)$/.test(u))return{qty:q,unit:'l',rest};
+ if(/^(tablespoons?|tbsp|tbs|teaspoons?|tsp|pinch(?:es)?|dash(?:es)?|sprigs?|cloves?|stalks?)$/.test(u))return{qty:1,unit:'st',rest};
+ if(/^(cans?|packages?|pkg|sticks?)$/.test(u))return{qty:r1(q),unit:'förp',rest};
+ return{qty:r1(q),unit:'st',rest}};
+const IMP_SKIP=/^(water|vatten|divided|delad|ice|is|salt and pepper|salt & pepper|to taste|salt och peppar|optional)\b|^\(?divided\)?$/i;
 const parseImport=txt=>{const out=[];let sec='';
  txt.split(/\r?\n/).forEach(line=>{const t=line.trim();if(!t)return;
   const h=t.match(/^#+\s*(.+)$/);if(h){sec=h[1].replace(/&amp;/g,'&');return}
@@ -1569,7 +1589,7 @@ const parseImport=txt=>{const out=[];let sec='';
 const impOpen=txt=>{$('imp-t').value=txt||'';$('imp-s1').hidden=false;$('imp-s2').hidden=true;$('imp-ok').textContent='Läs in';impRows=[];
  $('impbg').classList.add('on');if(txt)impParse();else setTimeout(()=>$('imp-t').focus(),30)};
 const impDraw=()=>{
- $('imp-items').innerHTML=impRows.map((r,i)=>`<label class="irow"><input type="checkbox" data-ii="${i}"${r.on?' checked':''}><span>${esc(r.e||'')} ${esc(r.name||r.raw)}${r.name&&norm(r.name)!==norm(r.raw)?` <span class="was">(${esc(r.raw)})</span>`:''}</span><small>${esc(r.c&&CAT[r.c]?CAT[r.c].name:'')}</small></label>`).join('');
+ $('imp-items').innerHTML=impRows.map((r,i)=>`<label class="irow${r.on?'':' off'}"><input type="checkbox" data-ii="${i}"${r.on?' checked':''}><span class="it">${esc(r.e||'')} ${esc(r.name||r.raw)}${r.name&&norm(r.name)!==norm(r.raw)?`<span class="was">${esc(r.raw)}</span>`:''}</span>${(r.unit||'st')==='st'&&(r.qty||1)===1?'':`<span class="iq2">${esc(fmt(r.qty,r.unit))}</span>`}<small>${esc(r.skip?'Behöver inte köpas':r.c&&CAT[r.c]?CAT[r.c].name:'')}</small></label>`).join('');
  const L=allLists().filter(([id])=>listType(id)!=='todo');
  $('imp-dest').innerHTML=L.map(([id])=>`<button type="button" data-id="${esc(id)}" aria-pressed="${id===impDest}">${listEmo(id)} ${esc(listName(id))}</button>`).join('')+`<button type="button" data-id="" aria-pressed="${!impDest}">+ Ny matlista</button>`;
  $('imp-ok').textContent='Lägg till '+impRows.filter(r=>r.on).length;
@@ -1577,17 +1597,20 @@ const impDraw=()=>{
 const impParse=async()=>{
  impRows=parseImport($('imp-t').value);if(!impRows.length){toast('Hittade inga rader att importera.');return}
  impDest=matTarget();$('imp-s1').hidden=true;$('imp-s2').hidden=false;
- impRows.forEach(r=>{const g=guess(r.raw);Object.assign(r,{name:cap(r.raw),c:g.c,e:g.e,col:g.col})});
+ impRows.forEach(r=>{const eq=enQty(r.raw.replace(/^(\d+)\s*\(([^)]*)\)\s*(cans?|packages?)/i,'$1 $3')),base=(eq?eq.rest:r.raw).replace(/\s*\([^)]*\)\s*/g,' ').replace(/,.*$/,'').trim()||r.raw;const sv=parse(base)[0]||{name:base,qty:1,unit:'st'};const g=guess(sv.name);
+  Object.assign(r,{name:cap(sv.name),qty:eq?eq.qty:sv.qty,unit:eq?eq.unit:sv.unit,c:g.c,e:g.e,col:g.col,skip:IMP_SKIP.test(base.trim())});if(r.skip)r.on=false});
  $('imp-st').textContent=sampler?'Översätter och sorterar…':'';impDraw();
  if(!sampler)return;
  try{
   const cats=CATS.map(c=>c.id+' = '+c.name).join('\n');
-  const v=await sampler.json(`Det här är rader från en inköpslista (kan vara på engelska, med rubriker från en receptapp). Översätt varje vara till ett kort, vanligt svenskt namn som man skriver på en inköpslista (behåll namnet om det redan är svenska eller saknar bra översättning, t.ex. miso, mirin, sake), och sortera in den efter avdelning i en svensk mataffär.\nAvdelningar:\n${cats}\nRader (JSON): ${JSON.stringify(impRows.map(r=>r.sec?r.raw+' ['+r.sec+']':r.raw))}\nSvara bara med en JSON-array i samma ordning: [{"name":"…","cat":"id","emoji":"en träffande emoji","color":"#RRGGBB ljus pastell"}]`,{modelTier:'default'});
+  const v=await sampler.json(`Det här är rader från en inköpslista (kan vara på engelska, med rubriker från en receptapp). Översätt varje vara till ett kort, vanligt svenskt namn som man skriver på en inköpslista (behåll namnet om det redan är svenska eller saknar bra översättning, t.ex. miso, mirin, sake), och sortera in den efter avdelning i en svensk mataffär. Räkna om mängden till det man köper i Sverige: enhet st, förp, g, kg, dl eller l (cups → dl, ounces/pounds → g eller kg, quarts → l). Skedmått, nypor och smaksättning blir qty 1 och unit st. Sätt skip till true för rader som inte är något man köper: vatten, is, \"divided\", instruktioner och rubriker.\nAvdelningar:\n${cats}\nRader (JSON): ${JSON.stringify(impRows.map(r=>r.sec?r.raw+' ['+r.sec+']':r.raw))}\nSvara bara med en JSON-array i samma ordning: [{"name":"…","qty":1,"unit":"st","skip":false,"cat":"id","emoji":"en träffande emoji","color":"#RRGGBB ljus pastell"}]`,{modelTier:'default'});
   if(Array.isArray(v))v.forEach((x,i)=>{const r=impRows[i];if(!r||!x)return;
    if(typeof x.name==='string'&&x.name.trim()&&x.name.length<60)r.name=cap(x.name.trim());
    if(CAT[x.cat]&&!String(x.cat).startsWith('k_'))r.c=x.cat;
    if(typeof x.emoji==='string'&&x.emoji.length<=12&&!/[<>&"']/.test(x.emoji))r.e=x.emoji;
-   if(/^#[0-9a-f]{6}$/i.test(x.color||''))r.col=x.color});
+   if(/^#[0-9a-f]{6}$/i.test(x.color||''))r.col=x.color;
+   if(UNITS[x.unit]&&x.unit!=='m'&&x.unit!=='m²'&&+x.qty>0){r.unit=x.unit;r.qty=Math.min(Math.round(+x.qty*100)/100,9999)}
+   if(typeof x.skip==='boolean'&&x.skip!==!!r.skip){r.skip=x.skip;r.on=!x.skip}});
   $('imp-st').textContent='';
  }catch(e){$('imp-st').textContent='Kunde inte översätta just nu, raderna läggs in som de är.'}
  impDraw();
@@ -1601,7 +1624,7 @@ $('imp').onsubmit=e=>{e.preventDefault();
  if(!$('imp-s1').hidden)return impParse();
  const rows=impRows.filter(r=>r.on);if(!rows.length)return;
  const l=impDest||createList('mat');
- rows.forEach(r=>{const nm=r.name||cap(r.raw);addItem(nm,1,'st',{c:r.c,e:r.e,col:r.col},l);if(listType(l)==='mat'&&!byName(nm))learnFood(nm,{c:r.c,e:r.e,col:r.col})});
+ rows.forEach(r=>{const nm=r.name||cap(r.raw);addItem(nm,r.qty||1,r.unit||'st',{c:r.c,e:r.e,col:r.col},l);if(listType(l)==='mat'&&!byName(nm))learnFood(nm,{c:r.c,e:r.e,col:r.col})});
  $('impbg').classList.remove('on');setCur(l);
  const el=$('conf');el.textContent='✓ '+rows.length+' varor importerade → '+listName(l);el.classList.add('on');clearTimeout(ct);ct=setTimeout(()=>el.classList.remove('on'),2200);
 };
