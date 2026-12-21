@@ -1,4 +1,4 @@
--- Pluppa: databas för delade listor.
+-- OK, done: databas för delade listor.
 -- Klistra in allt i Supabase > SQL Editor > New query och tryck Run. Går att köra flera gånger.
 
 create extension if not exists pgcrypto;
@@ -23,13 +23,17 @@ create table if not exists public.members (
 -- All appdata (varor, listor, mallar, egna varor) som JSON, en rad per dokument.
 create table if not exists public.docs (
   household_id uuid not null references public.households on delete cascade,
-  col text not null check (col in ('items','templates','lists','foods')),
+  col text not null,
   id text not null,
   data jsonb not null,
   updated_at timestamptz not null default now(),
   updated_by uuid default auth.uid(),
   primary key (household_id, col, id)
 );
+
+-- vilka samlingar som finns (dishes = menyns rätter)
+alter table public.docs drop constraint if exists docs_col_check;
+alter table public.docs add constraint docs_col_check check (col in ('items','templates','lists','foods','dishes'));
 
 create or replace function public.is_member(h uuid) returns boolean
 language sql stable security definer set search_path = public as $$

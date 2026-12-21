@@ -1,4 +1,4 @@
-// Pluppa: sorterar okända varor med Claude. Tar emot {prompt, tier} från appen och svarar med JSON.
+// OK, done: sorterar okända varor med Claude. Tar emot {prompt, tier} från appen och svarar med JSON.
 // Nyckeln ANTHROPIC_API_KEY läggs som secret i Supabase (Edge Functions > Secrets), aldrig i appen.
 import Anthropic from "npm:@anthropic-ai/sdk@1.23.0";
 import { createClient } from "npm:@supabase/supabase-js@2";

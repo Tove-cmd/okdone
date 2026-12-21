@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Pluppa</title>
+<title>OK, done</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Pluppa">
+<meta name="apple-mobile-web-app-title" content="OK, done">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="theme-color" content="#fbf8f2" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#14130f" media="(prefers-color-scheme: dark)">
@@ -43,9 +43,9 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 .pick{background:var(--side)}
 .list{background:var(--bg)}
 @media(min-width:900px){.pane{padding-bottom:40px}.list{border-left:1px solid var(--line)}}
-@media(max-width:899px){body:not([data-v=home]) .home,body:not([data-v=pick]) .pick,body:not([data-v=list]) .list,body:not([data-v=hist]) .hist{display:none}}
-@media(min-width:900px){.app>.home,.app>.pick,.app>.hist{grid-column:1;grid-row:1}.app>.list{grid-column:2;grid-row:1}
- body:not([data-v=pick]) .pick,body:not([data-v=hist]) .hist,body[data-v=pick] .home,body[data-v=hist] .home{display:none}.hist{background:var(--side)}}
+@media(max-width:899px){body:not([data-v=home]) .home,body:not([data-v=pick]) .pick,body:not([data-v=list]) .list,body:not([data-v=hist]) .hist,body:not([data-v=meny]) .meny{display:none}}
+@media(min-width:900px){.app>.home,.app>.pick,.app>.hist,.app>.meny{grid-column:1;grid-row:1}.app>.list{grid-column:2;grid-row:1}
+ body:not([data-v=pick]) .pick,body:not([data-v=hist]) .hist,body:not([data-v=meny]) .meny,body[data-v=pick] .home,body[data-v=hist] .home,body[data-v=meny] .home{display:none}.meny{background:var(--side)}.hist{background:var(--side)}}
 .home{background:var(--side)}
 .dnav{display:none;gap:4px}
 .dnav button{min-height:36px;padding:0 12px;border-radius:7px;font-size:15px;color:var(--mute)}
@@ -223,6 +223,20 @@ h1,h2{font-size:34px;line-height:1.05;font-weight:700;letter-spacing:-.02em;marg
 .empty{text-align:center;color:var(--mute);padding:48px 12px}
 .empty b{display:block;font-size:44px;font-weight:400;margin-bottom:8px}
 
+.fr{display:block;font-size:13px;color:var(--mute);text-decoration:none}
+.dish{background:var(--bg);border-radius:8px;padding:12px 14px 14px;margin-bottom:12px;border:1px solid var(--line)}
+.dish h4{margin:0;font-size:19px;font-weight:700}.dish h4 button{font:inherit;text-align:left}
+.dish .when{font-size:13px;color:var(--mute)}
+.ing{display:flex;align-items:center;gap:10px;min-height:40px;border-bottom:1px solid var(--line);font-size:16px}
+.ing .e{width:28px;height:28px;border-radius:6px;display:grid;place-items:center;font-size:17px;flex:none}
+.ing .n{flex:1;overflow-wrap:anywhere}.ing .q{color:var(--mute);font-size:14px;white-space:nowrap}
+.ing button{color:var(--mute);font-size:20px;min-width:36px;min-height:36px}
+.dish .ladd{min-height:44px;margin-top:2px}.dish .ladd input{font-size:16px;padding:8px 0;min-height:40px}
+.dish .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.dish .sent{font-size:13px;color:var(--grn);margin-top:8px}
+.mtarget{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:4px 0 14px;font-size:14px;color:var(--mute)}
+.mtarget button{min-height:36px;padding:0 12px;border-radius:7px;background:var(--field);font-size:15px;color:var(--ink)}
+.mtarget button[aria-pressed=true]{background:var(--yel);color:var(--on)}
 .tpl{background:var(--bg);border-radius:7px;padding:14px 16px;margin-bottom:10px;border:1px solid var(--line)}
 .tpl-top{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
 .tpl h4{margin:0;font-size:17px;font-weight:600}
@@ -277,8 +291,8 @@ h1,h2{font-size:34px;line-height:1.05;font-weight:700;letter-spacing:-.02em;marg
 <body data-v="home">
 <div class="app">
   <section class="pane home" aria-label="Hem">
-    <div class="top"><span></span><span class="dnav"><button type="button" data-go="home">Hem</button><button type="button" data-go="pick">Matvaror</button><button type="button" data-go="hist">Historik</button></span></div>
-    <h1>Pluppa</h1>
+    <div class="top"><span></span><span class="dnav"><button type="button" data-go="home">Hem</button><button type="button" data-go="pick">Matvaror</button><button type="button" data-go="meny">Meny</button><button type="button" data-go="hist">Historik</button></span></div>
+    <h1>OK, done</h1>
     <form class="bigf" id="addf" autocomplete="off">
       <input id="free" autocomplete="off" enterkeyhint="done" placeholder="Skriv vad som helst…" aria-label="Lägg till i en lista" role="combobox" aria-controls="sug" aria-expanded="false">
       <div class="sug" id="sug" role="listbox"></div>
@@ -295,7 +309,7 @@ h1,h2{font-size:34px;line-height:1.05;font-weight:700;letter-spacing:-.02em;marg
   </section>
 
   <section class="pane pick" aria-label="Matvaror">
-    <div class="top"><button type="button" class="back" data-go="home">‹ Hem</button><span class="dnav"><button type="button" data-go="home">Hem</button><button type="button" data-go="pick">Matvaror</button><button type="button" data-go="hist">Historik</button></span></div>
+    <div class="top"><button type="button" class="back" data-go="home">‹ Hem</button><span class="dnav"><button type="button" data-go="home">Hem</button><button type="button" data-go="pick">Matvaror</button><button type="button" data-go="meny">Meny</button><button type="button" data-go="hist">Historik</button></span></div>
     <h1>Matvaror</h1>
     <div class="target" id="target"></div>
     <form class="ladd" id="paddf" autocomplete="off"><span aria-hidden="true">+</span><input id="padd" autocomplete="off" enterkeyhint="done" placeholder="Skriv vara, t.ex. 2 l mjölk" aria-label="Lägg till vara"><div class="sug" id="psug" role="listbox"></div></form>
@@ -316,8 +330,17 @@ h1,h2{font-size:34px;line-height:1.05;font-weight:700;letter-spacing:-.02em;marg
     <p class="note">Listan är delad: alla i familjen som har gått med via din länk ser samma lista och ändringar direkt. Bjud in fler från startsidan.</p>
   </section>
 
+  <section class="pane meny" aria-label="Meny">
+    <div class="top"><button type="button" class="back" data-go="home">‹ Hem</button><span class="dnav"><button type="button" data-go="home">Hem</button><button type="button" data-go="pick">Matvaror</button><button type="button" data-go="meny">Meny</button><button type="button" data-go="hist">Historik</button></span></div>
+    <h1>Meny</h1>
+    <p class="sub">Lägg in rätterna ni ska laga och vad varje rätt behöver. Skicka sedan allt till en inköpslista.</p>
+    <form class="ladd" id="maddf" autocomplete="off"><span aria-hidden="true">+</span><input id="madd" autocomplete="off" enterkeyhint="done" placeholder="Lägg till rätt, t.ex. Janssons frestelse" aria-label="Lägg till rätt"></form>
+    <div id="dishes"></div>
+    <div id="mall"></div>
+  </section>
+
   <section class="pane hist" aria-label="Historik">
-    <div class="top"><button type="button" class="back" data-go="home">‹ Hem</button><span class="dnav"><button type="button" data-go="home">Hem</button><button type="button" data-go="pick">Matvaror</button><button type="button" data-go="hist">Historik</button></span></div>
+    <div class="top"><button type="button" class="back" data-go="home">‹ Hem</button><span class="dnav"><button type="button" data-go="home">Hem</button><button type="button" data-go="pick">Matvaror</button><button type="button" data-go="meny">Meny</button><button type="button" data-go="hist">Historik</button></span></div>
     <h2>Historik</h2>
     <p class="sub">Varje avslutad lista sparas här som mall. Stjärnmärk de du använder ofta.</p>
     <div id="tpls"></div>
@@ -328,6 +351,7 @@ h1,h2{font-size:34px;line-height:1.05;font-weight:700;letter-spacing:-.02em;marg
   <button data-go="home" aria-current="true"><svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9a1 1 0 0 1-1 1h-5v-6h-4v6H5a1 1 0 0 1-1-1z"/></svg>Hem</button>
   <button data-go="pick"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>Matvaror</button>
   <button data-go="list"><svg viewBox="0 0 24 24"><circle cx="5" cy="6" r="1.6"/><circle cx="5" cy="12" r="1.6"/><circle cx="5" cy="18" r="1.6"/><path d="M10 6h10M10 12h10M10 18h10"/></svg><span>Listor<sup id="badge" hidden></sup></span></button>
+  <button data-go="meny"><svg viewBox="0 0 24 24"><path d="M7 3v8M5 3v5a2 2 0 0 0 4 0V3M7 11v10M17 21V3c-2.2 1.2-3 4-3 7v3h3"/></svg>Meny</button>
   <button data-go="hist"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Historik</button>
 </nav>
 
@@ -393,7 +417,7 @@ h1,h2{font-size:34px;line-height:1.05;font-weight:700;letter-spacing:-.02em;marg
 </div>
 <div class="sheet-bg" id="welbg">
   <form class="sheet" id="wel" role="dialog" aria-modal="true" aria-labelledby="wel-t">
-    <h5 id="wel-t">Välkommen till Pluppa</h5>
+    <h5 id="wel-t">Välkommen till OK, done</h5>
     <p class="qp-in" id="wel-p"></p>
     <label for="wel-n">Ditt namn</label>
     <input id="wel-n" autocomplete="given-name" maxlength="40" placeholder="T.ex. Tove" enterkeyhint="done">
@@ -409,10 +433,19 @@ h1,h2{font-size:34px;line-height:1.05;font-weight:700;letter-spacing:-.02em;marg
     <input id="inv-u" readonly aria-label="Inbjudningslänk">
     <div class="acts" style="justify-content:flex-start;margin-top:10px"><button type="button" class="btn pri" id="inv-share">Dela länken…</button><button type="button" class="btn" id="inv-copy">Kopiera</button></div>
     <div class="lab">Med i listorna</div><p class="qp-in" id="inv-who"></p>
-    <div class="lab">Lägg Pluppa på hemskärmen</div>
+    <div class="lab">Lägg OK, done på hemskärmen</div>
     <p class="qp-in">iPhone: öppna länken i Safari, tryck på Dela-knappen och välj Lägg till på hemskärmen. Android: menyn ⋮ och Lägg till på startskärmen.</p>
     <label for="inv-n">Ditt namn</label><input id="inv-n" autocomplete="given-name" maxlength="40">
     <div class="acts"><button type="button" class="btn" id="inv-x">Stäng</button><button class="btn pri">Klar</button></div>
+  </form>
+</div>
+<div class="sheet-bg" id="dshbg">
+  <form class="sheet" id="dsh" role="dialog" aria-modal="true" aria-labelledby="dsh-t">
+    <h5 id="dsh-t">Ändra rätt</h5>
+    <label for="dsh-n">Rätt</label><input id="dsh-n" autocomplete="off" maxlength="60">
+    <label for="dsh-w">När (valfritt)</label><input id="dsh-w" autocomplete="off" maxlength="30" placeholder="T.ex. Julafton, fredag">
+    <label for="dsh-p">Antal portioner (valfritt)</label><input id="dsh-p" inputmode="numeric" autocomplete="off" maxlength="3" placeholder="T.ex. 6">
+    <div class="acts"><button type="button" class="btn del" id="dsh-del">Ta bort rätten</button><span style="display:flex;gap:8px"><button type="button" class="btn" id="dsh-x">Avbryt</button><button class="btn pri">Spara</button></span></div>
   </form>
 </div>
 <div class="conf" id="conf" role="status" aria-live="polite"></div>
@@ -801,9 +834,9 @@ const defUnit=(name,cat)=>{const bn=byName(norm(name));if(bn&&bn.brand&&bn.par)n
  return'st'};
 
 // ---------- lagring ----------
-let S={items:{},templates:{},lists:{},foods:{}},db=null,meId=null,meUser=null,mode='wait',filter='alla';
+let S={items:{},templates:{},lists:{},foods:{},dishes:{}},db=null,meId=null,meUser=null,mode='wait',filter='alla';
 const LS='inkopslista.v1';
-const loadLocal=()=>{try{const d=JSON.parse(localStorage.getItem(LS)||'null');if(d)S={items:d.items||{},templates:d.templates||{},lists:d.lists||{},foods:d.foods||{}}}catch(e){}};
+const loadLocal=()=>{try{const d=JSON.parse(localStorage.getItem(LS)||'null');if(d)S={items:d.items||{},templates:d.templates||{},lists:d.lists||{},foods:d.foods||{},dishes:d.dishes||{}}}catch(e){}};
 // listor: varor utan list-fält hör till standardlistan "main"
 let curList='main';try{curList=localStorage.getItem('inkop.cur')||'main'}catch(e){}
 const DEF_NAME='Att handla';
@@ -1072,7 +1105,7 @@ const rowHtml0=i=>{
  return `<div class="row${i.done?' done':''}">
   <button type="button" class="tap" data-t="${esc(i.id)}" aria-pressed="${!!i.done}" aria-label="${esc(i.name)}${i.done?', plockad':''}">
    <span class="chk" aria-hidden="true"></span><span class="dot" style="--c:${hex(i.col||CAT[i.cat]?.col)}" aria-hidden="true">${esc(i.emoji||'🛒')}</span>
-   <span class="nm">${esc(i.name)}${i.eko?'<span class="eko">Eko</span>':''}</span></button>
+   <span class="nm">${esc(i.name)}${i.eko?'<span class="eko">Eko</span>':''}${i.fr&&i.fr.length?`<small class="fr">till ${esc(i.fr.join(', '))}</small>`:''}</span></button>
   <button type="button" class="qb${one?' one':''}" data-e="${esc(i.id)}" aria-label="Mängd och ändra, ${esc(fmt(i.qty||1,u))}">${one?'1':esc(fmt(i.qty||1,u))}</button></div>`;
 };
 
@@ -1182,7 +1215,64 @@ const renderTpls=()=>{
    <div class="acts"><button type="button" class="btn pri" data-use="${esc(id)}">Använd</button><button type="button" class="btn" data-ren="${esc(id)}">Byt namn</button><button type="button" class="btn del" data-rm="${esc(id)}">Ta bort</button></div></div>`}).join('')
   :`<div class="empty"><b>🗒️</b>Inga mallar än.<br>När du trycker på "Handlingen klar" sparas listan här.</div>`;
 };
-const render=()=>{if(typeof drawDest==='function'&&!$('free').value.trim()&&!fdBusy())drawDest();renderLists();renderOverview();renderStores();renderCards();renderList();renderTpls();if(typeof drawQbar==='function'&&$('qbar'))drawQbar()};
+const render=()=>{if(typeof drawDest==='function'&&!$('free').value.trim()&&!fdBusy())drawDest();renderLists();renderOverview();renderStores();renderCards();renderList();renderTpls();renderMenu();if(typeof drawQbar==='function'&&$('qbar'))drawQbar()};
+
+// ---------- meny: rätter med varor som skickas till en inköpslista ----------
+let menuTarget=null;try{menuTarget=localStorage.getItem('okdone.menyl')}catch(e){}
+const dishList=()=>Object.entries(S.dishes||{}).map(([id,d])=>({id,...d})).sort((a,b)=>(a.at||0)-(b.at||0));
+const mTarget=()=>{const L=allLists().filter(([id])=>listType(id)==='mat');return(L.find(([id])=>id===menuTarget)||L.find(([id])=>id===matTarget())||L[0]||['main'])[0]};
+const ingHtml=(d,g,k)=>{const gg=guessFor('mat',g.name);return `<div class="ing"><span class="e" style="background:${hex(gg.col)}">${esc(gg.e||'🛒')}</span><span class="n">${esc(g.name)}</span><span class="q">${(g.unit||'st')==='st'&&(g.qty||1)===1?'':esc(fmt(g.qty||1,g.unit||'st'))}</span><button type="button" data-irm="${esc(d.id)}:${k}" aria-label="Ta bort ${esc(g.name)}">×</button></div>`};
+const renderMenu=()=>{if(!$('dishes'))return;const ds=dishList(),t=mTarget();
+ $('dishes').innerHTML=ds.length?ds.map(d=>{const its=d.items||[];const sent=d.sent&&S.lists[d.sent.l]||d.sent&&d.sent.l==='main'?d.sent:null;
+  return `<div class="dish"><div class="tpl-top"><div><h4><button type="button" data-dedit="${esc(d.id)}">${esc(d.name)}</button></h4><span class="when">${esc([d.when,d.port?d.port+' portioner':''].filter(Boolean).join(' · '))||(its.length?its.length+(its.length===1?' vara':' varor'):'Inga varor än')}</span></div><button type="button" class="back" data-dedit="${esc(d.id)}" aria-label="Ändra ${esc(d.name)}">Ändra</button></div>
+  ${its.map((g,k)=>ingHtml(d,g,k)).join('')}
+  <form class="ladd" data-ingf="${esc(d.id)}" autocomplete="off"><span aria-hidden="true">+</span><input autocomplete="off" enterkeyhint="done" placeholder="Vara, t.ex. 2 dl grädde" aria-label="Lägg till vara i ${esc(d.name)}"></form>
+  <div class="acts">${sampler?`<button type="button" class="btn" data-dsug="${esc(d.id)}">✨ Föreslå varor</button>`:''}${its.length?`<button type="button" class="btn${sent?'':' pri'}" data-dsend="${esc(d.id)}">${sent?'Skicka igen':'Till inköpslistan'}</button>`:''}</div>
+  ${sent?`<p class="sent">✓ Skickad till ${esc(listName(sent.l))}</p>`:''}</div>`}).join('')
+  :`<div class="empty"><b>🍽️</b>Inga rätter än.<br>Skriv en rätt ovan, t.ex. "Janssons frestelse".</div>`;
+ const L=allLists().filter(([id])=>listType(id)==='mat'),unsent=ds.filter(d=>(d.items||[]).length&&!d.sent);
+ $('mall').innerHTML=ds.some(d=>(d.items||[]).length)?`<div class="mtarget"><span>Skicka till</span>${L.map(([id,l])=>`<button type="button" data-mt="${esc(id)}" aria-pressed="${id===t}">${esc(l.name)}</button>`).join('')}</div>
+  <div class="acts"><button type="button" class="btn pri" data-sendall>${unsent.length?`Lägg ${unsent.length===ds.filter(d=>(d.items||[]).length).length?'alla rätter':unsent.length+' nya rätter'} i ${esc(listName(t))}`:'Allt är skickat ✓'}</button>${ds.length?'<button type="button" class="btn" data-mclr>Töm menyn</button>':''}</div>`:'';
+};
+const addDish=name=>{name=cap(String(name).trim());if(!name)return;write('dishes',uid(),{name,items:[],at:Date.now(),by:meId||''})};
+const addIngs=(id,str)=>{const d=S.dishes[id];if(!d)return;const its=[...(d.items||[])];
+ parse(str).forEach(g=>{const n=cap(g.name.trim());if(!n)return;const ex=its.find(x=>norm(x.name)===norm(n)&&(x.unit||'st')===g.unit);if(ex)ex.qty=(ex.qty||1)+g.qty;else its.push({name:n,qty:g.qty,unit:g.unit})});
+ write('dishes',id,{...d,items:its})};
+// skickar rätternas varor till listan; samma vara från flera rätter läggs ihop (2 dl + 3 dl grädde = 5 dl)
+const sendDishes=ids=>{const l=mTarget(),snap0={...S.items},touched=new Set(),dsnap={};let n=0;
+ ids.forEach(id=>{const d=S.dishes[id];if(!d)return;dsnap[id]=d;(d.items||[]).forEach(g=>{
+  const iid=addItem(g.name,g.qty||1,g.unit||'st',undefined,l);if(!iid)return;n++;touched.add(iid);
+  const it=S.items[iid];if(it){const fr=[...new Set([...(it.fr||[]),d.name])];write('items',iid,{...it,fr})}});
+  write('dishes',id,{...d,sent:{l,at:Date.now()}})});
+ if(!n)return;
+ toast(n+(n===1?' vara':' varor')+' lagda i '+listName(l)+'.',()=>{touched.forEach(i=>write('items',i,snap0[i]||null));Object.entries(dsnap).forEach(([i,v])=>write('dishes',i,v))});
+};
+const suggestIngs=async id=>{const d=S.dishes[id];if(!d||!sampler)return;const btn=document.querySelector(`[data-dsug="${CSS.escape(id)}"]`);if(btn){btn.disabled=true;btn.textContent='Tänker…'}
+ try{const v=await sampler.json(`Du hjälper till att planera mat i en svensk familj. Rätt: ${JSON.stringify(d.name)}${d.port?', '+d.port+' portioner':', 4 portioner'}.\nLista de varor man behöver köpa för att laga rätten, med svenska namn som man skriver på en inköpslista och rimlig mängd. Hoppa över vatten, salt och peppar.${(d.items||[]).length?'\nDe här finns redan med, ta inte med dem igen: '+JSON.stringify(d.items.map(g=>g.name)):''}\nEnhet ska vara en av: st, förp, g, kg, dl, l.\nSvara bara med en JSON-array: [{"name":"…","qty":1,"unit":"st"}]`,{modelTier:'default'});
+  const cur=S.dishes[id];if(!cur||!Array.isArray(v))throw 0;const its=[...(cur.items||[])];
+  v.forEach(g=>{if(!g||typeof g.name!=='string')return;const n=cap(g.name.trim()).slice(0,60);if(!n||its.some(x=>norm(x.name)===norm(n)))return;const u=UNITS[g.unit]&&g.unit!=='m'&&g.unit!=='m²'?g.unit:'st';const q=Math.min(Math.max(+g.qty||1,.1),9999);its.push({name:n,qty:Math.round(q*100)/100,unit:u})});
+  write('dishes',id,{...cur,items:its});
+ }catch(e){aiNote('Kunde inte föreslå varor just nu');renderMenu()}};
+let dEdit=null;
+const openDish=id=>{const d=S.dishes[id];if(!d)return;dEdit=id;$('dsh-n').value=d.name;$('dsh-w').value=d.when||'';$('dsh-p').value=d.port||'';$('dshbg').classList.add('on')};
+$('dsh-x').onclick=()=>$('dshbg').classList.remove('on');
+$('dshbg').onclick=e=>{if(e.target.id==='dshbg')$('dshbg').classList.remove('on')};
+$('dsh').onsubmit=e=>{e.preventDefault();const d=S.dishes[dEdit];$('dshbg').classList.remove('on');if(!d)return;const n=cap($('dsh-n').value.trim())||d.name,p=parseInt($('dsh-p').value,10);
+ write('dishes',dEdit,{...d,name:n,when:$('dsh-w').value.trim(),port:p>0&&p<1000?p:0})};
+$('dsh-del').onclick=()=>{const d=S.dishes[dEdit],id=dEdit;$('dshbg').classList.remove('on');if(!d)return;write('dishes',id,null);toast(d.name+' borttagen.',()=>write('dishes',id,d))};
+$('maddf').onsubmit=e=>{e.preventDefault();addDish($('madd').value);$('madd').value=''};
+$('dishes').addEventListener('submit',e=>{const f=e.target.closest('[data-ingf]');if(!f)return;e.preventDefault();const inp=f.querySelector('input'),id=f.dataset.ingf;if(inp.value.trim()){addIngs(id,inp.value);inp.value='';setTimeout(()=>{const f2=document.querySelector(`[data-ingf="${CSS.escape(id)}"] input`);f2&&f2.focus()},0)}});
+$('dishes').onclick=e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.dedit)return openDish(b.dataset.dedit);
+ if(b.dataset.irm){const[id,k]=b.dataset.irm.split(':');const d=S.dishes[id];if(!d)return;const its=[...(d.items||[])];its.splice(+k,1);write('dishes',id,{...d,items:its});return}
+ if(b.dataset.dsug)return suggestIngs(b.dataset.dsug);
+ if(b.dataset.dsend)return sendDishes([b.dataset.dsend]);
+};
+$('mall').onclick=e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.mt){menuTarget=b.dataset.mt;try{localStorage.setItem('okdone.menyl',menuTarget)}catch(x){}renderMenu();return}
+ if('sendall' in b.dataset){const ds=dishList().filter(d=>(d.items||[]).length),un=ds.filter(d=>!d.sent);sendDishes((un.length?un:[]).map(d=>d.id));return}
+ if('mclr' in b.dataset){const snap={...S.dishes};Object.keys(snap).forEach(id=>write('dishes',id,null));toast('Menyn är tömd.',()=>Object.entries(snap).forEach(([id,v])=>write('dishes',id,v)))}
+};
 
 // ---------- vyer ----------
 const go=v=>{if(v!=='list')storeView=null;if(v!=='list'&&selMode){selMode=false;selSet.clear();drawSel();renderList()}document.body.dataset.v=v;document.querySelectorAll('[data-go]').forEach(b=>b.setAttribute('aria-current',b.dataset.go===v))};
@@ -1606,7 +1696,7 @@ db={doc:k=>{const[col,id]=k.split('/');return{set:d=>{pushDoc(col,id,d);return P
 const applyRow=(col,id,data)=>{if(!S[col]||pend[col+'/'+id])return;if(data)S[col][id]=data;else delete S[col][id]};
 let rT=null;const soon=()=>{clearTimeout(rT);rT=setTimeout(render,30)};
 const fetchAll=async()=>{
- const all={items:{},templates:{},lists:{},foods:{}};let from=0;
+ const all={items:{},templates:{},lists:{},foods:{},dishes:{}};let from=0;
  for(;;){const{data,error}=await sb.from('docs').select('col,id,data').eq('household_id',hh.id).range(from,from+999);if(error)throw error;
   data.forEach(r=>{if(all[r.col])all[r.col][r.id]=r.data});if(data.length<1000)break;from+=1000}
  for(const col in all){for(const id in S[col])if(pend[col+'/'+id])all[col][id]=S[col][id];S[col]=all[col]}
@@ -1635,7 +1725,7 @@ const makeSampler=()=>({json:async(prompt,o)=>{
 
 // välkomst / inbjudan
 const welcome=(invited)=>new Promise(res=>{
- const bg=$('welbg'),f=$('wel');$('wel-t').textContent=invited?'Du är inbjuden till Pluppa':'Välkommen till Pluppa';
+ const bg=$('welbg'),f=$('wel');$('wel-t').textContent=invited?'Du är inbjuden till OK, done':'Välkommen till OK, done';
  $('wel-p').textContent=invited?'Listorna delas med alla i familjen som har länken. Skriv ditt namn så ser de andra vem som lagt till vad.':'Skriv ditt namn. Sedan kan du bjuda in familjen med en länk, så delar ni alla listor.';
  $('wel-hw').hidden=!!invited;$('wel-n').value=lsGet(NKEY)||'';bg.classList.add('on');setTimeout(()=>$('wel-n').focus(),50);
  f.onsubmit=e=>{e.preventDefault();const n=$('wel-n').value.trim();if(!n){$('wel-n').focus();return}bg.classList.remove('on');const lk=$('wel-l').value.trim(),lc=(lk.match(/[?&]hem=([^&#\s]+)/)||[])[1]||(/^[\w-]{8,20}$/.test(lk)?lk:'');res({name:n.slice(0,40),hname:$('wel-h').value.trim(),code:lc?decodeURIComponent(lc):''})};
@@ -1649,7 +1739,7 @@ $('invBtn').onclick=openInvite;
 $('inv-x').onclick=()=>$('invbg').classList.remove('on');
 $('inv').onsubmit=async e=>{e.preventDefault();$('invbg').classList.remove('on');const n=$('inv-n').value.trim().slice(0,40);
  if(n&&n!==lsGet(NKEY)){lsSet(NKEY,n);keepUrl();await sb.from('members').update({name:n}).match({household_id:hh.id,user_id:meId});loadMembers()}};
-$('inv-share').onclick=()=>{navigator.share({title:'Pluppa',text:'Här är våra delade listor i Pluppa. Öppna länken i Safari och välj Dela › Lägg till på hemskärmen.',url:inviteUrl()}).catch(()=>{})};
+$('inv-share').onclick=()=>{navigator.share({title:'OK, done',text:'Här är våra delade listor i OK, done. Öppna länken i Safari och välj Dela › Lägg till på hemskärmen.',url:inviteUrl()}).catch(()=>{})};
 $('inv-copy').onclick=async()=>{try{await navigator.clipboard.writeText(inviteUrl());aiNote('✓ Länken är kopierad')}catch(e){$('inv-u').select()}};
 
 const start=async()=>{
