@@ -1,0 +1,98 @@
+-- Pluppa: databas för delade listor.
+-- Klistra in allt i Supabase > SQL Editor > New query och tryck Run. Går att köra flera gånger.
+
+create extension if not exists pgcrypto;
+
+-- Ett hushåll = en familj som delar listor. Koden finns i inbjudningslänken.
+create table if not exists public.households (
+  id uuid primary key default gen_random_uuid(),
+  code text not null unique,
+  name text not null default 'Familjen',
+  created_by uuid references auth.users on delete set null,
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.members (
+  household_id uuid not null references public.households on delete cascade,
+  user_id uuid not null references auth.users on delete cascade,
+  name text not null default '',
+  joined_at timestamptz not null default now(),
+  primary key (household_id, user_id)
+);
+
+-- All appdata (varor, listor, mallar, egna varor) som JSON, en rad per dokument.
+create table if not exists public.docs (
+  household_id uuid not null references public.households on delete cascade,
+  col text not null check (col in ('items','templates','lists','foods')),
+  id text not null,
+  data jsonb not null,
+  updated_at timestamptz not null default now(),
+  updated_by uuid default auth.uid(),
+  primary key (household_id, col, id)
+);
+
+create or replace function public.is_member(h uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from members where household_id = h and user_id = auth.uid());
+$$;
+
+alter table public.households enable row level security;
+alter table public.members enable row level security;
+alter table public.docs enable row level security;
+
+drop policy if exists "hh read" on public.households;
+create policy "hh read" on public.households for select to authenticated using (is_member(id));
+
+drop policy if exists "members read" on public.members;
+create policy "members read" on public.members for select to authenticated using (is_member(household_id));
+drop policy if exists "members rename self" on public.members;
+create policy "members rename self" on public.members for update to authenticated
+  using (user_id = auth.uid()) with check (user_id = auth.uid());
+
+drop policy if exists "docs read" on public.docs;
+create policy "docs read" on public.docs for select to authenticated using (is_member(household_id));
+drop policy if exists "docs insert" on public.docs;
+create policy "docs insert" on public.docs for insert to authenticated with check (is_member(household_id));
+drop policy if exists "docs update" on public.docs;
+create policy "docs update" on public.docs for update to authenticated using (is_member(household_id)) with check (is_member(household_id));
+drop policy if exists "docs delete" on public.docs;
+create policy "docs delete" on public.docs for delete to authenticated using (is_member(household_id));
+
+-- Skapa ett nytt hushåll och bli medlem.
+create or replace function public.create_household(hh_name text, member_name text)
+returns table (id uuid, code text, name text)
+language plpgsql security definer set search_path = public as $$
+declare h households;
+begin
+  if auth.uid() is null then raise exception 'inte inloggad'; end if;
+  insert into households (code, name, created_by)
+    values (translate(encode(gen_random_bytes(9), 'base64'), '+/=', 'xyz'), coalesce(nullif(trim(hh_name), ''), 'Familjen'), auth.uid())
+    returning * into h;
+  insert into members (household_id, user_id, name) values (h.id, auth.uid(), left(coalesce(member_name, ''), 40));
+  return query select h.id, h.code, h.name;
+end $$;
+
+-- Gå med via koden i en inbjudningslänk.
+create or replace function public.join_household(hh_code text, member_name text)
+returns table (id uuid, code text, name text)
+language plpgsql security definer set search_path = public as $$
+declare h households;
+begin
+  if auth.uid() is null then raise exception 'inte inloggad'; end if;
+  select * into h from households where households.code = hh_code;
+  if h.id is null then raise exception 'okänd kod'; end if;
+  insert into members (household_id, user_id, name) values (h.id, auth.uid(), left(coalesce(member_name, ''), 40))
+    on conflict (household_id, user_id) do update set name = excluded.name;
+  return query select h.id, h.code, h.name;
+end $$;
+
+revoke all on function public.create_household(text, text) from public, anon;
+revoke all on function public.join_household(text, text) from public, anon;
+grant execute on function public.create_household(text, text) to authenticated;
+grant execute on function public.join_household(text, text) to authenticated;
+
+-- Liveuppdateringar
+do $$ begin
+  begin alter publication supabase_realtime add table public.docs; exception when duplicate_object then null; end;
+  begin alter publication supabase_realtime add table public.members; exception when duplicate_object then null; end;
+end $$;

@@ -1,0 +1,37 @@
+# Pluppa – webbapp för familjens listor
+
+Delade listor (mat, att köpa, att göra) som funkar i mobilen som en vanlig app via "Lägg till på hemskärmen".
+Ingen behöver installera något eller ha ett konto: man går med via en inbjudningslänk.
+
+## Så här sätter du upp den (en gång, cirka 15 minuter)
+
+### 1. Databasen (Supabase, gratis)
+1. Gå till https://supabase.com och välj **Start your project**. Logga in med ditt GitHub-konto.
+2. **New project**: namn `pluppa`, region **North EU (Stockholm)**. Låt den skapa ett databaslösenord och spara det någonstans (det behövs sällan).
+3. När projektet är klart: **SQL Editor** › **New query**. Klistra in hela innehållet i `supabase/schema.sql` och tryck **Run**. Det ska stå "Success".
+4. **Authentication** › **Sign In / Providers**: slå på **Allow anonymous sign-ins** och spara. (Det är så familjen slipper skapa konton.)
+5. Tryck på **Connect** högst upp (eller **Project Settings › API Keys**) och kopiera **Project URL** och den publika nyckeln (**publishable** eller **anon**). Skicka båda till Claude i tråden. De är gjorda för att synas i appen, så de är okej att dela. Den hemliga nyckeln (secret/service_role) ska du däremot aldrig skicka.
+
+### 2. AI-sortering av okända saker (valfritt, kostar några kronor)
+Utan detta sorteras allt med appens egen ordlista, och det som den inte känner igen hamnar under Övrigt.
+1. Gå till https://platform.claude.com, skapa ett konto, lägg in 5 dollar under **Billing** och skapa en nyckel under **API keys**.
+2. I Supabase: **Edge Functions** › **Secrets** › lägg till namnet `ANTHROPIC_API_KEY` med nyckeln som värde. Skicka inte nyckeln till någon, inte heller till Claude.
+3. **Edge Functions** › **Deploy a new function** › **Via Editor**. Döp den till `sortera`, ersätt koden med innehållet i `supabase/functions/sortera/index.ts` och tryck **Deploy**.
+
+En sortering kostar under en krona per tio okända saker. Det appen har lärt sig sparas, så samma sak frågas aldrig två gånger.
+
+### 3. Publicering
+Appen ligger på GitHub Pages. Varje ändring som Claude skickar till GitHub är ute i appen inom en minut eller två.
+
+## Använda appen
+- Första gången: skriv ditt namn. Då skapas era gemensamma listor.
+- **👪 Bjud in familjen** på startsidan ger en länk att skicka i t.ex. Messenger eller sms.
+- Den som öppnar länken skriver sitt namn och är med. På iPhone: öppna länken i Safari, tryck på Dela och välj **Lägg till på hemskärmen**.
+- **Butiker** på startsidan visar allt som ska köpas i en butik från alla listor, med listornas namn som rubriker.
+
+## Filer
+- `index.html` – hela appen
+- `config.js` – adress och publik nyckel till databasen
+- `supabase/schema.sql` – tabeller och behörigheter
+- `supabase/functions/sortera/index.ts` – AI-sorteringen (körs på servern)
+- `manifest.webmanifest`, `sw.js`, `icons/` – det som gör den till en hemskärmsapp
