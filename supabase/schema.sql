@@ -33,7 +33,7 @@ create table if not exists public.docs (
 
 -- vilka samlingar som finns (dishes = menyns rätter)
 alter table public.docs drop constraint if exists docs_col_check;
-alter table public.docs add constraint docs_col_check check (col in ('items','templates','lists','foods','dishes'));
+alter table public.docs add constraint docs_col_check check (col in ('items','templates','lists','foods','dishes','menus'));
 
 create or replace function public.is_member(h uuid) returns boolean
 language sql stable security definer set search_path = public as $$
