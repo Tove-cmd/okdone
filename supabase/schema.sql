@@ -70,7 +70,7 @@ declare h households;
 begin
   if auth.uid() is null then raise exception 'inte inloggad'; end if;
   insert into households (code, name, created_by)
-    values (translate(encode(gen_random_bytes(9), 'base64'), '+/=', 'xyz'), coalesce(nullif(trim(hh_name), ''), 'Familjen'), auth.uid())
+    values (substr(replace(gen_random_uuid()::text, '-', ''), 1, 12), coalesce(nullif(trim(hh_name), ''), 'Familjen'), auth.uid())
     returning * into h;
   insert into members (household_id, user_id, name) values (h.id, auth.uid(), left(coalesce(member_name, ''), 40));
   return query select h.id, h.code, h.name;
