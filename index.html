@@ -1538,14 +1538,14 @@ const drawDest=()=>{
  if(!raw){dests=[];
   if(lastAdded&&S.items[lastAdded]){box.hidden=true;return}
   box.hidden=false;
-  box.innerHTML='<span>Lägg i</span>'+`<button type="button" class="${homeTarget?'':'best'}" data-ht="">✨ Automatiskt</button>`+allLists().map(([id])=>chipL(id,id===homeTarget?'best':'',`data-ht="${esc(id)}"`)).join('');
+  box.innerHTML='<span>Lägg i</span>'+`<button type="button" class="${homeTarget?'':'best'}" data-ht="">✨ Automatiskt</button>`+allLists().map(([id])=>chipL(id,id===homeTarget?'best':'',`data-ht="${esc(id)}"`)).join('')+`<button type="button" class="new" data-dnew>+ Ny lista…</button>`;
   return}
  if(pureQty(raw)&&lastAdded&&S.items[lastAdded]){box.hidden=true;dests=[];return}
  const xs=parse(raw),t=xs.length?classify(xs[xs.length-1].name):null;
  dests=homeTarget?[{id:homeTarget},...allLists().map(([id])=>({id})).filter(d=>d.id!==homeTarget)]:rankDests(t);
  box.hidden=false;
  const chip=(d,i)=>d.type?`<button type="button" class="${i===0?'best ':''}new" data-di="${i}">+ Ny lista: ${esc(TYPES[d.type].name)}</button>`:chipL(d.id,i===0?'best':'',`data-di="${i}"`);
- box.innerHTML='<span>Lägg i</span>'+chip(dests[0],0)+(dests.length>1?(showAll?dests.slice(1).map((d,i)=>chip(d,i+1)).join(''):`<button type="button" class="more" data-all>+ Övriga listor (${dests.length-1})</button>`):'');
+ box.innerHTML='<span>Lägg i</span>'+chip(dests[0],0)+(dests.length>1?(showAll?dests.slice(1).map((d,i)=>chip(d,i+1)).join(''):`<button type="button" class="more" data-all>+ Övriga listor (${dests.length-1})</button>`):'')+`<button type="button" class="new" data-dnew>+ Ny lista…</button>`;
  $('hint').hidden=true;
 };
 const resolveDest=d=>d.type?createList(d.type):d.id;
@@ -1563,6 +1563,7 @@ const flashDest=l=>{const box=$('dest');box.hidden=false;$('hint').hidden=true;
 $('dest').addEventListener('pointerdown',e=>{if(e.target.closest('button'))e.preventDefault()});
 $('dest').onclick=e=>{const b=e.target.closest('button');if(!b)return;
  if('all' in b.dataset){showAll=true;return drawDest()}
+ if('dnew' in b.dataset){const d0=dests.find(d=>d.type)||dests[0];const ty=d0?(d0.type||listType(d0.id)):'mat';openSheet(null,'new',TYPES[ty]?ty:'mat');fromHome=true;return}
  if(b.dataset.ht!=null){homeTarget=b.dataset.ht||null;drawDest();return $('free').focus()}
  if(b.dataset.di!=null)addTo(dests[+b.dataset.di],$('free').value)};
 const pickSug=i=>{
@@ -1832,7 +1833,8 @@ const drawEmos=()=>{const def=TYPES[newType||listType(cur)]?.emo;const curE=newE
 $('sh-emo').onclick=e=>{const b=e.target.closest('[data-emo]');if(!b)return;newEmo=b.dataset.emo;drawEmos()};
 const drawTypes=()=>{$('sh-type').innerHTML=Object.entries(TYPES).map(([k,t])=>`<button type="button" data-ty="${k}" aria-pressed="${k===newType}">${t.emo} ${esc(t.name)}</button>`).join('')};
 $('sh-type').onclick=e=>{const b=e.target.closest('[data-ty]');if(!b)return;const old=TYPES[newType].def;newType=b.dataset.ty;if(!$('sh-name').value.trim()||$('sh-name').value===old)$('sh-name').value=TYPES[newType].def;drawTypes();drawEmos()};
-const openSheet=(id,kind,ty)=>{
+let fromHome=false;
+const openSheet=(id,kind,ty)=>{fromHome=false;
  if(kind==='new'){newType=ty||'mat';listMode=true;tplMode=false;cur='__new';$('sh-t').textContent='Ny lista';$('sh-name').value=TYPES[newType].def;
   $('sh-qty').hidden=$('sh-catw').hidden=$('sh-del').hidden=true;$('sh-typew').hidden=false;$('sh-shopw').hidden=true;newEmo=null;$('sh-emow').hidden=false;drawTypes();drawEmos();$('sheetbg').classList.add('on');setTimeout(()=>$('sh-name').select(),30);return}
  $('sh-typew').hidden=true;newType=null;
@@ -1887,7 +1889,9 @@ $('sh-del').onclick=()=>{
  const id=cur,prev=S.items[id];closeSheet();write('items',id,null);toast(prev.name+' borttagen.',()=>write('items',id,prev))};
 $('sheet').onsubmit=e=>{
  e.preventDefault();const name=cap($('sh-name').value.trim());if(!name||!cur)return closeSheet();
- if(listMode&&cur==='__new'){const id=createList(newType,name,newEmo);setCur(id);closeSheet();return go('list')}
+ if(listMode&&cur==='__new'){const id=createList(newType,name,newEmo);
+  if(fromHome){fromHome=false;closeSheet();const txt=$('free').value.trim();if(txt)addTo({id},$('free').value);else{homeTarget=id;drawDest()}return}
+  setCur(id);closeSheet();return go('list')}
  if(listMode)write('lists',cur,{...(S.lists[cur]||{at:cur==='main'?0:Date.now(),type:'mat'}),name,...(newEmo?{emo:newEmo}:{})});
  else if(tplMode)write('templates',cur,{...S.templates[cur],name});
  else{const o=S.items[cur],c=$('sh-cat').value;
