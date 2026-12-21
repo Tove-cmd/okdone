@@ -95,6 +95,15 @@ revoke all on function public.join_household(text, text) from public, anon;
 grant execute on function public.create_household(text, text) to authenticated;
 grant execute on function public.join_household(text, text) to authenticated;
 
+-- Tabellrättigheter (Supabase ger inte längre detta automatiskt).
+-- Inloggade (även anonyma) användare får läsa/skriva; RLS ovan avgör vilka rader.
+grant usage on schema public to authenticated;
+grant select on public.households to authenticated;
+grant select, update on public.members to authenticated;
+grant select, insert, update, delete on public.docs to authenticated;
+grant execute on function public.is_member(uuid) to authenticated;
+revoke all on public.households, public.members, public.docs from anon;
+
 -- Liveuppdateringar
 do $$ begin
   begin alter publication supabase_realtime add table public.docs; exception when duplicate_object then null; end;

@@ -7,7 +7,7 @@ Ingen behöver installera något eller ha ett konto: man går med via en inbjudn
 
 ### 1. Databasen (Supabase, gratis)
 1. Gå till https://supabase.com och välj **Start your project**. Logga in med ditt GitHub-konto.
-2. **New project**: namn `okdone`, region **North EU (Stockholm)**. Låt den skapa ett databaslösenord och spara det någonstans (det behövs sällan).
+2. **New project**: namn `okdone`, region **North EU (Stockholm)**. Låt den skapa ett databaslösenord och spara det någonstans (det behövs sällan). Rutan "Grant API access to new tables automatically" spelar ingen roll: schema.sql ger rättigheterna själv, så det går bra både ibockad och urbockad.
 3. När projektet är klart: **SQL Editor** › **New query**. Klistra in hela innehållet i `supabase/schema.sql` och tryck **Run**. Det ska stå "Success".
 4. **Authentication** › **Sign In / Providers**: slå på **Allow anonymous sign-ins** och spara. (Det är så familjen slipper skapa konton.)
 5. Tryck på **Connect** högst upp (eller **Project Settings › API Keys**) och kopiera **Project URL** och den publika nyckeln (**publishable** eller **anon**). Skicka båda till Claude i tråden. De är gjorda för att synas i appen, så de är okej att dela. Den hemliga nyckeln (secret/service_role) ska du däremot aldrig skicka.
