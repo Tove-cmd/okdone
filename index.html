@@ -228,6 +228,13 @@ h1,h2{font-size:34px;line-height:1.05;font-weight:700;letter-spacing:-.02em;marg
 .dish h4{margin:0;font-size:19px;font-weight:700}.dish h4 button{font:inherit;text-align:left}
 .dish h4 .chev{display:inline-block;margin-right:8px;color:var(--mute);transition:transform .15s;transform:rotate(90deg)}.dish.fo h4 .chev{transform:none}
 .fprev{margin:6px 0 0;font-size:14px;color:var(--mute);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.ing .q{background:none;color:var(--ink);font-size:14px;white-space:nowrap;min-height:32px;padding:0 10px;border-radius:7px;background:var(--field)}.ing .q.one{background:none;border:1px dashed var(--line);color:var(--mute)}
+.iq{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:10px 0 12px;border-bottom:1px solid var(--line)}
+.iq button{min-height:36px;padding:0 12px;border-radius:7px;background:var(--field);font-size:15px}
+.iq button[aria-pressed=true]{background:var(--yel);color:var(--on)}
+.iqs{display:flex;align-items:center;gap:6px}.iqs output{min-width:56px;text-align:center;font-weight:600}
+.iqu{display:flex;flex-wrap:wrap;gap:4px}.iqu button{min-height:32px;padding:0 9px;font-size:13px}
+.iq .iqok{margin-left:auto;color:var(--yelink);background:none}
 .dish .when{font-size:13px;color:var(--mute)}
 .ing{display:flex;align-items:center;gap:10px;min-height:40px;border-bottom:1px solid var(--line);font-size:16px}
 .ing .e{width:28px;height:28px;border-radius:6px;display:grid;place-items:center;font-size:17px;flex:none}
@@ -1247,7 +1254,13 @@ let mEdit=null;
 const openMenuSheet=id=>{mEdit=id||null;const m=id&&S.menus[id];$('msh-t').textContent=m?'Ändra tillfälle':'Nytt tillfälle';$('msh-n').value=m?m.name:'';$('msh-w').value=m&&m.when||'';$('msh-del').hidden=!m;$('msh-bg').classList.add('on');setTimeout(()=>$('msh-n').focus(),50)};
 const dishList=()=>{const mid=fixMenu();return Object.entries(S.dishes||{}).map(([id,d])=>({id,...d})).filter(d=>mid&&(d.m===mid||(!d.m||!S.menus[d.m])&&mid===menuList()[0].id)).sort((a,b)=>(a.at||0)-(b.at||0))};
 const mTarget=()=>{const L=allLists().filter(([id])=>listType(id)==='mat'),mm=curMenu&&S.menus[curMenu];return(mm&&L.find(([id])=>id===mm.l)||L.find(([id])=>id===menuTarget)||L.find(([id])=>id===matTarget())||L[0]||['main'])[0]};
-const ingHtml=(d,g,k)=>{const gg=g.e?{e:g.e,col:g.col}:guessFor('mat',g.name);return `<div class="ing"><span class="e" style="background:${hex(gg.col)}">${esc(gg.e||'🛒')}</span><span class="n">${esc(g.name)}</span><span class="q">${(g.unit||'st')==='st'&&(g.qty||1)===1?'':esc(fmt(g.qty||1,g.unit||'st'))}</span><button type="button" data-irm="${esc(d.id)}:${k}" aria-label="Ta bort ${esc(g.name)}">×</button></div>`};
+let iEdit=null; // {id, name}: ingrediensen vars mängd visas
+const iqHtml=(d,g)=>{const u=g.unit||'st',q=g.qty||1,du=defUnit(g.name,g.c);
+ const opts=du==='st'?[1,2,3,4,6].map(v=>[v,'st']):[...PRE[du].map(v=>[v,du]),[1,'st'],[2,'st']];
+ return `<div class="iq" data-iqd="${esc(d.id)}" data-iqn="${esc(g.name)}">${opts.map(([v,uu])=>`<button type="button" data-iqv="${v}" data-iqu="${uu}" aria-pressed="${v===q&&uu===u}">${esc(fmt(v,uu))}</button>`).join('')}
+  <span class="iqs"><button type="button" data-iqstep="-1" aria-label="Mindre">−</button><output>${esc(fmt(q,u))}</output><button type="button" data-iqstep="1" aria-label="Mer">+</button></span>
+  <span class="iqu">${unitKeys('mat').map(x=>`<button type="button" data-iqunit="${x}" aria-pressed="${x===u}">${x}</button>`).join('')}</span><button type="button" class="iqok" data-iqok>Klar</button></div>`};
+const ingHtml=(d,g,k)=>{const gg=g.e?{e:g.e,col:g.col}:guessFor('mat',g.name);return `<div class="ing"><span class="e" style="background:${hex(gg.col)}">${esc(gg.e||'🛒')}</span><span class="n">${esc(g.name)}</span><button type="button" class="q${(g.unit||'st')==='st'&&(g.qty||1)===1?' one':''}" data-iq="${esc(d.id)}" data-iqn="${esc(g.name)}" aria-label="Mängd för ${esc(g.name)}">${esc(fmt(g.qty||1,g.unit||'st'))}</button><button type="button" data-irm="${esc(d.id)}:${k}" aria-label="Ta bort ${esc(g.name)}">×</button></div>${iEdit&&iEdit.id===d.id&&norm(iEdit.name)===norm(g.name)?iqHtml(d,g):''}`};
 const renderMenu=()=>{if(!$('dishes'))return;const ae=document.activeElement,keep=ae&&ae.closest&&ae.closest('[data-ingf]')?{id:ae.closest('[data-ingf]').dataset.ingf,v:ae.value,a:ae.selectionStart,b:ae.selectionEnd}:null;try{renderMenu0()}finally{if(keep){const f=document.querySelector(`[data-ingf="${CSS.escape(keep.id)}"] input`);if(f){f.value=keep.v;f.focus();try{f.setSelectionRange(keep.a,keep.b)}catch(e){}}}}};
 const renderMenu0=()=>{const ds=dishList(),t=mTarget(),ms=menuList(),cm=curMenu&&S.menus[curMenu];
  $('mhead').innerHTML=ms.length?`<div class="mchips">${ms.map(m=>`<button type="button" data-menu="${esc(m.id)}" aria-pressed="${m.id===curMenu}">${esc(m.name)}</button>`).join('')}<button type="button" class="new" data-newmenu>+ Nytt tillfälle</button></div>
@@ -1278,7 +1291,7 @@ let iSug={id:null,list:[],sel:-1,last:null};
 const ingForm=id=>document.querySelector(`[data-ingf="${CSS.escape(id)}"]`);
 const drawISug=()=>{document.querySelectorAll('[data-ingf] .sug').forEach(B=>{const on=B.parentElement.dataset.ingf===iSug.id&&iSug.list.length>0;B.classList.toggle('on',on);B.previousElementSibling.setAttribute('aria-expanded',on);
  B.innerHTML=on?iSug.list.map((s,i)=>`<button type="button" role="option" data-isug="${i}" aria-selected="${i===iSug.sel}"><span class="dot" style="--c:${hex(s.nd.col)}">${esc(s.nd.e)}</span><span>${esc(s.nd.n)}</span><small>${s.set?'Sätt mängd till '+esc(fmt(s.qty,s.unit)):(s.qty!==1||s.unit!=='st'?esc(fmt(s.qty,s.unit))+' · ':'')+esc(CAT[s.nd.c]?.name||'')}</small></button>`).join(''):''})};
-const ingDone=(id,names,set)=>{iSug={id,list:[],sel:-1,last:names&&names.length?{id,name:names[names.length-1]}:iSug.last};const f=ingForm(id);if(f){f.querySelector('input').value='';f.querySelector('input').focus()}drawISug();
+const ingDone=(id,names,set)=>{if(names&&names.length===1&&!set){const g=(S.dishes[id]?.items||[]).find(x=>norm(x.name)===norm(names[0]));iEdit=g&&(g.unit||'st')==='st'&&(g.qty||1)===1?{id,name:g.name}:null}else if(set)iEdit=null;if(iEdit)renderMenu();iSug={id,list:[],sel:-1,last:names&&names.length?{id,name:names[names.length-1]}:iSug.last};const f=ingForm(id);if(f){f.querySelector('input').value='';f.querySelector('input').focus()}drawISug();
  const d=S.dishes[id];if(names&&names.length&&d){const g=(d.items||[]).find(x=>norm(x.name)===norm(names[names.length-1]));aiNote('✓ '+(names.length>1?names.length+' varor':names[0]+(g&&!((g.unit||'st')==='st'&&(g.qty||1)===1)?', '+fmt(g.qty,g.unit):''))+' → '+d.name)}};
 const setIngQty=(id,name,q,u)=>{const d=S.dishes[id];if(!d)return;write('dishes',id,{...d,items:(d.items||[]).map(x=>norm(x.name)===norm(name)?{...x,qty:q,unit:u}:x)})};
 const ingPick=(id,i)=>{const s=iSug.list[i];if(!s)return;if(s.set){setIngQty(id,s.set,s.qty,s.unit);return ingDone(id,[s.set],true)}
@@ -1334,6 +1347,14 @@ $('dishes').addEventListener('keydown',e=>{const f=e.target.closest&&e.target.cl
 $('dishes').addEventListener('focusout',e=>{if(e.target.closest&&e.target.closest('[data-ingf]'))setTimeout(()=>{if(!document.activeElement||!document.activeElement.closest||!document.activeElement.closest('[data-ingf]')){iSug.list=[];drawISug()}},150)});
 $('dishes').addEventListener('pointerdown',e=>{if(e.target.closest('.sug'))e.preventDefault()});
 $('dishes').onclick=e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.iq){const n=b.dataset.iqn;iEdit=iEdit&&iEdit.id===b.dataset.iq&&norm(iEdit.name)===norm(n)?null:{id:b.dataset.iq,name:n};renderMenu();return}
+ const iqd=b.closest('[data-iqd]');if(iqd){const id=iqd.dataset.iqd,n=iqd.dataset.iqn,d=S.dishes[id],g=d&&(d.items||[]).find(x=>norm(x.name)===norm(n));
+  if('iqok' in b.dataset||!g){iEdit=null;renderMenu();return}
+  let q=g.qty||1,u=g.unit||'st';
+  if(b.dataset.iqv){q=+b.dataset.iqv;u=b.dataset.iqu;iEdit=null}
+  else if(b.dataset.iqstep){q=Math.max(UNITS[u].min,Math.round((q+ +b.dataset.iqstep*UNITS[u].s)*100)/100)}
+  else if(b.dataset.iqunit){u=b.dataset.iqunit;q=UNITS[u].d}
+  setIngQty(id,g.name,q,u);if(!iEdit){const f=ingForm(id);f&&f.querySelector('input').focus()}return}
  if(b.dataset.isug!=null){const f=b.closest('[data-ingf]');if(f)ingPick(f.dataset.ingf,+b.dataset.isug);return}
  if(b.dataset.dfold){const id=b.dataset.dfold;folded.has(id)?folded.delete(id):folded.add(id);saveFold();renderMenu();return}
  if(b.dataset.dedit)return openDish(b.dataset.dedit);
