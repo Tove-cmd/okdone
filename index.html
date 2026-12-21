@@ -43,9 +43,9 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 .pick{background:var(--side)}
 .list{background:var(--bg)}
 @media(min-width:900px){.pane{padding-bottom:40px}.list{border-left:1px solid var(--line)}}
-@media(max-width:899px){body:not([data-v=home]) .home,body:not([data-v=pick]) .pick,body:not([data-v=list]) .list,body:not([data-v=hist]) .hist,body:not([data-v=meny]) .meny{display:none}}
-@media(min-width:900px){.app>.home,.app>.pick,.app>.hist,.app>.meny{grid-column:1;grid-row:1}.app>.list{grid-column:2;grid-row:1}
- body:not([data-v=pick]) .pick,body:not([data-v=hist]) .hist,body:not([data-v=meny]) .meny,body[data-v=pick] .home,body[data-v=hist] .home,body[data-v=meny] .home{display:none}.meny{background:var(--side)}.hist{background:var(--side)}}
+@media(max-width:899px){body:not([data-v=lists]) .lov,body:not([data-v=home]) .home,body:not([data-v=pick]) .pick,body:not([data-v=list]) .list,body:not([data-v=hist]) .hist,body:not([data-v=meny]) .meny{display:none}}
+@media(min-width:900px){.app>.home,.app>.pick,.app>.hist,.app>.meny,.app>.lov{grid-column:1;grid-row:1}.app>.list{grid-column:2;grid-row:1}
+ body:not([data-v=pick]) .pick,body:not([data-v=hist]) .hist,body:not([data-v=meny]) .meny,body[data-v=pick] .home,body[data-v=hist] .home,body[data-v=meny] .home,body:not([data-v=lists]) .lov,body[data-v=lists] .home{display:none}.meny{background:var(--side)}.hist{background:var(--side)}}
 .home{background:var(--side)}
 .dnav{display:none;gap:4px}
 .dnav button{min-height:36px;padding:0 12px;border-radius:7px;font-size:15px;color:var(--mute)}
@@ -197,8 +197,10 @@ h1,h2{font-size:34px;line-height:1.05;font-weight:700;letter-spacing:-.02em;marg
 .lmore{font:inherit;font-size:20px;line-height:1;color:var(--mute);background:none;border:0;padding:4px 6px;flex:none}
 .lc{position:relative}
 .lc{cursor:pointer}
-.lc .lca{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
-.lc .lca .btn{padding:7px 12px;font-size:14px}
+.lc .more{position:absolute;top:6px;right:6px;font:inherit;font-size:20px;line-height:1;color:var(--mute);background:none;border:0;padding:6px 8px;border-radius:999px}
+.lc .lc-top .n{margin-right:28px}
+.lc .shl{font:inherit;font-size:13px;color:#2d4bb4;background:none;border:0;padding:0 0 0 6px;text-decoration:underline;text-underline-offset:2px}
+.lov{background:var(--side)}
 .acts1{display:flex;flex-direction:column;gap:8px;margin-top:6px}
 .acts1 .btn{text-align:left;font-size:16px;padding:12px 14px}
 .acts1 .btn.del{color:#c0392b}
@@ -345,8 +347,14 @@ h1,h2{font-size:34px;line-height:1.05;font-weight:700;letter-spacing:-.02em;marg
     <div id="cards"></div>
   </section>
 
+  <section class="pane lov" aria-label="Listor">
+    <div class="top"><button type="button" class="back" data-go="home">‹ Hem</button></div>
+    <div class="ov-h"><h2>Listor</h2><button type="button" class="back" id="newList2">+ Ny lista</button></div>
+    <div class="ov" id="ov2"></div>
+  </section>
+
   <section class="pane list" aria-label="Listan">
-    <div class="top"><button type="button" class="hidebtn" id="hideDone" hidden></button><span class="count" id="count"></span></div>
+    <div class="top"><button type="button" class="back lback" data-go="lists">‹ Listor</button><button type="button" class="hidebtn" id="hideDone" hidden></button><span class="count" id="count"></span></div>
     <div class="lists" id="lists"></div>
     <div class="lhead"><h2><button type="button" id="lname" class="lname" aria-label="Byt namn på listan"></button></h2><span style="display:flex;align-items:center;gap:4px"><button type="button" id="lshare" class="lshare" hidden></button><button type="button" id="lmore" class="lmore" aria-label="Fler val för listan">⋯</button></span></div>
     <div class="prog"><div id="bar"></div></div>
@@ -378,7 +386,7 @@ h1,h2{font-size:34px;line-height:1.05;font-weight:700;letter-spacing:-.02em;marg
 <nav class="tabs" aria-label="Vyer">
   <button data-go="home" aria-current="true"><svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9a1 1 0 0 1-1 1h-5v-6h-4v6H5a1 1 0 0 1-1-1z"/></svg>Hem</button>
   <button data-go="pick"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>Matvaror</button>
-  <button data-go="list"><svg viewBox="0 0 24 24"><circle cx="5" cy="6" r="1.6"/><circle cx="5" cy="12" r="1.6"/><circle cx="5" cy="18" r="1.6"/><path d="M10 6h10M10 12h10M10 18h10"/></svg><span>Listor<sup id="badge" hidden></sup></span></button>
+  <button data-go="lists"><svg viewBox="0 0 24 24"><circle cx="5" cy="6" r="1.6"/><circle cx="5" cy="12" r="1.6"/><circle cx="5" cy="18" r="1.6"/><path d="M10 6h10M10 12h10M10 18h10"/></svg><span>Listor<sup id="badge" hidden></sup></span></button>
   <button data-go="meny"><svg viewBox="0 0 24 24"><path d="M7 3v8M5 3v5a2 2 0 0 0 4 0V3M7 11v10M17 21V3c-2.2 1.2-3 4-3 7v3h3"/></svg>Meny</button>
   <button data-go="hist"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Historik</button>
 </nav>
@@ -488,10 +496,9 @@ h1,h2{font-size:34px;line-height:1.05;font-weight:700;letter-spacing:-.02em;marg
   <div class="sheet" id="ash" role="dialog" aria-modal="true" aria-labelledby="ash-t">
     <h5 id="ash-t">Lista</h5>
     <div class="acts1">
-      <button type="button" class="btn" data-a="open">📋 Öppna listan</button>
-      <button type="button" class="btn" data-a="ren">✏️ Byt namn och ikon</button>
+            <button type="button" class="btn" data-a="ren">✏️ Byt namn och ikon</button>
       <button type="button" class="btn" data-a="share">👪 Vem ser listan?</button>
-      <button type="button" class="btn del" data-a="del">🗑️ Ta bort listan</button>
+      <button type="button" class="btn" data-a="arch">🗄️ Arkivera (sparas i Historik)</button>
       <button type="button" class="btn" data-a="x">Avbryt</button>
     </div>
   </div>
@@ -1086,6 +1093,17 @@ const finish=()=>{
  });
 };
 
+const archiveList=id=>{
+ const its=items(id),prevL=S.lists[id],nm=listName(id),now=Date.now(),snap={};its.forEach(i=>snap[i.id]=S.items[i.id]);
+ let tid=null,prevT=null;
+ if(its.length){const list=its.map(({name,emoji,cat,col,qty,unit,eko})=>({name,emoji,cat,col,qty:qty||1,unit:unit||'st',...(eko?{eko:true}:{})}));
+  const key=list.map(i=>norm(i.name)).sort().join('|'),same=Object.entries(S.templates).find(([,t])=>t.key===key);
+  prevT=same?{...same[1]}:null;tid=same?same[0]:uid();
+  write('templates',tid,same?{...same[1],items:list,used:(same[1].used||1)+1,at:now}:{type:listType(id),name:listName(id)+' · '+dname(now),items:list,key,at:now,used:1,fav:false})}
+ Object.keys(snap).forEach(k=>write('items',k,null));
+ if(id!=='main')write('lists',id,null);
+ if(curList===id)setCur('main');else render();
+ toast(its.length?'"'+nm+'" arkiverad. Den finns i Historik.':'"'+nm+'" arkiverad.',()=>{if(prevL)write('lists',id,prevL);Object.entries(snap).forEach(([k,v])=>write('items',k,v));if(tid)write('templates',tid,prevT);setCur(id)})};
 const useTemplate=id=>{
  const t=S.templates[id];if(!t)return;
  const before={...S.items};
@@ -1233,15 +1251,15 @@ const unitWord=(t,n)=>t==='todo'?'att göra':t==='kop'?(n===1?'sak':'saker'):(n=
 const renderOverview=()=>{
  const L=allLists();
  const ids=new Set();
- $('ov').innerHTML=L.map(([id,l])=>{
+ const html=L.map(([id,l])=>{
   const its=items(id),left=its.filter(i=>!i.done),t=listType(id);
   const who=[...new Set([l.by,...its.map(i=>i.by)].filter(Boolean))],others=who.filter(w=>w!==meId&&!sameAsMe(w));others.forEach(w=>ids.add(w));
   const share=shareOn()?esc(shareText(id)):others.length?`<span class="av">${others.slice(0,3).map((w,i)=>`<span style="background:${AVC[i%AVC.length]}">${esc((names[w]||'?').charAt(0).toUpperCase())}</span>`).join('')}</span>Delad med ${esc(others.map(w=>names[w]||'någon').slice(0,2).join(', '))}${others.length>2?' m.fl.':''}`
    :(mode==='db'?'👤 Bara du hittills':'📱 Bara på den här enheten');
   const prev=left.slice(0,5).map(i=>i.name).join(', ');
-  return `<div class="lc${id===curList?' on':''}" data-open="${esc(id)}" role="button" tabindex="0"><div class="lc-top"><i>${listEmo(id)}</i><b>${esc(l.name)}</b><span class="n">${left.length}<em>${esc(unitWord(t,left.length))}</em></span></div>
-   <p>${left.length?esc(prev)+(left.length>5?' …':''):its.length?'Allt klart ✓':'Tom'}</p><small>${share}</small>
-   <div class="acts lca"><button type="button" class="btn" data-lren="${esc(id)}">Byt namn</button>${shareOn()?`<button type="button" class="btn" data-lshr="${esc(id)}">Dela</button>`:''}<button type="button" class="btn del" data-ldel="${esc(id)}">${id==='main'&&L.length===1?'Töm':'Ta bort'}</button></div></div>`}).join('');
+  return `<div class="lc${id===curList?' on':''}" data-open="${esc(id)}" role="button" tabindex="0"><button type="button" class="more" data-more="${esc(id)}" aria-label="Fler val för ${esc(l.name)}">⋯</button><div class="lc-top"><i>${listEmo(id)}</i><b>${esc(l.name)}</b><span class="n">${left.length}<em>${esc(unitWord(t,left.length))}</em></span></div>
+   <p>${left.length?esc(prev)+(left.length>5?' …':''):its.length?'Allt klart ✓':'Tom'}</p><small>${share}${shareOn()?`<button type="button" class="shl" data-lshr="${esc(id)}">Dela</button>`:''}</small></div>`}).join('');
+ $('ov').innerHTML=html;if($('ov2'))$('ov2').innerHTML=html;
  resolveNames([...ids]);
 };
 const renderList=()=>{
@@ -1461,13 +1479,14 @@ $('mall').onclick=e=>{const b=e.target.closest('button');if(!b)return;
 };
 
 // ---------- vyer ----------
-const go=v=>{if(v!=='list')storeView=null;if(v!=='list'&&selMode){selMode=false;selSet.clear();drawSel();renderList()}document.body.dataset.v=v;document.querySelectorAll('[data-go]').forEach(b=>b.setAttribute('aria-current',b.dataset.go===v))};
+const go=v=>{if(v!=='list')storeView=null;if(v!=='list'&&selMode){selMode=false;selSet.clear();drawSel();renderList()}document.body.dataset.v=v;document.querySelectorAll('[data-go]').forEach(b=>b.setAttribute('aria-current',b.dataset.go===v||(v==='list'&&b.dataset.go==='lists'&&!!b.closest('nav.tabs'))))};
 document.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b)go(b.dataset.go)});
 $('stores').onclick=e=>{const b=e.target.closest('[data-store]');if(b)openStore(b.dataset.store)};
-$('ov').onclick=e=>{const a=e.target.closest('[data-lren],[data-lshr],[data-ldel]');
- if(a){const d=a.dataset;if(d.lren)openSheet(d.lren,'list');else if(d.lshr)openShare(d.lshr);else delList(d.ldel);return}
- const b=e.target.closest('[data-open]');if(b){setCur(b.dataset.open);go('list')}};
-$('ov').onkeydown=e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('[data-open]')){e.preventDefault();setCur(e.target.dataset.open);go('list')}};
+['ov','ov2'].forEach(k=>{const el=$(k);if(!el)return;
+ el.onclick=e=>{const m=e.target.closest('[data-more]');if(m)return openAct(m.dataset.more);const sh=e.target.closest('[data-lshr]');if(sh)return openShare(sh.dataset.lshr);
+  const b=e.target.closest('[data-open]');if(b){setCur(b.dataset.open);go('list')}};
+ el.onkeydown=e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('[data-open]')){e.preventDefault();setCur(e.target.dataset.open);go('list')}}});
+if($('newList2'))$('newList2').onclick=()=>$('newList').click();
 $('newList').onclick=()=>openSheet(null,'new');
 
 // ---------- förslag i fritext ----------
@@ -1824,7 +1843,7 @@ const openSheet=(id,kind,ty)=>{
  $('sh-emow').hidden=!listMode;$('sh-shopw').hidden=true;if(!isTpl&&listType(itemList(o))==='mat'){shShop=o.shop||'';$('sh-shopw').hidden=false;drawShShop()}
 if(listMode){newEmo=S.lists[id]&&S.lists[id].emo||null;drawEmos()}
  $('sh-qty').hidden=$('sh-catw').hidden=isTpl;$('sh-del').hidden=tplMode;
- $('sh-del').textContent=listMode?(id==='main'&&allLists().length===1?'Töm listan':'Ta bort listan'):'Ta bort';
+ $('sh-del').textContent=listMode?'Arkivera listan':'Ta bort';
  if(!isTpl){const t=listType(itemList(o));
   $('sh-cat').innerHTML=(t==='kop'?KCATS:CATS).map(c=>`<option value="${c.id}">${esc((c.emo?c.emo+' ':'')+c.name)}</option>`).join('');
   $('sh-cat').previousElementSibling.textContent=t==='kop'?'Butik':'Avdelning';
@@ -1851,17 +1870,15 @@ const delList=id=>{const its=items(id),snap={};its.forEach(i=>snap[i.id]=S.items
   return toast(id==='main'?'Listan tömd.':'Listan "'+(prevL?.name||'')+'" borttagen.',()=>{if(prevL)write('lists',id,prevL);Object.entries(snap).forEach(([k,v])=>write('items',k,v));setCur(id)})};
 let ashL=null;
 const openAct=(id,fromList)=>{ashL=id;$('ash-t').textContent=listEmo(id)+' '+listName(id);
- $('ash').querySelector('[data-a=open]').hidden=!!fromList;
- $('ash').querySelector('[data-a=share]').hidden=!shareOn();
+  $('ash').querySelector('[data-a=share]').hidden=!shareOn()||!fromList;
  $('ash').querySelector('[data-a=share]').textContent='👪 Vem ser listan? ('+shareText(id).replace(/^\S+ /,'')+')';
- $('ash').querySelector('[data-a=del]').textContent=id==='main'&&allLists().length===1?'🗑️ Töm listan':'🗑️ Ta bort listan';
- $('ash-bg').classList.add('on')};
+  $('ash-bg').classList.add('on')};
 $('ash').onclick=e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,id=ashL;$('ash-bg').classList.remove('on');
- if(a==='open'){setCur(id);go('list')}else if(a==='ren')openSheet(id,'list');else if(a==='share')openShare(id);else if(a==='del')delList(id)};
+ if(a==='ren')openSheet(id,'list');else if(a==='share')openShare(id);else if(a==='arch')archiveList(id)};
 $('ash-bg').onclick=e=>{if(e.target===$('ash-bg'))$('ash-bg').classList.remove('on')};
 $('lmore').onclick=()=>{if(storeView!=null)return;openAct(curList,true)};
 $('sh-del').onclick=()=>{
- if(listMode){const id=cur;closeSheet();return delList(id)}
+ if(listMode){const id=cur;closeSheet();return archiveList(id)}
  if(false){const id=cur,its=items(id),snap={};its.forEach(i=>snap[i.id]=S.items[i.id]);const prevL=S.lists[id];closeSheet();
   its.forEach(i=>write('items',i.id,null));
   if(id!=='main')write('lists',id,null);
