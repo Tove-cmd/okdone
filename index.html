@@ -389,6 +389,12 @@ body::before{content:"";position:fixed;left:0;right:0;top:0;height:env(safe-area
 .lpick{display:flex;flex-direction:column;margin:4px 0 8px;padding-left:12px;border-left:2px solid var(--line)}
 .lpick button{display:flex;align-items:center;gap:8px;min-height:44px;font-size:17px;text-align:left;color:var(--ink);padding:0 8px}
 .lpick button small{color:var(--mute);font-size:14px}.lpick button[aria-pressed=true]{font-weight:600}.lpick .ck{margin-left:auto;color:var(--yelink);font-weight:700}.lpick .new{color:var(--yelink)}
+.fab{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(68px + env(safe-area-inset-bottom));z-index:3;font-size:14px;font-weight:600;color:var(--yelink);background:var(--pop);border-radius:999px;padding:0 16px;min-height:40px;box-shadow:0 0 0 1px var(--line),0 4px 14px rgba(0,0,0,.12);white-space:nowrap}
+.fab[hidden],body.ltyping .fab,body.selmode .fab{display:none}
+@media(min-width:900px){.fab{bottom:20px}}
+.pane.list{padding-bottom:170px}
+.row .nm{color:#22201c}@media(prefers-color-scheme:dark){.row .nm{color:#f3efe6}}
+.pane{overflow-x:hidden}
 .shfr{margin:-6px 0 10px;font-size:14px;color:var(--mute)}
 </style>
 </head>
@@ -430,7 +436,7 @@ body::before{content:"";position:fixed;left:0;right:0;top:0;height:env(safe-area
   </section>
 
   <section class="pane list" aria-label="Listan">
-    <div class="top"><button type="button" class="back lback" data-go="lists">‹ Listor</button><span class="ltop-r"><button type="button" class="hidebtn" id="hideDone" hidden></button><button type="button" id="lmore" class="lmore" aria-label="Fler val för listan">⋯</button></span></div>
+    <div class="top"><button type="button" class="back lback" data-go="lists">‹ Listor</button><span class="ltop-r"><button type="button" id="lmore" class="lmore" aria-label="Fler val för listan">⋯</button></span></div>
     <div class="lists" id="lists"></div>
     <div class="lhead"><h2><button type="button" id="lname" class="lname" aria-expanded="false" aria-label="Byt lista"></button></h2></div>
     <div class="lpick" id="lpick" hidden></div>
@@ -441,6 +447,7 @@ body::before{content:"";position:fixed;left:0;right:0;top:0;height:env(safe-area
     <div class="shopf" id="shopf" hidden></div>
     <div id="rows"></div>
     <div class="acts" id="lacts"></div>
+    <button type="button" class="fab" id="hideDone" hidden></button>
     <p class="note">Listan är delad: alla i familjen som har gått med via din länk ser samma lista och ändringar direkt. Bjud in fler från startsidan.</p>
   </section>
 
@@ -1310,9 +1317,9 @@ const renderStore=()=>{
   const by={};arr.forEach(i=>{const c=type==='todo'?'todo':CAT[i.cat]&&(type==='kop')===String(i.cat).startsWith('k_')?i.cat:type==='kop'?'k_ovr':CAT[i.cat]?i.cat:'ovrigt';(by[c]=by[c]||[]).push(i)});
   const ks=Object.keys(by),one=ks.length===1;
   return `<section class="shopg"><h4><button type="button" class="sgo" data-golist="${esc(l)}">${listEmo(l)} ${esc(listName(l))}</button> <small>${arr.filter(i=>!i.done).length}</small></h4>${ks.sort((a,b)=>CAT[a].i-CAT[b].i).map(c=>`<div class="group sub">${one?'':`<h3>${esc((CAT[c].emo?CAT[c].emo+' ':'')+CAT[c].name)}</h3>`}${by[c].sort((a,b)=>a.at-b.at).map(rowHtml).join('')}</div>`).join('')}</section>`}).join('');
- const hid=hideDone&&done.length?`<p class="hidden-n">${done.length} plockade är dolda.</p>`:'';
+ const hid='';
  $('rows').innerHTML=`<p class="sub storehint">Allt som ska köpas på ${esc(st)}, från alla listor. Bockar du av här bockas det av i listan också.</p>`+(its.length?groups+hid:`<div class="empty"><b>${shopEmo(st)}</b>Inget att köpa här just nu.</div>`);
- const hb=$('hideDone');hb.hidden=!done.length;hb.textContent=hideDone?'Visa plockade':'Dölj plockade';
+ const hb=$('hideDone');hb.hidden=!done.length;hb.textContent=(hideDone?'Visa ':'Dölj ')+done.length+' avbockade';hb.setAttribute('aria-pressed',hideDone);
  $('count').textContent=its.length?`${done.length} av ${its.length} plockade`:'';
  $('bar').style.width=its.length?(done.length/its.length*100)+'%':'0';
  $('shopf').hidden=true;$('lacts').innerHTML='';
@@ -1363,11 +1370,11 @@ const renderList=()=>{
  const order=shops.sort((a,b)=>(a===''?-1:b===''?1:a.localeCompare(b,'sv')));
  const groups=multi&&sf==null?order.map(sh=>{const arr=vis.filter(i=>(i.shop||'')===sh);const oth=storeItems(sh||SHOP0).filter(i=>!i.done&&itemList(i)!==curList).length;return arr.length?`<section class="shopg"><h4>${shopEmo(sh)} ${esc(sh||SHOP0)} <small>${arr.filter(i=>!i.done).length}</small>${oth?`<button type="button" class="sall" data-store="${esc(sh||SHOP0)}">+${oth} i andra listor ›</button>`:''}</h4>${deptHtml(catGroups(arr),true)}</section>`:''}).join(''):type==='todo'?`<div class="group">${(by.todo||[]).sort((a,b)=>a.at-b.at).map(rowHtml).join('')}</div>`:Object.keys(by).sort((a,b)=>CAT[a].i-CAT[b].i).map(c=>
   `<div class="group"><h3>${esc((CAT[c].emo?CAT[c].emo+' ':'')+CAT[c].name)}</h3>${by[c].sort((a,b)=>a.at-b.at).map(rowHtml).join('')}</div>`).join('');
- const hid=hideDone&&done.length?`<p class="hidden-n">${done.length} plockade varor är dolda.</p>`:'';
+ const hid='';
  $('shopf').hidden=!multi;if(multi)$('shopf').innerHTML=`<button type="button" data-sf="*" aria-pressed="${sf==null}">Alla butiker</button>`+order.map(sh=>`<button type="button" data-sf="${esc(sh)}" aria-pressed="${sf===sh}">${shopEmo(sh)} ${esc(sh||SHOP0)} <small>${its.filter(i=>(i.shop||'')===sh&&!i.done).length}</small></button>`).join('');
  $('rows').innerHTML=its.length?groups+hid:`<div class="empty"><b>${listEmo(curList)}</b>Listan är tom.<br>${type==='mat'?'Skriv ovan eller välj under Matvaror.':'Skriv ovan eller på startsidan.'}</div>`;
  $('selBtn').hidden=!its.length;$('splitBtn').hidden=selMode||!its.length||type!=='mat'||multi;
- const hb=$('hideDone');hb.hidden=!done.length;hb.textContent=hideDone?'Visa plockade':'Dölj plockade';
+ const hb=$('hideDone');hb.hidden=!done.length;hb.textContent=(hideDone?'Visa ':'Dölj ')+done.length+' avbockade';hb.setAttribute('aria-pressed',hideDone);
  $('count').textContent=its.length?`${done.length} av ${its.length} plockade`:'';
  $('bar').style.width=its.length?(done.length/its.length*100)+'%':'0';
  const b=$('badge');b.hidden=!todo.length;b.textContent=todo.length;
@@ -1938,7 +1945,11 @@ const listClick=e=>{const b=e.target.closest('button');if(!b)return;
 $('lists').onclick=listClick;$('target').onclick=listClick;
 $('lname').onclick=()=>{if(storeView!=null)return;lpOpen=!lpOpen;renderLists()};
 $('lpick').onclick=e=>{const b=e.target.closest('button');if(!b)return;lpOpen=false;if('lpnew' in b.dataset){renderLists();return openSheet(null,'new')}if(b.dataset.lp!==curList)setCur(b.dataset.lp);else renderLists()};
-$('hideDone').onclick=()=>{hideDone=!hideDone;try{localStorage.setItem('inkop.hide',hideDone?'1':'0')}catch(e){}renderList()};
+$('hideDone').onclick=()=>{const pane=$('rows').closest('.pane'),top=$('laddf').closest('.laddw').getBoundingClientRect().bottom;
+ const anc=[...$('rows').querySelectorAll('.row:not(.done)')].find(r=>r.getBoundingClientRect().bottom>top+40),id=anc&&anc.querySelector('[data-t]')?.dataset.t,y0=anc&&anc.getBoundingClientRect().top;
+ hideDone=!hideDone;try{localStorage.setItem('inkop.hide',hideDone?'1':'0')}catch(e){}renderList();
+ if(id){const n=$('rows').querySelector(`[data-t="${CSS.escape(id)}"]`);if(n)pane.scrollTop+=n.closest('.row').getBoundingClientRect().top-y0}};
+$('ladd').addEventListener('focus',()=>document.body.classList.add('ltyping'));$('ladd').addEventListener('blur',()=>document.body.classList.remove('ltyping'));
 $('lacts').onclick=e=>{
  if(e.target.id==='fin')finish();
  if(e.target.id==='clr'){const snap={};items().filter(i=>i.done).forEach(i=>{snap[i.id]=S.items[i.id];write('items',i.id,null)});
