@@ -343,6 +343,7 @@ h1,h2{font-size:34px;line-height:1.05;font-weight:700;letter-spacing:-.02em;marg
     <div class="ov" id="ov"></div>
     <div id="stores-w" hidden><div class="ov-h"><h3>Butiker</h3></div><p class="sub stsub">Se allt som ska köpas i en butik, från alla listor.</p><div class="stores" id="stores"></div></div>
     <p class="sync" id="sync"><i></i><span>Ansluter…</span></p>
+    <p class="note" id="testinfo" style="margin-top:6px">Testversion. <a href="../" style="color:var(--yelink)">Till vanliga appen</a><br><span id="ti"></span></p>
     <button type="button" class="btn invbtn" id="invBtn">👪 Bjud in familjen</button>
   </section>
 
@@ -1933,7 +1934,8 @@ const keepUrl=()=>{if(!hh)return;const u=new URL(location.href);u.search='';u.se
 const inviteUrl=()=>{const u=new URL(location.href);u.search='';u.hash='';u.searchParams.set('hem',hh.code);return u.toString()};
 // namn på medlemmar
 meUser={profiles:async ids=>{const o={};ids.forEach(i=>{if(members[i])o[i]={name:members[i]}});return o}};
-const loadMembers=async()=>{const{data}=await sb.from('members').select('user_id,name').eq('household_id',hh.id);if(data){for(const k in members)delete members[k]}(data||[]).forEach(m=>{members[m.user_id]=m.name;delete names[m.user_id]});window.OKD_MEMBERS=members;window.OKD_ME=meId;render()};
+const testInfo=()=>{const el=document.getElementById('ti');if(el&&hh)el.textContent='Hushåll: '+(hh.name||'?')+' (kod '+hh.code+') · '+Object.values(members).filter(Boolean).length+' medlemmar · du: '+(members[meId]||'?')};
+const loadMembers=async()=>{const{data}=await sb.from('members').select('user_id,name').eq('household_id',hh.id);if(data){for(const k in members)delete members[k]}(data||[]).forEach(m=>{members[m.user_id]=m.name;delete names[m.user_id]});window.OKD_MEMBERS=members;window.OKD_ME=meId;render();testInfo()};
 // samma person på en ny enhet får nytt id: visa inte sig själv som "delad med"
 function sameAsMe(w){return w!==meId&&!!members[w]&&members[w]===members[meId]}
 
