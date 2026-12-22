@@ -51,7 +51,7 @@ const clean = (s: unknown) => typeof s === "string" ? decode(s.replace(/<[^>]*>/
 
 // Hittar schema.org Recipe i sidans JSON-LD, även i @graph och listor.
 function findRecipe(html: string): { name: string; yield: string; lines: string[] } | null {
-  const blocks = [...html.matchAll(/<script[^>]*type\s*=\s*["']?application\/ld\+json["']?[^>]*>([\s\S]*?)<\/script>/gi)];
+  const blocks = [...html.matchAll(/<script[^>]*type\s*=\s*["']?application\/ld(?:\+|&#x2[bB];|&#43;|&plus;)json["']?[^>]*>([\s\S]*?)<\/script>/gi)];
   const isRecipe = (o: any) => o && (o["@type"] === "Recipe" || (Array.isArray(o["@type"]) && o["@type"].includes("Recipe")));
   const walk = (o: any, depth = 0): any => {
     if (!o || typeof o !== "object" || depth > 6) return null;
