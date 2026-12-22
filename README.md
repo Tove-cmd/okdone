@@ -20,6 +20,14 @@ Utan detta sorteras allt med appens egen ordlista, och det som den inte känner 
 
 En sortering kostar under en krona per tio okända saker. Det appen har lärt sig sparas, så samma sak frågas aldrig två gånger.
 
+### 2b. Recept från länk (valfritt, använder samma nyckel)
+Med detta kan du klistra in en receptlänk i menyn och få rättens varor direkt. Nyckeln från steg 2 räcker, så det behövs ingen ny.
+1. I Supabase: **Edge Functions** › **Deploy a new function** › **Via Editor**.
+2. Döp den till `recept` (exakt så, med små bokstäver).
+3. Ta bort koden som står där, klistra in hela innehållet i `supabase/functions/recept/index.ts` och tryck **Deploy**.
+
+Klart. Ett recept kostar ungefär en krona. Sidor som kräver inloggning går inte att läsa, och då kan du klistra in receptets text i stället.
+
 ### 3. Publicering
 Appen ligger på GitHub Pages. Varje ändring som Claude skickar till GitHub är ute i appen inom en minut eller två.
 
@@ -35,4 +43,5 @@ Appen ligger på GitHub Pages. Varje ändring som Claude skickar till GitHub är
 - `config.js` – adress och publik nyckel till databasen
 - `supabase/schema.sql` – tabeller och behörigheter
 - `supabase/functions/sortera/index.ts` – AI-sorteringen (körs på servern)
+- `supabase/functions/recept/index.ts` – läser recept från länkar (körs på servern)
 - `manifest.webmanifest`, `sw.js`, `icons/` – det som gör den till en hemskärmsapp
