@@ -1001,10 +1001,14 @@ const loadLocal=()=>{try{const d=JSON.parse(localStorage.getItem(LS)||'null');if
 // listor: varor utan list-fält hör till standardlistan "main"
 let curList='main';try{curList=localStorage.getItem('inkop.cur')||'main'}catch(e){}
 const DEF_NAME='Att handla';
-const allLists=()=>{const m={...S.lists};if(!m.main)m.main={name:DEF_NAME,at:0,type:'mat'};return Object.entries(m).sort((a,b)=>(a[1].at||0)-(b[1].at||0))};
+// senast använda lista först (öppnad, tillagd i, skapad eller vald i fältet). Sparas per telefon.
+const UKEY='okd.used';let used={};try{used=JSON.parse(localStorage.getItem(UKEY)||'{}')||{}}catch(e){}
+const touchList=id=>{if(!id)return;used[id]=Date.now();try{localStorage.setItem(UKEY,JSON.stringify(used))}catch(e){}
+ try{if(homeTarget!==id){homeTarget=id;localStorage.setItem('okd.target',id);drawFtg()}renderOverview()}catch(e){}};
+const allLists=()=>{const m={...S.lists};if(!m.main)m.main={name:DEF_NAME,at:0,type:'mat'};return Object.entries(m).sort((a,b)=>(used[b[0]]||0)-(used[a[0]]||0)||(a[1].at||0)-(b[1].at||0))};
 const listName=id=>(S.lists[id]||(id==='main'?{name:DEF_NAME}:{name:'Lista'})).name;
 const fixCur=()=>{if(!allLists().some(([id])=>id===curList))curList='main'};
-const setCur=id=>{storeView=null;if(curList!==id){lLast=null;if(typeof endSel==='function'&&selMode){selMode=false;selSet.clear();drawSel()}}curList=id;try{localStorage.setItem('inkop.cur',id)}catch(e){}lastAdded=null;render()};
+const setCur=(id,quiet)=>{if(!quiet)touchList(id);storeView=null;if(curList!==id){lLast=null;if(typeof endSel==='function'&&selMode){selMode=false;selSet.clear();drawSel()}}curList=id;try{localStorage.setItem('inkop.cur',id)}catch(e){}lastAdded=null;render()};
 const itemList=v=>v.list||'main';
 const listEmo=id=>(S.lists[id]&&S.lists[id].emo)||TYPES[listType(id)].emo;
 const listType=id=>(S.lists[id]&&S.lists[id].type)||'mat';
@@ -1063,7 +1067,7 @@ const EKO=/(^|\s)(eko|ekologisk|ekologiska|ekologiskt|krav|kravmärkt|kravmärkt
 const addItem=(name,qty=1,unit='st',src,l=curList)=>{
  name=String(name).trim();let eko=false;
  if(listType(l)==='mat'&&EKO.test(name)){eko=true;name=name.replace(EKO,' ').replace(/\s+/g,' ').trim()}
- name=cap(name);if(!name)return;
+ name=cap(name);if(!name)return;touchList(l);
  const ex=items(l).find(i=>norm(i.name)===norm(name)&&!!i.eko===eko),type=listType(l);
  if(type==='todo'){qty=1;unit='st'}
  if(ex){
@@ -1194,7 +1198,7 @@ const archiveList=id=>{
   write('templates',tid,same?{...same[1],items:list,used:(same[1].used||1)+1,at:now}:{type:listType(id),name:listName(id)+' · '+dname(now),items:list,key,at:now,used:1,fav:false})}
  Object.keys(snap).forEach(k=>write('items',k,null));
  if(id!=='main')write('lists',id,null);
- if(curList===id)setCur('main');else render();
+ if(curList===id)setCur('main',1);else render();
  toast(its.length?'"'+nm+'" arkiverad. Den finns i Historik.':'"'+nm+'" arkiverad.',()=>{if(prevL)write('lists',id,prevL);Object.entries(snap).forEach(([k,v])=>write('items',k,v));if(tid)write('templates',tid,prevT);setCur(id)})};
 const useTemplate=id=>{
  const t=S.templates[id];if(!t)return;
@@ -1640,7 +1644,7 @@ const chipL=(id,cls,attr)=>`<button type="button" class="lchip ${cls}" ${attr}>$
 const TKEY='okd.target';
 const validT=id=>!!id&&allLists().some(([x])=>x===id);
 homeTarget=(()=>{try{return localStorage.getItem(TKEY)}catch(e){return null}})();
-const setTarget=id=>{homeTarget=id;try{id?localStorage.setItem(TKEY,id):localStorage.removeItem(TKEY)}catch(e){};drawFtg()};
+const setTarget=id=>{if(id)touchList(id);homeTarget=id;try{id?localStorage.setItem(TKEY,id):localStorage.removeItem(TKEY)}catch(e){};drawFtg()};
 let ftgOpen=false;
 const drawFtg=()=>{const ok=validT(homeTarget),r=$('ftg');if(!r)return;
  r.classList.toggle('none',!ok);
@@ -2023,7 +2027,7 @@ addEventListener('keydown',e=>{if(e.key==='Escape'){closeSheet();qpClose()}});
 const delList=id=>{const its=items(id),snap={};its.forEach(i=>snap[i.id]=S.items[i.id]);const prevL=S.lists[id];
   its.forEach(i=>write('items',i.id,null));
   if(id!=='main')write('lists',id,null);
-  if(curList===id)setCur('main');else render();
+  if(curList===id)setCur('main',1);else render();
   return toast(id==='main'?'Listan tömd.':'Listan "'+(prevL?.name||'')+'" borttagen.',()=>{if(prevL)write('lists',id,prevL);Object.entries(snap).forEach(([k,v])=>write('items',k,v));setCur(id)})};
 let ashL=null;
 const openAct=(id,fromList)=>{ashL=id;$('ash-t').textContent=listEmo(id)+' '+listName(id);
@@ -2042,7 +2046,7 @@ $('sh-del').onclick=()=>{
  if(false){const id=cur,its=items(id),snap={};its.forEach(i=>snap[i.id]=S.items[i.id]);const prevL=S.lists[id];closeSheet();
   its.forEach(i=>write('items',i.id,null));
   if(id!=='main')write('lists',id,null);
-  if(curList===id)setCur('main');
+  if(curList===id)setCur('main',1);
   return toast(id==='main'?'Listan tömd.':'Listan "'+(prevL?.name||'')+'" borttagen.',()=>{if(prevL)write('lists',id,prevL);Object.entries(snap).forEach(([k,v])=>write('items',k,v));setCur(id)})}
  const id=cur,prev=S.items[id];closeSheet();write('items',id,null);toast(prev.name+' borttagen.',()=>write('items',id,prev))};
 $('sheet').onsubmit=e=>{
