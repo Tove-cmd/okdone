@@ -75,8 +75,19 @@ body.storev #laddf,body.storev .ltools,body.storev .list .note{display:none}
 .sr{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .home .bigf{margin-top:10px}
 .askh{font-size:30px;font-weight:700;letter-spacing:-.02em;margin:34px 2px 14px;transition:margin .2s,opacity .2s}
-.home .bigf input{box-shadow:0 0 0 2px var(--yel),0 6px 20px rgba(0,0,0,.06)}
-.home .bigf input:focus{box-shadow:0 0 0 2.5px var(--yel),0 6px 20px rgba(0,0,0,.08)}
+.home .bigf{background:var(--pop);border-radius:8px;box-shadow:0 0 0 2px var(--yel),0 6px 20px rgba(0,0,0,.06)}
+.home .bigf:focus-within{box-shadow:0 0 0 2.5px var(--yel),0 6px 20px rgba(0,0,0,.08)}
+.home .bigf input,.home .bigf input:focus{box-shadow:none;background:none;padding-bottom:8px}
+.ftg{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 10px 10px 18px;font-size:14px;color:var(--mute)}
+.ftg b{color:var(--ink);font-weight:600}
+.ftg.none b{color:var(--or)}
+#ftg-b{font:inherit;font-size:14px;color:var(--yelink);background:none;border:0;padding:6px 8px;white-space:nowrap}
+.ftgp{border-top:1px solid var(--line);padding:4px 8px 8px;max-height:46vh;overflow-y:auto}
+.ftgp button{display:flex;align-items:center;gap:10px;width:100%;text-align:left;font:inherit;font-size:16px;color:var(--ink);background:none;border:0;border-radius:6px;padding:10px}
+.ftgp button:active{background:var(--field)}
+.ftgp button .ck{margin-left:auto;color:var(--yelink);font-weight:700}
+.ftgp button.new{color:var(--yelink)}
+.ftg.nudge{animation:nudge .35s}
 .home .bigf+.hint+.dest[hidden]+.qbar[hidden]+.ov-h,.home .bigf~.ov-h{margin-top:30px}
 body.typing .askh{display:none}body.typing .home .bigf{margin-top:0}
 @media(min-width:900px){.askh{margin-top:20px}}
@@ -341,6 +352,8 @@ h1,h2{font-size:34px;line-height:1.05;font-weight:700;letter-spacing:-.02em;marg
     <h2 class="askh" id="askh">Vad behöver du?</h2>
     <form class="bigf" id="addf" autocomplete="off">
       <input id="free" autocomplete="off" enterkeyhint="done" placeholder="Skriv vad som helst…" aria-label="Lägg till i en lista" role="combobox" aria-controls="sug" aria-expanded="false">
+      <div class="ftg" id="ftg"><span id="ftg-l"></span><button type="button" id="ftg-b" aria-expanded="false">Byt ▾</button></div>
+      <div class="ftgp" id="ftgp" hidden></div>
       <div class="sug" id="sug" role="listbox"></div>
     </form>
     <div class="dest" id="dest" hidden></div>
@@ -1552,22 +1565,28 @@ const rankDests=type=>{
 // man kan välja lista innan man skriver; annars väljer appen. Övriga listor döljs bakom en knapp.
 let homeTarget=null,showAll=false;
 const chipL=(id,cls,attr)=>`<button type="button" class="lchip ${cls}" ${attr}>${listEmo(id)} ${esc(listName(id))}</button>`;
-const drawDest=()=>{
- const raw=$('free').value.trim(),box=$('dest');
- if(homeTarget&&!allLists().some(([id])=>id===homeTarget))homeTarget=null;
- homeTarget=null;
- if(!raw){dests=[];box.hidden=true;return}
- if(pureQty(raw)&&lastAdded&&S.items[lastAdded]){box.hidden=true;dests=[];return}
- const xs=parse(raw),t=xs.length?classify(xs[xs.length-1].name):null;
- dests=rankDests(t);
- box.hidden=false;
- const chip=(d,i)=>d.type?`<button type="button" class="new" data-di="${i}">+ Ny lista: ${esc(TYPES[d.type].name)}</button>`:chipL(d.id,'',`data-di="${i}"`);
- box.innerHTML='<span class="ask">Tryck på listan det ska till</span>'+dests.map(chip).join('')+`<button type="button" class="new" data-dnew>+ Ny lista…</button>`;
- $('hint').hidden=true;
-};
+const TKEY='okd.target';
+const validT=id=>!!id&&allLists().some(([x])=>x===id);
+homeTarget=(()=>{try{return localStorage.getItem(TKEY)}catch(e){return null}})();
+const setTarget=id=>{homeTarget=id;try{id?localStorage.setItem(TKEY,id):localStorage.removeItem(TKEY)}catch(e){};drawFtg()};
+let ftgOpen=false;
+const drawFtg=()=>{const ok=validT(homeTarget),r=$('ftg');if(!r)return;
+ r.classList.toggle('none',!ok);
+ $('ftg-l').innerHTML=ok?`Hamnar i <b>${listEmo(homeTarget)} ${esc(listName(homeTarget))}</b>`:'<b>Välj lista</b>';
+ $('ftg-b').textContent=ok?'Byt ▾':'Välj ▾';$('ftg-b').setAttribute('aria-expanded',ftgOpen);
+ const pk=$('ftgp');pk.hidden=!ftgOpen;
+ if(ftgOpen)pk.innerHTML=allLists().map(([id])=>`<button type="button" data-tg="${esc(id)}">${listEmo(id)} ${esc(listName(id))}${id===homeTarget?'<span class="ck">✓</span>':''}</button>`).join('')+'<button type="button" class="new" data-dnew>+ Ny lista…</button>'};
+const drawDest=()=>{dests=[];$('dest').hidden=true;drawFtg()};
+$('ftg-b').addEventListener('pointerdown',e=>e.preventDefault());
+$('ftgp').addEventListener('pointerdown',e=>e.preventDefault());
+$('ftg-b').onclick=()=>{ftgOpen=!ftgOpen;drawFtg()};
+$('ftgp').onclick=e=>{const b=e.target.closest('button');if(!b)return;
+ if('dnew' in b.dataset){ftgOpen=false;drawFtg();openSheet(null,'new',validT(homeTarget)?listType(homeTarget):'mat');fromHome=true;return}
+ ftgOpen=false;setTarget(b.dataset.tg);$('free').focus()};
+const needTarget=()=>{ftgOpen=true;drawFtg();const r=$('ftg');r.classList.remove('nudge');void r.offsetWidth;r.classList.add('nudge')};
 const resolveDest=d=>d.type?createList(d.type):d.id;
 const addTo=(d,raw)=>{
- const l=resolveDest(d);let id=null;
+ const l=resolveDest(d);let id=null;if(l!==homeTarget)setTarget(l);
  if(pendSug&&pendSug.txt===raw){const ps=pendSug;pendSug=null;parse(ps.pre.join(',')).forEach(x=>x.name&&addItem(x.name,x.qty,x.unit,null,l));id=addItem(ps.nd.n,ps.qty,ps.unit,ps.nd,l);if(curList!==l)setCur(l);afterAdd(id);justL=l;justT=Date.now();setTimeout(renderOverview,6100);renderOverview();$('dest').hidden=true;return}
  const xs=parse(raw);
  xs.forEach(x=>{id=addItem(x.name,x.qty,x.unit,null,l)});
@@ -1590,7 +1609,9 @@ const pickSug=i=>{
  const s=sugs[i];if(!s)return;
  if(s.set){setQty(s.set,s.qty,s.unit);return afterAdd(s.set,true)}
  const txt=[...s.pre,(s.qty&&!(s.qty===1&&(s.unit||'st')==='st')?fmt(s.qty,s.unit||'st')+' ':'')+s.nd.n].join(', ');
- pendSug={txt,nd:s.nd,qty:s.qty,unit:s.unit,pre:s.pre};$('free').value=txt;sugs=[];drawSug();drawDest();$('free').focus();
+ pendSug={txt,nd:s.nd,qty:s.qty,unit:s.unit,pre:s.pre};$('free').value=txt;sugs=[];drawSug();
+ if(validT(homeTarget))return addTo({id:homeTarget},txt);
+ drawDest();needTarget();$('free').focus();
 };
 // snabbval för mängd direkt under fältet, för den senast tillagda varan
 const drawQbar=()=>{
@@ -1621,7 +1642,8 @@ $('addf').onsubmit=e=>{
  if(pq&&lastAdded&&S.items[lastAdded]){const it=S.items[lastAdded],bare=/^\s*\d+([.,]\d+)?\s*$/.test(raw);setQty(lastAdded,pq.qty,bare&&it.unit&&it.unit!=='st'?it.unit:pq.unit);return afterAdd(lastAdded,true)}
  if(!raw.trim())return;
  // varje del går till sin bästa lista
- sugs=[];drawSug();drawDest();const box=$('dest');box.classList.remove('nudge');void box.offsetWidth;box.classList.add('nudge');
+ if(!validT(homeTarget))return needTarget();
+ return addTo({id:homeTarget},raw);
 };
 $('qbar').addEventListener('pointerdown',e=>{if(e.target.closest('button'))e.preventDefault()});
 $('qbar').addEventListener('change',e=>{const sl=e.target.closest('[data-qcat]');const it=lastAdded&&S.items[lastAdded];if(!sl||!it)return;const c=sl.value;if(c===it.cat)return;
@@ -1909,7 +1931,7 @@ $('sh-del').onclick=()=>{
 $('sheet').onsubmit=e=>{
  e.preventDefault();const name=cap($('sh-name').value.trim());if(!name||!cur)return closeSheet();
  if(listMode&&cur==='__new'){const id=createList(newType,name,newEmo);
-  if(fromHome){fromHome=false;closeSheet();const txt=$('free').value.trim();if(txt)addTo({id},$('free').value);else{homeTarget=id;drawDest()}return}
+  if(fromHome){fromHome=false;closeSheet();setTarget(id);const txt=$('free').value.trim();if(txt)addTo({id},$('free').value);else $('free').focus();return}
   setCur(id);closeSheet();return go('list')}
  if(listMode)write('lists',cur,{...(S.lists[cur]||{at:cur==='main'?0:Date.now(),type:'mat'}),name,...(newEmo?{emo:newEmo}:{})});
  else if(tplMode)write('templates',cur,{...S.templates[cur],name});
