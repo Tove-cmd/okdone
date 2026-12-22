@@ -82,7 +82,7 @@ body.storev #laddf,body.storev .ltools,body.storev .list .note{display:none}
 .ftg{display:flex;align-items:center;padding:0 10px 6px 8px;font-size:15px;color:var(--mute)}
 .ftg b{color:var(--ink);font-weight:600}
 .ftg.none b{color:var(--or)}
-#ftg-b{font:inherit;font-size:15px;color:var(--ink);background:none;border:0;border-radius:6px;padding:8px 10px;min-height:44px;display:inline-flex;align-items:center;gap:4px;max-width:100%;text-align:left}#ftg-b:active{background:var(--field)}#ftg-b i{font-style:normal;font-size:12px;color:var(--yelink)}#ftg-l{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#ftg-b{font:inherit;font-size:15px;color:var(--ink);background:none;border:0;border-radius:6px;padding:8px 10px;min-height:44px;display:inline-flex;align-items:center;gap:4px;max-width:100%;text-align:left}#ftg-b:active{background:var(--field)}#ftg-b i{display:inline-flex;margin-left:4px;color:var(--yelink);transition:transform .15s}#ftg-b i svg{width:18px;height:18px}#ftg-b[aria-expanded=true] i{transform:rotate(180deg)}#ftg-l{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ftgp{border-top:1px solid var(--line);padding:4px 8px 8px;max-height:46vh;overflow-y:auto}
 .ftgp button{display:flex;align-items:center;gap:10px;width:100%;text-align:left;font:inherit;font-size:16px;color:var(--ink);background:none;border:0;border-radius:6px;padding:10px}
 .ftgp button:active{background:var(--field)}
@@ -361,7 +361,7 @@ h1,h2{font-size:34px;line-height:1.05;font-weight:700;letter-spacing:-.02em;marg
     <h2 class="askh" id="askh">Vad behöver du?</h2>
     <form class="bigf" id="addf" autocomplete="off">
       <input id="free" autocomplete="off" enterkeyhint="done" placeholder="Skriv vad som helst…" aria-label="Lägg till i en lista" role="combobox" aria-controls="sug" aria-expanded="false">
-      <div class="tolk" id="tolk" hidden></div><div class="ftg" id="ftg"><button type="button" id="ftg-b" aria-expanded="false" aria-label="Välj lista"><span id="ftg-l"></span> <i>▾</i></button></div>
+      <div class="tolk" id="tolk" hidden></div><div class="ftg" id="ftg"><button type="button" id="ftg-b" aria-expanded="false" aria-label="Välj lista"><span id="ftg-l"></span> <i aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></i></button></div>
       <div class="ftgp" id="ftgp" hidden></div>
       <div class="sug" id="sug" role="listbox"></div>
     </form>
