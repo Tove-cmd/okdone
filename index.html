@@ -360,6 +360,36 @@ h1,h2{font-size:34px;line-height:1.05;font-weight:700;letter-spacing:-.02em;marg
 #welbg,#invbg{z-index:8}
 .note{font-size:13px;color:var(--mute);margin-top:28px;line-height:1.5}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* listvyn i startsidans stil (22 dec) */
+.list .top{min-height:44px}.ltop-r{display:flex;align-items:center;gap:6px}.list .lmore{font-size:22px;padding:6px 8px;min-height:44px}
+.list .lists{display:none}
+.list .lhead{display:block;margin-top:6px}.list .lhead h2{margin:0}
+.list .lname{display:flex;align-items:flex-start;gap:10px;width:100%}.list .lname i{font-style:normal;flex:none}.list .lname span{min-width:0;overflow-wrap:anywhere}
+.lmeta{display:flex;flex-wrap:wrap;align-items:center;font-size:14px;color:var(--mute);margin:2px 0 8px;min-height:32px}
+.lmeta .count{font-size:14px}#lshtxt:not(:empty)::before{content:'·';margin:0 6px}
+.lmeta .shl{font:inherit;font-size:14px;font-weight:600;color:var(--yelink);background:none;border:0;padding:8px 10px;margin:-6px 0;text-decoration:underline;text-underline-offset:2px}
+.lmeta .shl[hidden]{display:none}
+.list .prog{height:3px;margin:0 0 4px}
+.laddw{position:sticky;top:calc(env(safe-area-inset-top) - max(14px,env(safe-area-inset-top)));z-index:4;background:var(--bg);padding:8px 0 8px;margin:0 -2px}
+body::before{content:"";position:fixed;left:0;right:0;top:0;height:env(safe-area-inset-top);background:var(--bg);z-index:6;pointer-events:none}
+.list .ladd{display:block;margin:0 2px;background:var(--pop);border:0;border-radius:8px;box-shadow:0 0 0 2px var(--yel),0 4px 14px rgba(0,0,0,.05);min-height:0}
+.list .ladd:focus-within{box-shadow:0 0 0 2.5px var(--yel),0 4px 14px rgba(0,0,0,.07)}
+.list .ladd>span{display:none}
+.list .ladd input{display:block;width:100%;box-sizing:border-box;padding:12px 16px;min-height:48px;font-size:17px}
+.list .ladd .tolk{padding:0 16px 8px;margin-top:-4px}
+.ltools{display:none}body.selmode .ltools{display:flex}
+.list .shopf{display:none!important}
+.shopg h4{position:sticky;top:calc(env(safe-area-inset-top) - max(14px,env(safe-area-inset-top)) + 64px);z-index:3;background:var(--bg)}
+.group h3{margin:20px 0 6px}
+.row .nm{min-width:0}.row .fr{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row.flash{animation:rflash 1.8s ease-out}
+@keyframes rflash{0%,35%{background:light-dark(#dfe7fb,#24305a)}100%{background:transparent}}
+.list .lname .lch{width:.62em;height:.62em;color:var(--yelink);margin-left:8px;vertical-align:.08em;transition:transform .15s}.list .lname[aria-expanded=true] .lch{transform:rotate(180deg)}
+.lpick{display:flex;flex-direction:column;margin:4px 0 8px;padding-left:12px;border-left:2px solid var(--line)}
+.lpick button{display:flex;align-items:center;gap:8px;min-height:44px;font-size:17px;text-align:left;color:var(--ink);padding:0 8px}
+.lpick button small{color:var(--mute);font-size:14px}.lpick button[aria-pressed=true]{font-weight:600}.lpick .ck{margin-left:auto;color:var(--yelink);font-weight:700}.lpick .new{color:var(--yelink)}
+.shfr{margin:-6px 0 10px;font-size:14px;color:var(--mute)}
 </style>
 </head>
 <body data-v="home">
@@ -400,11 +430,13 @@ h1,h2{font-size:34px;line-height:1.05;font-weight:700;letter-spacing:-.02em;marg
   </section>
 
   <section class="pane list" aria-label="Listan">
-    <div class="top"><button type="button" class="back lback" data-go="lists">‹ Listor</button><button type="button" class="hidebtn" id="hideDone" hidden></button><span class="count" id="count"></span></div>
+    <div class="top"><button type="button" class="back lback" data-go="lists">‹ Listor</button><span class="ltop-r"><button type="button" class="hidebtn" id="hideDone" hidden></button><button type="button" id="lmore" class="lmore" aria-label="Fler val för listan">⋯</button></span></div>
     <div class="lists" id="lists"></div>
-    <div class="lhead"><h2><button type="button" id="lname" class="lname" aria-label="Byt namn på listan"></button></h2><span style="display:flex;align-items:center;gap:4px"><button type="button" id="lshare" class="lshare" hidden></button><button type="button" id="lmore" class="lmore" aria-label="Fler val för listan">⋯</button></span></div>
+    <div class="lhead"><h2><button type="button" id="lname" class="lname" aria-expanded="false" aria-label="Byt lista"></button></h2></div>
+    <div class="lpick" id="lpick" hidden></div>
+    <div class="lmeta"><span class="count" id="count"></span><span id="lshtxt"></span><button type="button" id="lshare" class="shl" hidden>Dela</button></div>
     <div class="prog"><div id="bar"></div></div>
-    <form class="ladd" id="laddf" autocomplete="off"><span aria-hidden="true">+</span><input id="ladd" autocomplete="off" enterkeyhint="done" placeholder="Lägg till…" aria-label="Lägg till i listan"><div class="sug" id="lsug" role="listbox"></div></form>
+    <div class="laddw"><form class="ladd" id="laddf" autocomplete="off"><span aria-hidden="true">+</span><input id="ladd" autocomplete="off" enterkeyhint="done" placeholder="Lägg till…" aria-label="Lägg till i listan"><div class="tolk" id="ltolk" hidden></div><div class="sug" id="lsug" role="listbox"></div></form></div>
     <div class="ltools"><button type="button" class="hidebtn" id="selBtn">Välj varor att flytta</button><button type="button" class="hidebtn" id="splitBtn" hidden>🏪 Dela upp på butiker</button></div>
     <div class="shopf" id="shopf" hidden></div>
     <div id="rows"></div>
@@ -439,7 +471,7 @@ h1,h2{font-size:34px;line-height:1.05;font-weight:700;letter-spacing:-.02em;marg
 
 <div class="sheet-bg" id="sheetbg">
   <form class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sh-t">
-    <h5 id="sh-t">Ändra vara</h5>
+    <h5 id="sh-t">Ändra vara</h5><p class="shfr" id="sh-fr" hidden></p>
     <div id="sh-qty">
       <div class="lab">Mängd</div>
       <div class="step"><button type="button" id="sh-m" aria-label="Mindre">−</button><output id="sh-q">1</output><button type="button" id="sh-p" aria-label="Mer">+</button></div>
@@ -544,6 +576,8 @@ h1,h2{font-size:34px;line-height:1.05;font-weight:700;letter-spacing:-.02em;marg
     <div class="acts1">
             <button type="button" class="btn" data-a="ren">✏️ Byt namn och ikon</button>
       <button type="button" class="btn" data-a="share">👪 Vem ser listan?</button>
+      <button type="button" class="btn" data-a="sel">☑️ Välj varor att flytta</button>
+      <button type="button" class="btn" data-a="split">🏪 Dela upp på butiker</button>
       <button type="button" class="btn" data-a="imp">⤓ Importera varor (t.ex. från ReciMe)</button>
       <button type="button" class="btn" data-a="arch">🗄️ Arkivera (sparas i Historik)</button>
       <button type="button" class="btn" data-a="x">Avbryt</button>
@@ -1270,7 +1304,7 @@ const renderStores=()=>{const m=storeStats(),ks=Object.keys(m).sort((a,b)=>m[b].
 const renderStore=()=>{
  const st=storeView,its=storeItems(st),done=its.filter(i=>i.done),show=hideDone?its.filter(i=>!i.done):its;
  document.body.classList.add('storev');
- $('lname').textContent=shopEmo(st)+' '+st;
+ lpOpen=false;$('lpick').hidden=true;$('lname').innerHTML=`<i>${shopEmo(st)}</i><span>${esc(st)}</span>`;$('lshtxt').textContent='';$('lshare').hidden=true;
  $('lists').innerHTML=listChips(false).replace(/aria-pressed="true"/g,'aria-pressed="false"');
  const groups=allLists().map(([l])=>{const arr=show.filter(i=>itemList(i)===l);if(!arr.length)return'';const type=listType(l);
   const by={};arr.forEach(i=>{const c=type==='todo'?'todo':CAT[i.cat]&&(type==='kop')===String(i.cat).startsWith('k_')?i.cat:type==='kop'?'k_ovr':CAT[i.cat]?i.cat:'ovrigt';(by[c]=by[c]||[]).push(i)});
@@ -1287,7 +1321,8 @@ let hideDone=false;try{hideDone=localStorage.getItem('inkop.hide')==='1'}catch(e
 const listChips=mat=>{const L=allLists().filter(([id])=>!mat||listType(id)==='mat'),sel=mat?matTarget():curList;
  return (mat?'<span>Lägger till i</span>':'')+L.map(([id,l])=>{const n=items(id).filter(i=>!i.done).length;
   return `<button type="button" data-list="${esc(id)}" aria-pressed="${id===sel}">${mat?'':listEmo(id)+' '}${esc(l.name)}${n?`<small>${n}</small>`:''}</button>`}).join('')+`<button type="button" class="new" data-newlist="${mat?'mat':''}">+ Ny${mat?' matlista':' lista'}</button>`};
-const renderLists=()=>{fixCur();const lt=listType(curList);$('ladd').placeholder=lt==='todo'?'Lägg till att göra…':lt==='kop'?'Lägg till sak…':'Lägg till vara, t.ex. 2 l mjölk';$('lists').innerHTML=listChips(false);$('target').innerHTML=listChips(true);$('lname').textContent=listEmo(curList)+' '+listName(curList);const sb2=$('lshare');sb2.hidden=!shareOn()||storeView!=null;if(!sb2.hidden)sb2.textContent=shareText(curList)};
+let lpOpen=false;
+const renderLists=()=>{fixCur();const lt=listType(curList);$('ladd').placeholder=lt==='todo'?'Lägg till att göra…':lt==='kop'?'Lägg till sak…':'Lägg till vara, t.ex. 2 l mjölk';$('lists').innerHTML=listChips(false);$('target').innerHTML=listChips(true);$('lname').innerHTML=`<i>${listEmo(curList)}</i><span>${esc(listName(curList))}<svg class="lch" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span>`;$('lname').setAttribute('aria-expanded',lpOpen);$('lpick').hidden=!lpOpen;if(lpOpen)$('lpick').innerHTML=allLists().map(([id])=>`<button type="button" data-lp="${esc(id)}" aria-pressed="${id===curList}">${listEmo(id)} ${esc(listName(id))}<small>${items(id).filter(i=>!i.done).length||''}</small>${id===curList?'<span class="ck">✓</span>':''}</button>`).join('')+'<button type="button" class="new" data-lpnew>+ Ny lista…</button>';const sb2=$('lshare');sb2.hidden=!shareOn()||storeView!=null;$('lshtxt').textContent=sb2.hidden?'':shareText(curList)};
 
 // ---------- startsidans översikt ----------
 const names={};let namesBusy=false;
@@ -1320,7 +1355,7 @@ const renderList=()=>{
  const show=hideDone?todo:its;
  const type=listType(curList);
  const shops=type==='mat'?[...listShops(curList)]:[''],multi=shops.length>1;
- let sf=multi?shopFilter[curList]:null;if(sf!=null&&!shops.includes(sf))sf=null;
+ let sf=null;
  const vis=sf==null?show:show.filter(i=>(i.shop||'')===sf);
  const catGroups=arr=>{const by={};arr.forEach(i=>{const c=type==='todo'?'todo':CAT[i.cat]&&(type==='kop')===String(i.cat).startsWith('k_')?i.cat:type==='kop'?'k_ovr':CAT[i.cat]?i.cat:'ovrigt';(by[c]=by[c]||[]).push(i)});return by};
  const deptHtml=(by,sub)=>{const ks=Object.keys(by),one=sub&&ks.length===1&&ks[0]==='ovrigt';return ks.sort((a,b)=>CAT[a].i-CAT[b].i).map(c=>`<div class="group${sub?' sub':''}">${one?'':`<h3>${esc((CAT[c].emo?CAT[c].emo+' ':'')+CAT[c].name)}</h3>`}${by[c].sort((a,b)=>a.at-b.at).map(rowHtml).join('')}</div>`).join('')};
@@ -1725,12 +1760,20 @@ const foodMatches=(q,max)=>{q=norm(q);if(!q)return[];
  const out=[],seen=new Set();
  pool.map(x=>[sc(x),x]).filter(([v])=>v<9).sort((a,b)=>a[0]-b[0]||(a[1].alias?1:0)-(b[1].alias?1:0)||a[1].k.length-b[1].k.length)
   .forEach(([,x])=>{(x.nd.bgrp?x.nd.kids:[x.nd]).forEach(nd=>{if(seen.has(nd.n)||out.length>=max)return;seen.add(nd.n);out.push(nd)})});return out};
+// visa nya varor i listan: scrolla fram dem under fältet och markera dem kort
+const showRows=ids=>{const rows=ids.map(k=>$('rows').querySelector(`[data-t="${CSS.escape(k)}"]`)).filter(Boolean).map(b=>b.closest('.row'));if(!rows.length)return;
+ rows.forEach(r=>{r.classList.remove('flash');void r.offsetWidth;r.classList.add('flash')});
+ const r=rows[rows.length-1],pane=r.closest('.pane'),rb=r.getBoundingClientRect(),w=$('laddf').closest('.laddw').getBoundingClientRect();
+ const g=r.closest('.shopg'),hh=g?(g.querySelector('h4')?.getBoundingClientRect().height||0):0,vh=window.visualViewport?visualViewport.height:innerHeight;
+ const topOk=w.bottom+hh+6,botOk=vh-10;if(rb.top>=topOk&&rb.bottom<=botOk)return;
+ pane.scrollBy({top:rb.top-topOk-8,behavior:'smooth'})};
 const makeAdder=(fid,iid,sid,getList)=>{
- let lsugs=[],lsel=-1;const F=$(fid),I=$(iid),B=$(sid);
+ let lsugs=[],lsel=-1;const F=$(fid),I=$(iid),B=$(sid),T=fid==='laddf'?$('ltolk'):null;
  const drawL=()=>{B.classList.toggle('on',lsugs.length>0);
   B.innerHTML=lsugs.map((s,i)=>`<button type="button" role="option" data-li="${i}" aria-selected="${i===lsel}"><span class="dot" style="--c:${hex(s.nd.col)}">${esc(s.nd.e)}</span><span>${esc(s.nd.n)}</span><small>${s.set?'Sätt mängd till '+esc(fmt(s.qty,s.unit)):(s.qty!==1||s.unit!=='st'?esc(fmt(s.qty,s.unit))+' · ':'')+esc(CAT[s.nd.c]?.name||'')}</small></button>`).join('')};
  I.addEventListener('input',()=>{
   const raw=I.value,t=listType(getList()),pq=pureQty(raw),la=lLast&&S.items[lLast];
+  if(T){let h='';if(raw.trim()&&t!=='todo'){if(pq&&la)h=`<b>${esc(la.name)}</b> · ${esc(fmt(pq.qty,pq.unit))}`;else{const its=parse(raw),segs=raw.split(/,(?!\d)|;|\n/).map(x=>x.trim()).filter(Boolean);if(its.length&&segs.some(sg=>pureQty(sg)||parseOne(sg).name!==sg))h=its.map(i=>`<b>${esc(cap(i.name))}</b> · ${esc(fmt(i.qty,i.unit))}`).join(', ')}}T.innerHTML=h;T.hidden=!h}
   if(pq&&la){lsugs=[{set:lLast,nd:{n:la.name,e:la.emoji,col:la.col,c:la.cat},qty:pq.qty,unit:pq.unit}];lsel=0;return drawL()}
   const parts=raw.split(/,(?!\d)|;/),last=parseOne(parts[parts.length-1]||'');
   lsugs=t==='mat'?foodMatches(last.name,6).map(nd=>({nd,qty:last.qty,unit:last.unit,pre:parts.slice(0,-1)})):[];lsel=-1;drawL()});
@@ -1739,17 +1782,18 @@ const makeAdder=(fid,iid,sid,getList)=>{
   else if(e.key==='Escape'){lsugs=[];drawL()}});
  I.addEventListener('blur',()=>setTimeout(()=>{lsugs=[];drawL()},120));
  B.addEventListener('pointerdown',e=>e.preventDefault());
- const lDone=(id,set)=>{if(id)confirmAdd(id,set);lLast=id&&listType(getList())!=='todo'?id:null;I.value='';lsugs=[];drawL();I.focus()};
+ const inList=fid==='laddf';
+ const lDone=(id,set,ids)=>{if(id){if(inList)showRows(ids||[id]);else confirmAdd(id,set)}lLast=id&&listType(getList())!=='todo'?id:null;I.value='';lsugs=[];drawL();if(T)T.hidden=true;I.focus()};
  const lPick=i=>{const s=lsugs[i];if(!s)return;const l=getList();
   if(s.set){setQty(s.set,s.qty,s.unit);return lDone(s.set,true)}
   parse((s.pre||[]).join(',')).forEach(x=>x.name&&addItem(x.name,x.qty,x.unit,null,l));
-  lDone(addItem(s.nd.n,s.qty,s.unit,s.nd,l))};
+  const pre0={...S.items};const nid=addItem(s.nd.n,s.qty,s.unit,s.nd,l);lDone(nid,false,Object.keys(S.items).filter(k=>S.items[k]!==pre0[k]))};
  B.onclick=e=>{const b=e.target.closest('[data-li]');if(b)lPick(+b.dataset.li)};
  F.onsubmit=e=>{e.preventDefault();if(lsel>=0)return lPick(lsel);
   const raw=I.value,l=getList();if(!raw.trim())return;
-  const pq=pureQty(raw);if(pq&&lLast&&S.items[lLast]){setQty(lLast,pq.qty,pq.unit);return lDone(lLast,true)}
-  const xs=parse(raw);let id=null;xs.forEach(x=>{id=addItem(x.name,x.qty,x.unit,null,l)});
-  lDone(id);if(xs.length>1)$('conf').textContent='✓ '+xs.length+' saker → '+listName(l)};
+  const pq=pureQty(raw);if(pq&&lLast&&S.items[lLast]){setQty(lLast,pq.qty,pq.unit);return lDone(lLast,true,[lLast])}
+  const xs=parse(raw);let id=null;const pre0={...S.items};xs.forEach(x=>{id=addItem(x.name,x.qty,x.unit,null,l)});
+  lDone(id,false,Object.keys(S.items).filter(k=>S.items[k]!==pre0[k]))};
 };
 makeAdder('laddf','ladd','lsug',()=>curList);
 makeAdder('paddf','padd','psug',()=>matTarget());
@@ -1892,7 +1936,8 @@ const listClick=e=>{const b=e.target.closest('button');if(!b)return;
  if('newlist' in b.dataset)openSheet(null,'new',b.dataset.newlist||'mat');
 };
 $('lists').onclick=listClick;$('target').onclick=listClick;
-$('lname').onclick=()=>{if(storeView!=null)return;openSheet(curList,'list')};
+$('lname').onclick=()=>{if(storeView!=null)return;lpOpen=!lpOpen;renderLists()};
+$('lpick').onclick=e=>{const b=e.target.closest('button');if(!b)return;lpOpen=false;if('lpnew' in b.dataset){renderLists();return openSheet(null,'new')}if(b.dataset.lp!==curList)setCur(b.dataset.lp);else renderLists()};
 $('hideDone').onclick=()=>{hideDone=!hideDone;try{localStorage.setItem('inkop.hide',hideDone?'1':'0')}catch(e){}renderList()};
 $('lacts').onclick=e=>{
  if(e.target.id==='fin')finish();
@@ -1924,13 +1969,14 @@ const drawTypes=()=>{$('sh-type').innerHTML=Object.entries(TYPES).map(([k,t])=>`
 $('sh-type').onclick=e=>{const b=e.target.closest('[data-ty]');if(!b)return;const old=TYPES[newType].def;newType=b.dataset.ty;if(!$('sh-name').value.trim()||$('sh-name').value===old)$('sh-name').value=TYPES[newType].def;drawTypes();drawEmos()};
 let fromHome=false;
 const openSheet=(id,kind,ty)=>{fromHome=false;
- if(kind==='new'){newType=ty||'mat';listMode=true;tplMode=false;cur='__new';$('sh-t').textContent='Ny lista';$('sh-name').value=TYPES[newType].def;
+ if(kind==='new'){$('sh-fr').hidden=true;newType=ty||'mat';listMode=true;tplMode=false;cur='__new';$('sh-t').textContent='Ny lista';$('sh-name').value=TYPES[newType].def;
   $('sh-qty').hidden=$('sh-catw').hidden=$('sh-del').hidden=true;$('sh-typew').hidden=false;$('sh-shopw').hidden=true;newEmo=null;$('sh-emow').hidden=false;drawTypes();drawEmos();$('sheetbg').classList.add('on');setTimeout(()=>$('sh-name').select(),30);return}
  $('sh-typew').hidden=true;newType=null;
  listMode=kind==='list';const isTpl=!!kind;tplMode=isTpl&&!listMode;cur=id;
  const o=listMode?{name:listName(id)}:tplMode?S.templates[id]:S.items[id];if(!o)return;
  $('sh-t').textContent=listMode?TYPES[listType(id)].name:tplMode?'Byt namn på mall':o.name;
  $('sh-name').value=o.name;
+ {const fr=!isTpl?(o.fr||[]).filter(f=>norm(f)!==norm(o.name)):[];$('sh-fr').hidden=!fr.length;$('sh-fr').textContent=fr.length?'Till '+fr.join(', '):''}
  $('sh-emow').hidden=!listMode;$('sh-shopw').hidden=true;if(!isTpl&&listType(itemList(o))==='mat'){shShop=o.shop||'';$('sh-shopw').hidden=false;drawShShop()}
 if(listMode){newEmo=S.lists[id]&&S.lists[id].emo||null;drawEmos()}
  $('sh-qty').hidden=$('sh-catw').hidden=isTpl;$('sh-del').hidden=tplMode;
@@ -1961,11 +2007,13 @@ const delList=id=>{const its=items(id),snap={};its.forEach(i=>snap[i.id]=S.items
   return toast(id==='main'?'Listan tömd.':'Listan "'+(prevL?.name||'')+'" borttagen.',()=>{if(prevL)write('lists',id,prevL);Object.entries(snap).forEach(([k,v])=>write('items',k,v));setCur(id)})};
 let ashL=null;
 const openAct=(id,fromList)=>{ashL=id;$('ash-t').textContent=listEmo(id)+' '+listName(id);
-  $('ash').querySelector('[data-a=share]').hidden=!shareOn()||!fromList;$('ash').querySelector('[data-a=imp]').hidden=!fromList;
+  $('ash').querySelector('[data-a=share]').hidden=!shareOn()||!fromList;$('ash').querySelector('[data-a=imp]').hidden=!fromList;{const n=items(id).length,mat=listType(id)==='mat';$('ash').querySelector('[data-a=sel]').hidden=!fromList||!n;$('ash').querySelector('[data-a=sel]').textContent=listType(id)==='todo'?'☑️ Välj uppgifter att flytta':'☑️ Välj varor att flytta';$('ash').querySelector('[data-a=split]').hidden=!fromList||!n||!mat||listShops(id).size>1}
  $('ash').querySelector('[data-a=share]').textContent='👪 Vem ser listan? ('+shareText(id).replace(/^\S+ /,'')+')';
   $('ash-bg').classList.add('on')};
 $('ash').onclick=e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,id=ashL;$('ash-bg').classList.remove('on');
  if(a==='imp')return impOpen('');
+ if(a==='sel'){selMode=true;selSet.clear();drawSel();return renderList()}
+ if(a==='split')return $('splitBtn').onclick();
  if(a==='ren')openSheet(id,'list');else if(a==='share')openShare(id);else if(a==='arch')archiveList(id)};
 $('ash-bg').onclick=e=>{if(e.target===$('ash-bg'))$('ash-bg').classList.remove('on')};
 $('lmore').onclick=()=>{if(storeView!=null)return;openAct(curList,true)};
