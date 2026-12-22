@@ -398,6 +398,7 @@ body::before{content:"";position:fixed;left:0;right:0;top:0;height:env(safe-area
 .row .nm{color:#22201c}@media(prefers-color-scheme:dark){.row .nm{color:#f3efe6}}
 .pane{overflow-x:hidden}
 .pendn{font-size:13px;color:var(--mute)}.pendn[hidden]{display:none}.lmeta .pendn::before{content:'·';margin:0 6px}.pendh{margin:6px 4px 0}.pendn i{font-style:normal}
+.aby{flex:none;width:22px;height:22px;border-radius:50%;display:inline-grid;place-items:center;font-size:12px;font-weight:600;color:var(--mute);box-shadow:inset 0 0 0 1px var(--line);margin-left:4px}
 .dby{flex:none;font-size:13px;color:var(--mute);margin-left:4px;white-space:nowrap}
 .shfr{margin:-6px 0 10px;font-size:14px;color:var(--mute)}
 </style>
@@ -1279,7 +1280,9 @@ let selMode=false;const selSet=new Set();
 const rowHtml=i=>{
  const html=rowHtml0(i);return selMode?html.replace('class="row','class="row selm'+(selSet.has(i.id)?' selon':'')):html};
 // vem bockade av: visas bara i listor som delas med någon annan
-const doneBy=i=>{if(!i.done||!i.db||!shareOn())return'';const l=itemList(i);if(shareText(l).startsWith('🔒'))return'';
+const doneBy=i=>{if(!shareOn())return'';const l=itemList(i);if(shareText(l).startsWith('🔒'))return'';
+ if(!i.done){const me=window.OKD_ME,M=HM()||{};if(!i.by||i.by===me||(M[i.by]&&M[i.by]===M[me])||!M[i.by])return'';return `<small class="aby" title="Tillagd av ${esc(M[i.by])}" aria-label="tillagd av ${esc(M[i.by])}">${esc(M[i.by].trim().charAt(0).toUpperCase())}</small>`}
+ if(!i.db)return'';
  const me=window.OKD_ME,M=HM()||{},n=i.db===me||(M[i.db]&&M[i.db]===M[me])?'du':(M[i.db]||'');return n?`<small class="dby">${esc(n)}</small>`:''};
 const rowHtml0=i=>{
  const u=i.unit||'st',one=u==='st'&&(i.qty||1)===1;
