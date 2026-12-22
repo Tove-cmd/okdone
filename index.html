@@ -329,6 +329,8 @@ h1,h2{font-size:34px;line-height:1.05;font-weight:700;letter-spacing:-.02em;marg
 
 .sheet-bg{position:fixed;inset:0;background:rgba(0,0,0,.35);display:none;align-items:flex-end;justify-content:center;z-index:5}
 .sheet-bg.on{display:flex}
+.sheet-bg{inset:auto;left:0;right:0;top:var(--vvt,0px);height:var(--vvh,100%)}
+.sheet .acts{position:sticky;bottom:calc(-1 * max(18px,env(safe-area-inset-bottom)));background:var(--bg);padding:10px 0 max(10px,env(safe-area-inset-bottom));margin-bottom:calc(-1 * max(18px,env(safe-area-inset-bottom)));z-index:1}
 .sheet{background:var(--bg);width:min(520px,100%);border-radius:10px 10px 0 0;padding:18px 18px max(18px,env(safe-area-inset-bottom));max-height:92%;overflow-y:auto}
 @media(min-width:600px){.sheet-bg{align-items:center}.sheet{border-radius:8px}}
 .sheet h5{font-size:20px;margin:0 0 6px;font-weight:700;display:flex;align-items:center;gap:10px}
@@ -486,10 +488,11 @@ body::before{content:"";position:fixed;left:0;right:0;top:0;height:env(safe-area
       <div class="units" id="sh-units"></div>
       <div class="presets" id="sh-pre"></div>
     </div>
-    <div id="sh-typew" hidden><div class="lab">Typ av lista</div><div class="types" id="sh-type"></div><button type="button" class="back" id="sh-imp" style="margin-top:8px">⤓ Eller importera en inköpslista (t.ex. från ReciMe)</button></div>
+    <div id="sh-typew" hidden><div class="lab">Typ av lista</div><div class="types" id="sh-type"></div></div>
     <div id="sh-emow" hidden><div class="lab">Ikon</div><div class="emos" id="sh-emo"></div></div>
-    <label for="sh-name">Namn</label>
-    <input id="sh-name" autocomplete="off">
+    <button type="button" class="back" id="sh-imp" style="margin-top:12px" hidden>⤓ Eller importera en inköpslista (t.ex. från ReciMe)</button>
+    <div id="sh-namew"><label for="sh-name">Namn</label>
+    <input id="sh-name" autocomplete="off" enterkeyhint="done"></div>
     <div id="sh-shopw" hidden><div class="lab">Butik</div><div class="types" id="sh-shop"></div></div>
     <div id="sh-catw"><label for="sh-cat">Avdelning</label><select id="sh-cat"></select></div>
     <div class="acts"><button type="button" class="btn del" id="sh-del">Ta bort</button><span style="display:flex;gap:8px"><button type="button" class="btn" id="sh-x">Avbryt</button><button class="btn pri">Spara</button></span></div>
@@ -1980,9 +1983,14 @@ $('sh-emo').onclick=e=>{const b=e.target.closest('[data-emo]');if(!b)return;newE
 const drawTypes=()=>{$('sh-type').innerHTML=Object.entries(TYPES).map(([k,t])=>`<button type="button" data-ty="${k}" aria-pressed="${k===newType}">${t.emo} ${esc(t.name)}</button>`).join('')};
 $('sh-type').onclick=e=>{const b=e.target.closest('[data-ty]');if(!b)return;const old=TYPES[newType].def;newType=b.dataset.ty;if(!$('sh-name').value.trim()||$('sh-name').value===old)$('sh-name').value=TYPES[newType].def;drawTypes();drawEmos()};
 let fromHome=false;
-const openSheet=(id,kind,ty)=>{fromHome=false;
+const placeName=first=>{const w=$('sh-namew');if(first)$('sh-fr').after(w);else $('sh-shopw').before(w);$('sh-imp').hidden=true};
+// rutorna följer den synliga delen av skärmen, så att tangentbordet inte döljer dem
+const fitVV=()=>{const v=window.visualViewport;if(!v)return;const r=document.documentElement.style;r.setProperty('--vvh',v.height+'px');r.setProperty('--vvt',v.offsetTop+'px')};
+if(window.visualViewport){visualViewport.addEventListener('resize',fitVV);visualViewport.addEventListener('scroll',fitVV);fitVV()}
+document.addEventListener('focusin',e=>{const t=e.target;if(t.matches&&t.matches('input,textarea,select')&&t.closest('.sheet'))setTimeout(()=>{fitVV();t.scrollIntoView({block:'nearest'})},350)});
+const openSheet=(id,kind,ty)=>{fromHome=false;placeName(kind==='new'||kind==='list');
  if(kind==='new'){$('sh-fr').hidden=true;newType=ty||'mat';listMode=true;tplMode=false;cur='__new';$('sh-t').textContent='Ny lista';$('sh-name').value=TYPES[newType].def;
-  $('sh-qty').hidden=$('sh-catw').hidden=$('sh-del').hidden=true;$('sh-typew').hidden=false;$('sh-shopw').hidden=true;newEmo=null;$('sh-emow').hidden=false;drawTypes();drawEmos();$('sheetbg').classList.add('on');setTimeout(()=>$('sh-name').select(),30);return}
+  $('sh-qty').hidden=$('sh-catw').hidden=$('sh-del').hidden=true;$('sh-typew').hidden=false;$('sh-imp').hidden=false;$('sh-shopw').hidden=true;newEmo=null;$('sh-emow').hidden=false;drawTypes();drawEmos();$('sheetbg').classList.add('on');setTimeout(()=>$('sh-name').select(),30);return}
  $('sh-typew').hidden=true;newType=null;
  listMode=kind==='list';const isTpl=!!kind;tplMode=isTpl&&!listMode;cur=id;
  const o=listMode?{name:listName(id)}:tplMode?S.templates[id]:S.items[id];if(!o)return;
