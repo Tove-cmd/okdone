@@ -398,6 +398,7 @@ body::before{content:"";position:fixed;left:0;right:0;top:0;height:env(safe-area
 .row .nm{color:#22201c}@media(prefers-color-scheme:dark){.row .nm{color:#f3efe6}}
 .pane{overflow-x:hidden}
 .pendn{font-size:13px;color:var(--mute)}.pendn[hidden]{display:none}.lmeta .pendn::before{content:'·';margin:0 6px}.pendh{margin:6px 4px 0}.pendn i{font-style:normal}
+.dby{flex:none;font-size:13px;color:var(--mute);margin-left:4px;white-space:nowrap}
 .shfr{margin:-6px 0 10px;font-size:14px;color:var(--mute)}
 </style>
 </head>
@@ -1277,13 +1278,16 @@ const renderCards=()=>{
 let selMode=false;const selSet=new Set();
 const rowHtml=i=>{
  const html=rowHtml0(i);return selMode?html.replace('class="row','class="row selm'+(selSet.has(i.id)?' selon':'')):html};
+// vem bockade av: visas bara i listor som delas med någon annan
+const doneBy=i=>{if(!i.done||!i.db||!shareOn())return'';const l=itemList(i);if(shareText(l).startsWith('🔒'))return'';
+ const me=window.OKD_ME,M=HM()||{},n=i.db===me||(M[i.db]&&M[i.db]===M[me])?'du':(M[i.db]||'');return n?`<small class="dby">${esc(n)}</small>`:''};
 const rowHtml0=i=>{
  const u=i.unit||'st',one=u==='st'&&(i.qty||1)===1;
- if(listType(itemList(i))==='todo')return `<div class="row todo${i.done?' done':''}"><button type="button" class="tap" data-t="${esc(i.id)}" aria-pressed="${!!i.done}" aria-label="${esc(i.name)}${i.done?', klar':''}"><span class="chk" aria-hidden="true"></span><span class="nm">${esc(i.name)}</span></button><button type="button" class="qb one" data-e="${esc(i.id)}" aria-label="Ändra ${esc(i.name)}">···</button></div>`;
+ if(listType(itemList(i))==='todo')return `<div class="row todo${i.done?' done':''}"><button type="button" class="tap" data-t="${esc(i.id)}" aria-pressed="${!!i.done}" aria-label="${esc(i.name)}${i.done?', klar':''}"><span class="chk" aria-hidden="true"></span><span class="nm">${esc(i.name)}</span>${doneBy(i)}</button><button type="button" class="qb one" data-e="${esc(i.id)}" aria-label="Ändra ${esc(i.name)}">···</button></div>`;
  return `<div class="row${i.done?' done':''}">
   <button type="button" class="tap" data-t="${esc(i.id)}" aria-pressed="${!!i.done}" aria-label="${esc(i.name)}${i.done?', plockad':''}">
    <span class="chk" aria-hidden="true"></span><span class="dot" style="--c:${hex(i.col||CAT[i.cat]?.col)}" aria-hidden="true">${esc(i.emoji||'🛒')}</span>
-   <span class="nm">${esc(i.name)}${i.eko?'<span class="eko">Eko</span>':''}${(()=>{const fr=(i.fr||[]).filter(f=>norm(f)!==norm(i.name));return fr.length?`<small class="fr">till ${esc(fr.join(', '))}</small>`:''})()}</span></button>
+   <span class="nm">${esc(i.name)}${i.eko?'<span class="eko">Eko</span>':''}${(()=>{const fr=(i.fr||[]).filter(f=>norm(f)!==norm(i.name));return fr.length?`<small class="fr">till ${esc(fr.join(', '))}</small>`:''})()}</span>${doneBy(i)}</button>
   <button type="button" class="qb${one?' one':''}" data-e="${esc(i.id)}" aria-label="Mängd och ändra, ${esc(fmt(i.qty||1,u))}">${one?'1':esc(fmt(i.qty||1,u))}</button></div>`;
 };
 
@@ -1921,7 +1925,7 @@ $('rows').onclick=e=>{
  const so=e.target.closest('[data-store]');if(so){openStore(so.dataset.store);return}
  const t=e.target.closest('[data-t]'),ed=e.target.closest('[data-e]');
  if(selMode){if(t){const id=t.dataset.t;selSet.has(id)?selSet.delete(id):selSet.add(id);drawSel();renderList()}return}
- if(t){const it=S.items[t.dataset.t];if(it)write('items',t.dataset.t,{...it,done:!it.done})}
+ if(t){const it=S.items[t.dataset.t];if(it){const {db:_x,...rest}=it;write('items',t.dataset.t,it.done?{...rest,done:false}:{...rest,done:true,...(meId?{db:meId}:{})})}}
  if(ed)openSheet(ed.dataset.e);
 };
 const moveItems=l=>{const snap={};[...selSet].forEach(id=>{const it=S.items[id];if(!it)return;snap[id]=it;write('items',id,moved(it,l))});
