@@ -99,15 +99,14 @@ body.typing .askh{display:none}body.typing .home .bigf{margin-top:0}
 .dest .ask{font-size:13px;color:var(--mute);margin-right:2px;flex-basis:100%}
 .ov-h h3{margin:0;font-size:20px;font-weight:700}
 .ov{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}
-.lc{display:block;text-align:left;background:var(--pop);border-radius:8px;padding:14px 16px;box-shadow:0 0 0 1px var(--line);min-height:120px}
-.lc.on{box-shadow:0 0 0 2px var(--yel)}
+.lc{display:block;text-align:left;background:var(--pop);border-radius:8px;padding:10px 6px 0 14px;box-shadow:0 0 0 1.5px var(--lcb);overflow:hidden;--lcb:light-dark(#c3cff2,#3b4a7d);--lcf:light-dark(#e8eefb,#252f55)}
 .lc-top{display:flex;align-items:center;gap:10px}
 .lc-top i{font-style:normal;font-size:22px}
 .lc b{font-size:17px;font-weight:600;flex:1}
 .lc .n{font-size:17px;font-weight:600;white-space:nowrap}
 .lc .n em{font-style:normal;font-weight:400;color:var(--mute);margin-left:4px}
-.lc p{margin:8px 0 6px;color:var(--mute);font-size:14px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.lc small{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--mute)}
+.lc p{margin:2px 8px 10px 0;color:var(--mute);font-size:14px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.lc small{display:flex;align-items:center;gap:4px;font-size:13px;color:light-dark(#3d4257,#c9cde0);background:var(--lcf);margin:0 -6px 0 -14px;padding:2px 8px 2px 14px;min-height:36px}
 .av{display:inline-flex}.av span{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:700;color:#1c1c1e;margin-left:-6px;box-shadow:0 0 0 2px var(--pop)}
 .av span:first-child{margin-left:0}
 .types{display:flex;gap:6px;flex-wrap:wrap}
@@ -223,9 +222,8 @@ h1,h2{font-size:34px;line-height:1.05;font-weight:700;letter-spacing:-.02em;marg
 .lmore{font:inherit;font-size:20px;line-height:1;color:var(--mute);background:none;border:0;padding:4px 6px;flex:none}
 .lc{position:relative}
 .lc{cursor:pointer}
-.lc .more{position:absolute;top:6px;right:6px;font:inherit;font-size:20px;line-height:1;color:var(--mute);background:none;border:0;padding:6px 8px;border-radius:999px}
-.lc .lc-top .n{margin-right:28px}
-.lc .shl{font:inherit;font-size:13px;color:#2d4bb4;background:none;border:0;padding:0 0 0 6px;text-decoration:underline;text-underline-offset:2px}
+.lc .more{font:inherit;font-size:20px;line-height:1;color:var(--mute);background:none;border:0;padding:6px 8px;border-radius:999px;flex:none}
+.lc .shl{font:inherit;font-size:13px;font-weight:600;color:var(--yelink);background:none;border:0;padding:8px 10px;margin:-6px 0;text-decoration:underline;text-underline-offset:2px}
 .lov{background:var(--side)}
 .acts1{display:flex;flex-direction:column;gap:8px;margin-top:6px}
 .acts1 .btn{text-align:left;font-size:16px;padding:12px 14px}
@@ -1290,7 +1288,7 @@ const renderOverview=()=>{
    :(mode==='db'?'👤 Bara du hittills':'📱 Bara på den här enheten');
   const rec=[...left].sort((a,b)=>(b.at||0)-(a.at||0)),isJ=justL===id&&Date.now()-justT<6000;
   const prev=rec.slice(0,5).map((i,k)=>k===0&&isJ?`<span class="nw">+ ${esc(i.name)}</span>`:esc(i.name)).join(', ');
-  return `<div class="lc${id===curList?' on':''}${isJ?' just':''}" data-open="${esc(id)}" role="button" tabindex="0"><button type="button" class="more" data-more="${esc(id)}" aria-label="Fler val för ${esc(l.name)}">⋯</button><div class="lc-top"><i>${listEmo(id)}</i><b>${esc(l.name)}</b><span class="n">${left.length}<em>${esc(unitWord(t,left.length))}</em></span></div>
+  return `<div class="lc${isJ?' just':''}" data-open="${esc(id)}" role="button" tabindex="0"><div class="lc-top"><i>${listEmo(id)}</i><b>${esc(l.name)}</b><span class="n">${left.length}<em>${esc(unitWord(t,left.length))}</em></span><button type="button" class="more" data-more="${esc(id)}" aria-label="Fler val för ${esc(l.name)}">⋯</button></div>
    <p>${left.length?prev+(left.length>5?' …':''):its.length?'Allt klart ✓':'Tom'}</p><small>${share}${shareOn()?`<button type="button" class="shl" data-lshr="${esc(id)}">Dela</button>`:''}</small></div>`}).join('');
  $('ov').innerHTML=html;if($('ov2'))$('ov2').innerHTML=html;
  resolveNames([...ids]);
