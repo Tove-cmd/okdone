@@ -395,6 +395,7 @@ body::before{content:"";position:fixed;left:0;right:0;top:0;height:env(safe-area
 .pane.list{padding-bottom:170px}
 .row .nm{color:#22201c}@media(prefers-color-scheme:dark){.row .nm{color:#f3efe6}}
 .pane{overflow-x:hidden}
+.pendn{font-size:13px;color:var(--mute)}.pendn[hidden]{display:none}.lmeta .pendn::before{content:'·';margin:0 6px}.pendh{margin:6px 4px 0}.pendn i{font-style:normal}
 .shfr{margin:-6px 0 10px;font-size:14px;color:var(--mute)}
 </style>
 </head>
@@ -412,7 +413,7 @@ body::before{content:"";position:fixed;left:0;right:0;top:0;height:env(safe-area
     </form>
     <div class="dest" id="dest" hidden></div>
     <div class="qbar" id="qbar" hidden></div>
-    <p class="hint" id="hint" hidden></p>
+    <p class="hint" id="hint" hidden></p><p class="pendn pendh" hidden></p>
     <div class="ov-h"><h3>Listor</h3><button type="button" class="back" id="newList">+ Ny lista</button></div>
     <div class="ov" id="ov"></div>
     <div id="stores-w" hidden><div class="ov-h"><h3>Butiker</h3></div><p class="sub stsub">Se allt som ska köpas i en butik, från alla listor.</p><div class="stores" id="stores"></div></div>
@@ -440,7 +441,7 @@ body::before{content:"";position:fixed;left:0;right:0;top:0;height:env(safe-area
     <div class="lists" id="lists"></div>
     <div class="lhead"><h2><button type="button" id="lname" class="lname" aria-expanded="false" aria-label="Byt lista"></button></h2></div>
     <div class="lpick" id="lpick" hidden></div>
-    <div class="lmeta"><span class="count" id="count"></span><span id="lshtxt"></span><button type="button" id="lshare" class="shl" hidden>Dela</button></div>
+    <div class="lmeta"><span class="count" id="count"></span><span id="lshtxt"></span><button type="button" id="lshare" class="shl" hidden>Dela</button><span class="pendn" hidden></span></div>
     <div class="prog"><div id="bar"></div></div>
     <div class="laddw"><form class="ladd" id="laddf" autocomplete="off"><span aria-hidden="true">+</span><input id="ladd" autocomplete="off" enterkeyhint="done" placeholder="Lägg till…" aria-label="Lägg till i listan"><div class="tolk" id="ltolk" hidden></div><div class="sug" id="lsug" role="listbox"></div></form></div>
     <div class="ltools"><button type="button" class="hidebtn" id="selBtn">Välj varor att flytta</button><button type="button" class="hidebtn" id="splitBtn" hidden>🏪 Dela upp på butiker</button></div>
@@ -1012,11 +1013,11 @@ const createList=(type,name,emo)=>{const id=uid();if(!S.lists.main)write('lists'
 const saveLocal=()=>{if(mode!=='local')return;try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}};
 const queue={};
 const write=(col,id,data)=>{
- if(data)S[col][id]=data;else delete S[col][id];
+ const old=S[col][id];if(data)S[col][id]=data;else delete S[col][id];
  render();
  if(mode==='db'){
   const k=col+'/'+id;
-  const go=()=>{const ref=db.doc(k);return(data?ref.set(data):ref.delete()).catch(e=>{
+  const go=()=>{const ref=db.doc(k);return(data?ref.set(data,old):ref.delete(old)).catch(e=>{
    if(e&&e.code==='quota_exceeded')toast('Lagringen är full: ta bort gamla mallar i historiken.');
    else if(e&&e.code==='invalid_argument')toast('Du har bara läsrätt till den här listan.');
   })};
@@ -2073,31 +2074,67 @@ const keepUrl=()=>{if(!hh)return;const u=new URL(location.href);u.search='';u.se
 const inviteUrl=()=>{const u=new URL(location.href);u.search='';u.hash='';u.searchParams.set('hem',hh.code);return u.toString()};
 // namn på medlemmar
 meUser={profiles:async ids=>{const o={};ids.forEach(i=>{if(members[i])o[i]={name:members[i]}});return o}};
-const loadMembers=async()=>{const{data}=await sb.from('members').select('user_id,name').eq('household_id',hh.id);if(data){for(const k in members)delete members[k]}(data||[]).forEach(m=>{members[m.user_id]=m.name;delete names[m.user_id]});window.OKD_MEMBERS=members;window.OKD_ME=meId;render()};
+const loadMembers=async()=>{const{data}=await sb.from('members').select('user_id,name').eq('household_id',hh.id);if(data){for(const k in members)delete members[k];lsSet('okd.members.'+hh.id,JSON.stringify(Object.fromEntries(data.map(m=>[m.user_id,m.name]))))}(data||[]).forEach(m=>{members[m.user_id]=m.name;delete names[m.user_id]});window.OKD_MEMBERS=members;window.OKD_ME=meId;render()};
 // samma person på en ny enhet får nytt id: visa inte sig själv som "delad med"
 function sameAsMe(w){return w!==meId&&!!members[w]&&members[w]===members[meId]}
 
-// skrivningar: kö per dokument; inkommande eko ignoreras medan egna skrivningar pågår
-const pend={},wq={};
-const pushDoc=(col,id,data)=>{
- const k=col+'/'+id;pend[k]=(pend[k]||0)+1;
- const go=async()=>{
-  const r=data?await sb.from('docs').upsert({household_id:hh.id,col,id,data,updated_at:new Date().toISOString(),updated_by:meId}):await sb.from('docs').delete().match({household_id:hh.id,col,id});
-  if(r.error){console.warn(r.error);toast('Kunde inte spara just nu. Försöker igen när du är ansluten.');throw r.error}
- };
- const retry=async()=>{for(let i=0;i<5;i++){try{return await go()}catch(e){await new Promise(r=>setTimeout(r,1500*(i+1)))}}};
- wq[k]=(wq[k]||Promise.resolve()).then(retry).finally(()=>{pend[k]--});
-};
-db={doc:k=>{const[col,id]=k.split('/');return{set:d=>{pushDoc(col,id,d);return Promise.resolve()},delete:()=>{pushDoc(col,id,null);return Promise.resolve()}}}};
+// ---------- sparande som tål dåligt nät ----------
+// Varje ändring ligger i en utkorg i telefonen (localStorage) tills servern har bekräftat den.
+// Den överlever omladdning, skickas om när nätet kommer tillbaka och när appen öppnas eller visas.
+// Krockregel: har någon annan ändrat samma vara medan din ändring väntade skrivs bara de fält du själv ändrade;
+// allt annat behåller serverns senaste version. Har någon tagit bort varan förblir den borttagen.
+let netDown=false,outbox={},obKey=null,flushing=false,flushT=null,backoff=0,cacheT=null,pendT=null;
+const obLoad=()=>{obKey='okd.outbox.'+hh.id;try{outbox=JSON.parse(lsGet(obKey)||'{}')||{}}catch(e){outbox={}}for(const k in outbox)outbox[k].n=Math.max(1,outbox[k].n||0);drawPend()}; // från förra gången: kontrollera mot servern innan de skickas
+const obSave=()=>{if(obKey)try{localStorage.setItem(obKey,JSON.stringify(outbox))}catch(e){}drawPend()};
+const inOut=k=>!!outbox[k];
+// visas bara när något har väntat en stund, så att det inte blinkar till vid varje bock
+const drawPend=()=>{clearTimeout(pendT);const ks=Object.values(outbox),n=ks.length,old=ks.filter(e=>Date.now()-e.t>2500).length;
+ document.querySelectorAll('.pendn').forEach(el=>{el.hidden=!old;el.innerHTML=old?`<i>⏳</i> ${n===1?'1 ändring väntar':n+' ändringar väntar'} på att sparas`:''});
+ if(n&&!old)pendT=setTimeout(drawPend,2600)};
+const saveCache=()=>{clearTimeout(cacheT);cacheT=setTimeout(()=>{if(hh&&mode==='db')try{localStorage.setItem('okd.cache.'+hh.id,JSON.stringify(S))}catch(e){}},400)};
+const overlay=dst=>{for(const k in outbox){const e=outbox[k];if(!dst[e.col])continue;if(e.data)dst[e.col][e.id]=e.data;else delete dst[e.col][e.id]}};
+const pushDoc=(col,id,data,old)=>{const k=col+'/'+id,e=outbox[k];
+ outbox[k]={col,id,data:data||null,prev:e?e.prev:(old||null),t:e?e.t:Date.now(),n:e?e.n:(netDown||offStart?1:0)};
+ obSave();saveCache();flushSoon(0)};
+const flushSoon=ms=>{clearTimeout(flushT);flushT=setTimeout(flush,ms)};
+const netErr=r=>{const st=r.status||0,er=r.error||{};return !st||st>=500||st===408||st===429||er.code==='PGRST301'||(st===401&&/jwt/i.test(er.message||''))};
+const SKIP={};const J=v=>JSON.stringify(v===undefined?null:v);
+const mergeDoc=(prev,mine,cur)=>{
+ if(J(cur)===J(prev)||prev==null)return mine;   // ingen annan har ändrat (eller ny vara)
+ if(mine==null)return null;                      // du tog bort: borttagen
+ if(cur==null)return SKIP;                       // någon annan tog bort: förblir borttagen
+ const out={...cur};new Set([...Object.keys(prev),...Object.keys(mine)]).forEach(f=>{if(J(mine[f])!==J(prev[f])){if(mine[f]===undefined)delete out[f];else out[f]=mine[f]}});return out};
+let denyNote=0;
+const drop=(k,r)=>{delete outbox[k];obSave();console.warn('sparning nekad',k,r.error);
+ if(Date.now()-denyNote>4000){denyNote=Date.now();toast(r.status===403||(r.error&&r.error.code==='42501')?'En ändring kunde inte sparas: du har inte behörighet till den listan.':'En ändring kunde inte sparas.')}
+ fetchAll().catch(()=>{})};
+const flush=async()=>{if(flushing||!sb||!hh||mode!=='db'||!meId)return;flushing=true;let failed=false;
+ try{for(const k of Object.keys(outbox)){const e=outbox[k];if(!e)continue;let data=e.data;
+   if(e.n>0||Date.now()-e.t>8000){ // har väntat: kolla om någon annan har ändrat under tiden
+    const r=await sb.from('docs').select('data').eq('household_id',hh.id).eq('col',e.col).eq('id',e.id);
+    if(r.error){if(netErr(r))throw r;drop(k,r);continue}
+    const cur=r.data&&r.data[0]?r.data[0].data:null;data=mergeDoc(e.prev,e.data,cur);
+    if(data===SKIP){if(outbox[k]===e){delete outbox[k];obSave();if(cur)S[e.col][e.id]=cur;else delete S[e.col][e.id];soon()}continue}}
+   const r=data?await sb.from('docs').upsert({household_id:hh.id,col:e.col,id:e.id,data,updated_at:new Date().toISOString(),updated_by:meId}):await sb.from('docs').delete().match({household_id:hh.id,col:e.col,id:e.id});
+   if(r.error){if(netErr(r)){e.n++;obSave();throw r}drop(k,r);continue}
+   if(outbox[k]===e){delete outbox[k];if(J(data)!==J(e.data)){if(data)S[e.col][e.id]=data;else delete S[e.col][e.id];soon()}}
+   else if(outbox[k])outbox[k].prev=data; // en nyare ändring kom under tiden: servern har nu det vi skickade
+   obSave()}
+  backoff=0;netDown=false}
+ catch(err){failed=true;netDown=true;for(const k in outbox)outbox[k].n=Math.max(1,outbox[k].n||0);obSave();backoff=Math.min(60000,backoff?backoff*2:2000);flushT=setTimeout(flush,backoff)}
+ finally{flushing=false}
+ if(!failed&&Object.keys(outbox).length)flushSoon(50);saveCache()};
+db={doc:k=>{const[col,id]=k.split('/');return{set:(d,o)=>{pushDoc(col,id,d,o);return Promise.resolve()},delete:o=>{pushDoc(col,id,null,o);return Promise.resolve()}}}};
+addEventListener('online',()=>{if(mode==='db'&&hh){backoff=0;flushSoon(0);if(sb&&(!chan||chan.state!=='joined')&&meId&&!offStart)subscribe();if(offStart)start()}});
 
-const applyRow=(col,id,data)=>{if(!S[col]||pend[col+'/'+id])return;if(data)S[col][id]=data;else delete S[col][id]};
+const applyRow=(col,id,data)=>{if(!S[col]||inOut(col+'/'+id))return;if(data)S[col][id]=data;else delete S[col][id];saveCache()};
 let rT=null;const soon=()=>{clearTimeout(rT);rT=setTimeout(render,30)};
 const fetchAll=async()=>{
  const all={items:{},templates:{},lists:{},foods:{},dishes:{},menus:{}};let from=0;
  for(;;){const{data,error}=await sb.from('docs').select('col,id,data').eq('household_id',hh.id).range(from,from+999);if(error)throw error;
   data.forEach(r=>{if(all[r.col])all[r.col][r.id]=r.data});if(data.length<1000)break;from+=1000}
- for(const col in all){for(const id in S[col])if(pend[col+'/'+id])all[col][id]=S[col][id];S[col]=all[col]}
- render();
+ overlay(all);for(const col in all)S[col]=all[col];
+ saveCache();render();
 };
 let refT=null;
 const subscribe=()=>{
@@ -2108,12 +2145,12 @@ const subscribe=()=>{
   .on('postgres_changes',{event:'DELETE',schema:'public',table:'docs'},p=>{const o=p.old||{};if(o.household_id===hh.id){applyRow(o.col,o.id,null);soon()}})
   .on('postgres_changes',{event:'*',schema:'public',table:'members',filter:'household_id=eq.'+hh.id},()=>loadMembers())
   .subscribe(async st=>{
-   if(st==='SUBSCRIBED'){try{await fetchAll();setSync('live','Ansluten: listorna delas med '+(hh.name||'familjen')+' och uppdateras direkt')}catch(e){setSync('','Ingen anslutning just nu: ändringar sparas när nätet är tillbaka')}}
+   if(st==='SUBSCRIBED'){flushSoon(0);try{await fetchAll();setSync('live','Ansluten: listorna delas med '+(hh.name||'familjen')+' och uppdateras direkt')}catch(e){setSync('','Ingen anslutning just nu: ändringar sparas när nätet är tillbaka')}}
    else if(st==='CHANNEL_ERROR'||st==='TIMED_OUT'||st==='CLOSED')setSync('','Ingen anslutning just nu: ändringar sparas när nätet är tillbaka');
   });
 };
 // iOS stänger anslutningen i bakgrunden: hämta om när appen visas igen
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&mode==='db'&&hh){fetchAll().catch(()=>{});if(!chan||chan.state!=='joined')subscribe()}});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&mode==='db'&&hh){if(offStart)return start();backoff=0;flushSoon(0);fetchAll().catch(()=>{});if(!chan||chan.state!=='joined')subscribe()}});
 
 // AI-sortering via serverfunktionen "sortera"
 const makeSampler=()=>({json:async(prompt,o)=>{
@@ -2140,23 +2177,40 @@ $('inv').onsubmit=async e=>{e.preventDefault();$('invbg').classList.remove('on')
 $('inv-share').onclick=()=>{navigator.share({title:'OK, done',text:'Här är våra delade listor i OK, done. Öppna länken i Safari och välj Dela › Lägg till på hemskärmen.',url:inviteUrl()}).catch(()=>{})};
 $('inv-copy').onclick=async()=>{try{await navigator.clipboard.writeText(inviteUrl());aiNote('✓ Länken är kopierad')}catch(e){$('inv-u').select()}};
 
+// senast kända listor + egna osparade ändringar, så att appen fungerar utan nät
+let offStart=false,starting=false;
+const bootCache=()=>{let c=null;try{c=JSON.parse(lsGet('okd.hh')||'null')}catch(e){}const code0=qs.get('hem')||lsGet(HKEY);
+ if(!c||!c.id||(code0&&c.code!==code0))return false;
+ hh=c;meId=lsGet('okd.me')||null;obLoad();
+ try{const d=JSON.parse(lsGet('okd.cache.'+hh.id)||'null');if(d)for(const col in S)S[col]=d[col]||{}}catch(e){}
+ overlay(S);
+ try{const m=JSON.parse(lsGet('okd.members.'+hh.id)||'null');if(m){Object.assign(members,m);window.OKD_MEMBERS=members;window.OKD_ME=meId}}catch(e){}
+ mode='db';flushWait();render();return true};
+const goOffline=()=>{offStart=true;setSync('','Ingen anslutning: du ser det som senast hämtades. Ändringar sparas i telefonen tills nätet är tillbaka.');clearTimeout(window.__offT);window.__offT=setTimeout(()=>{if(offStart)start()},30000)};
 const start=async()=>{
  if(!CFG.url||!CFG.key||!window.supabase){goLocal();return}
+ if(starting)return;starting=true;try{await start0()}finally{starting=false}};
+let booted=false;
+const start0=async()=>{
+ if(!booted&&!hh)booted=bootCache();
  const timer=setTimeout(()=>{if(mode!=='db')setSync('','Försöker ansluta…')},8000);
  try{
-  sb=window.supabase.createClient(CFG.url,CFG.key,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});
+  if(!sb)sb=window.supabase.createClient(CFG.url,CFG.key,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});
   let{data:{session}}=await sb.auth.getSession();
   if(!session){const r=await sb.auth.signInAnonymously();if(r.error)throw r.error;session=r.data.session}
+  if(booted&&meId&&session.user.id!==meId){/* annan användare än i cachen */}
   meId=session.user.id;
   const standalone=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
   const urlCode=qs.get('hem'),urlName=standalone?qs.get('jag'):null;if(urlName&&!lsGet(NKEY))lsSet(NKEY,urlName.slice(0,40));
   const code=urlCode||lsGet(HKEY);
   // redan medlem?
-  const{data:mine}=await sb.from('members').select('household_id,households(id,code,name)').eq('user_id',meId);
-  hh=((mine||[]).map(m=>m.households).find(h=>h&&(!code||h.code===code)))||null;
+  const{data:mine,error:mErr}=await sb.from('members').select('household_id,households(id,code,name)').eq('user_id',meId);
+  if(mErr)throw mErr;
+  const hh0=hh;hh=((mine||[]).map(m=>m.households).find(h=>h&&(!code||h.code===code)))||null;
   if(!hh){
    const nm=lsGet(NKEY);let w=nm?{name:nm,hname:''}:null;
    if(code){if(!w)w=await welcome(true);const{data,error}=await sb.rpc('join_household',{hh_code:code,member_name:w.name});
+    if(error&&!error.code)throw error;
     if(error){clearTimeout(timer);toast('Inbjudningslänken fungerar inte. Be om en ny länk.');lsSet(HKEY,null);w=await welcome(false);const r=await sb.rpc('create_household',{hh_name:w.hname,member_name:w.name});if(r.error)throw r.error;hh=r.data[0]}
     else hh=data[0];}
    else{if(!w||!nm)w=await welcome(false);
@@ -2164,12 +2218,13 @@ const start=async()=>{
     if(!hh){const{data,error}=await sb.rpc('create_household',{hh_name:w.hname,member_name:w.name});if(error)throw error;hh=data[0]}}
    lsSet(NKEY,w.name);
   }
-  lsSet(HKEY,hh.code);keepUrl();
-  clearTimeout(timer);mode='db';flushWait();
+  lsSet(HKEY,hh.code);keepUrl();lsSet('okd.hh',JSON.stringify({id:hh.id,code:hh.code,name:hh.name||''}));lsSet('okd.me',meId);
+  if(!hh0||hh0.id!==hh.id){obLoad();if(hh0){for(const col in S)S[col]={}}}
+  offStart=false;clearTimeout(timer);mode='db';flushWait();
   sampler=makeSampler();
   await loadMembers();
-  subscribe();
- }catch(e){console.warn(e);clearTimeout(timer);goLocal('Kunde inte ansluta: listorna sparas bara på den här enheten just nu')}
+  subscribe();flushSoon(0);
+ }catch(e){console.warn(e);clearTimeout(timer);if(hh&&mode==='db'&&booted){goOffline();return}goLocal('Kunde inte ansluta: listorna sparas bara på den här enheten just nu')}
 };
 renderChips();render();
 start();
