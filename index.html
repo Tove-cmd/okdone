@@ -1288,7 +1288,7 @@ const renderOverview=()=>{
    :(mode==='db'?'👤 Bara du hittills':'📱 Bara på den här enheten');
   const rec=[...left].sort((a,b)=>(b.at||0)-(a.at||0)),isJ=justL===id&&Date.now()-justT<6000;
   const prev=rec.slice(0,5).map((i,k)=>k===0&&isJ?`<span class="nw">+ ${esc(i.name)}</span>`:esc(i.name)).join(', ');
-  return `<div class="lc${isJ?' just':''}" data-open="${esc(id)}" role="button" tabindex="0"><div class="lc-top"><i>${listEmo(id)}</i><b>${esc(l.name)}</b><span class="n">${left.length}<em>${esc(unitWord(t,left.length))}</em></span><button type="button" class="more" data-more="${esc(id)}" aria-label="Fler val för ${esc(l.name)}">⋯</button></div>
+  return `<div class="lc${isJ?' just':''}${id===curList?' cur':''}" data-open="${esc(id)}" role="button" tabindex="0"><div class="lc-top"><i>${listEmo(id)}</i><b>${esc(l.name)}</b><span class="n">${left.length}<em>${esc(unitWord(t,left.length))}</em></span><button type="button" class="more" data-more="${esc(id)}" aria-label="Fler val för ${esc(l.name)}">⋯</button></div>
    <p>${left.length?prev+(left.length>5?' …':''):its.length?'Allt klart ✓':'Tom'}</p><small>${share}${shareOn()?`<button type="button" class="shl" data-lshr="${esc(id)}">Dela</button>`:''}</small></div>`}).join('');
  $('ov').innerHTML=html;if($('ov2'))$('ov2').innerHTML=html;
  resolveNames([...ids]);
