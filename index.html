@@ -287,7 +287,7 @@ h1,h2{font-size:34px;line-height:1.05;font-weight:700;letter-spacing:-.02em;marg
 .fr{display:block;font-size:13px;color:var(--mute);text-decoration:none}
 .dish{background:var(--bg);border-radius:8px;padding:12px 14px 14px;margin-bottom:12px;border:1px solid var(--line)}
 .dish h4{margin:0;font-size:19px;font-weight:700}.dish h4 button{font:inherit;text-align:left}
-.dish h4 .chev{display:inline-block;margin-right:8px;color:var(--mute);transition:transform .15s;transform:rotate(90deg)}.dish.fo h4 .chev{transform:none}
+.dish h4 .chev{display:none}
 .fprev{margin:6px 0 0;font-size:14px;color:var(--mute);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .ing .q{background:none;color:var(--ink);font-size:14px;white-space:nowrap;min-height:32px;padding:0 10px;border-radius:7px;background:var(--field)}.ing .q.one{background:none;border:1px dashed var(--line);color:var(--mute)}
 .iq{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:10px 0 12px;border-bottom:1px solid var(--line)}
@@ -367,9 +367,23 @@ h1,h2{font-size:34px;line-height:1.05;font-weight:700;letter-spacing:-.02em;marg
 /* listvyn i startsidans stil (22 dec) */
 .list .top{min-height:44px}.ltop-r{display:flex;align-items:center;gap:6px}.list .lmore{font-size:22px;padding:6px 8px;min-height:44px}
 .list .lists{display:none}
-.list .lhead{display:block;margin-top:6px}.list .lhead h2{margin:0;font-size:26px;line-height:1.15}
+.list .lhead,.meny .lhead{display:block;margin-top:6px}.list .lhead h2,.meny .lhead h2{margin:0;font-size:26px;line-height:1.15}
 .list .lname i{font-size:.85em}
-.list .lname{display:flex;align-items:flex-start;gap:10px;width:100%}.list .lname i{font-style:normal;flex:none}.list .lname span{min-width:0;overflow-wrap:anywhere}
+.list .lname,.meny .lname{display:flex;align-items:flex-start;gap:10px;width:100%}.list .lname i{font-style:normal;flex:none}.list .lname span,.meny .lname span{min-width:0;overflow-wrap:anywhere}
+.meny .top{min-height:44px}.meny .lmore{font-size:22px;padding:6px 8px;min-height:44px}.meny .lmore[hidden]{display:none}
+.meny .lname .lch{width:.62em;height:.62em;color:var(--yelink);margin-left:8px;vertical-align:.08em;transition:transform .15s}.meny .lname[aria-expanded=true] .lch{transform:rotate(180deg)}
+.mmeta{justify-content:space-between;flex-wrap:nowrap;gap:10px}.mmeta>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mmeta .mfold{font:inherit;font-size:14px;color:var(--yelink);background:none;border:0;padding:8px 0;margin:-6px 0;white-space:nowrap;flex:none}
+.meny .laddw{margin-bottom:12px}
+.meny #maddf{display:block;margin:0 2px;background:var(--pop);border:0;border-radius:8px;box-shadow:0 0 0 2px var(--yel),0 4px 14px rgba(0,0,0,.05);min-height:0}
+.meny #maddf:focus-within{box-shadow:0 0 0 2.5px var(--yel),0 4px 14px rgba(0,0,0,.07)}
+.meny #maddf>span{display:none}
+.meny #maddf input{display:block;width:100%;box-sizing:border-box;padding:7px 12px;min-height:38px;font-size:16px}
+.dish .tpl-top h4 button{display:flex;align-items:baseline;gap:8px;width:100%}
+.dish .tpl-top>div{flex:1;min-width:0}
+.dish .dright{display:flex;align-items:center;gap:6px;flex:none}
+.dish .dfold{font:inherit;background:none;border:0;color:var(--mute);padding:4px 6px;min-height:36px;display:inline-grid;place-items:center}
+.dish .dfold svg{width:18px;height:18px;transition:transform .15s}.dish.fo .dfold svg{transform:rotate(-90deg)}
 .lmeta{display:flex;flex-wrap:wrap;align-items:center;font-size:14px;color:var(--mute);margin:2px 0 8px;min-height:32px}
 .lmeta .count{font-size:14px}#lshtxt:not(:empty)::before{content:'·';margin:0 6px}
 .lmeta .shl{font:inherit;font-size:14px;font-weight:600;color:var(--yelink);background:none;border:0;padding:8px 10px;margin:-6px 0;text-decoration:underline;text-underline-offset:2px}
@@ -483,10 +497,9 @@ body.dense .row .dby::before{content:attr(data-i);font-size:10px;font-weight:600
   </section>
 
   <section class="pane meny" aria-label="Meny">
-    <div class="top"><button type="button" class="back" data-go="home">‹ Hem</button><span class="dnav"><button type="button" data-go="home">Hem</button><button type="button" data-go="pick">Matvaror</button><button type="button" data-go="meny">Meny</button><button type="button" data-go="hist">Historik</button></span></div>
-    <h1>Meny</h1>
+    <div class="top"><button type="button" class="back" data-go="home">‹ Hem</button><span class="dnav"><button type="button" data-go="home">Hem</button><button type="button" data-go="pick">Matvaror</button><button type="button" data-go="meny">Meny</button><button type="button" data-go="hist">Historik</button></span><span class="ltop-r"><button type="button" id="mmore" class="lmore" aria-label="Ändra tillfälle" hidden>⋯</button></span></div>
     <div id="mhead"></div>
-    <form class="ladd" id="maddf" autocomplete="off"><span aria-hidden="true">+</span><input id="madd" autocomplete="off" enterkeyhint="done" placeholder="Lägg till rätt, t.ex. Janssons frestelse" aria-label="Lägg till rätt"></form>
+    <div class="laddw" id="maddw"><form class="ladd" id="maddf" autocomplete="off"><span aria-hidden="true">+</span><input id="madd" autocomplete="off" enterkeyhint="done" placeholder="Lägg till rätt" aria-label="Lägg till rätt"></form></div>
     <div id="dishes"></div>
     <div id="mall"></div>
   </section>
@@ -1544,15 +1557,18 @@ const iqHtml=(d,g)=>{const u=g.unit||'st',q=g.qty||1,du=defUnit(g.name,g.c);
   <span class="iqu">${unitKeys('mat').map(x=>`<button type="button" data-iqunit="${x}" aria-pressed="${x===u}">${x}</button>`).join('')}</span><button type="button" class="iqok" data-iqok>Klar</button></div>`};
 const ingHtml=(d,g,k)=>{const sm=d.sent?sentMap(d):null,sk=sm&&(sm.has(norm(g.name))?sm.get(norm(g.name))!==(g.qty||1)+' '+(g.unit||'st')?'ändrad':'':'ny');const gg=g.e?{e:g.e,col:g.col}:guessFor('mat',g.name);return `<div class="ing"><span class="e" style="background:${hex(gg.col)}">${esc(gg.e||'🛒')}</span><span class="n">${esc(g.name)}${sk?`<span class="newb">${sk}</span>`:''}</span><button type="button" class="q${(g.unit||'st')==='st'&&(g.qty||1)===1?' one':''}" data-iq="${esc(d.id)}" data-iqn="${esc(g.name)}" aria-label="Mängd för ${esc(g.name)}">${esc(fmt(g.qty||1,g.unit||'st'))}</button><button type="button" data-irm="${esc(d.id)}:${k}" aria-label="Ta bort ${esc(g.name)}">×</button></div>${iEdit&&iEdit.id===d.id&&norm(iEdit.name)===norm(g.name)?iqHtml(d,g):''}`};
 const renderMenu=()=>{if(!$('dishes'))return;const ae=document.activeElement,keep=ae&&ae.closest&&ae.closest('[data-ingf]')?{id:ae.closest('[data-ingf]').dataset.ingf,v:ae.value,a:ae.selectionStart,b:ae.selectionEnd}:null;try{renderMenu0()}finally{if(keep){const f=document.querySelector(`[data-ingf="${CSS.escape(keep.id)}"] input`);if(f){f.value=keep.v;f.focus();try{f.setSelectionRange(keep.a,keep.b)}catch(e){}}}}};
+let mPick=false;
 const renderMenu0=()=>{const ds=dishList(),t=mTarget(),ms=menuList(),cm=curMenu&&S.menus[curMenu];
- $('mhead').innerHTML=ms.length?`<div class="mchips">${ms.map(m=>`<button type="button" data-menu="${esc(m.id)}" aria-pressed="${m.id===curMenu}">${esc(m.name)}</button>`).join('')}<button type="button" class="new" data-newmenu>+ Nytt tillfälle</button></div>
-  <div class="mtop"><h2>${esc(cm.name)}</h2><span style="display:flex;gap:14px">${ds.length>1?`<button type="button" class="back" data-foldall>${ds.every(d=>folded.has(d.id))?'Fäll ut alla':'Fäll ihop alla'}</button>`:''}<button type="button" class="back" data-editmenu>Ändra</button></span></div>${cm.when?`<small class="when">${esc(cm.when)}</small>`:''}`
+ $('mmore').hidden=!ms.length;
+ $('mhead').innerHTML=ms.length?`<div class="lhead"><h2><button type="button" class="lname" data-mpick aria-expanded="${mPick}"><span>${esc(cm.name)}<svg class="lch" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span></button></h2></div>
+  ${mPick?`<div class="lpick">${ms.map(m=>`<button type="button" data-menu="${esc(m.id)}" aria-pressed="${m.id===curMenu}">${esc(m.name)}${m.id===curMenu?'<span class="ck">✓</span>':''}</button>`).join('')}<button type="button" class="new" data-newmenu>+ Nytt tillfälle</button></div>`:''}
+  <div class="lmeta mmeta"><span>${esc([cm.when,ds.length+(ds.length===1?' rätt':' rätter')].filter(Boolean).join(' · '))}</span>${ds.length>1?`<button type="button" class="mfold" data-foldall>${ds.every(d=>folded.has(d.id))?'Fäll ut alla':'Fäll ihop alla'}</button>`:''}</div>`
   :`<p class="sub">Skapa ett tillfälle, t.ex. Julafton eller Nyår. Lägg sedan in rätterna och vad varje rätt behöver, och skicka allt till en inköpslista.</p><div class="acts" style="justify-content:flex-start"><button type="button" class="btn pri" data-newmenu>+ Nytt tillfälle</button></div>`;
- $('maddf').hidden=!ms.length;
+ $('maddw').hidden=!ms.length;
  if(!ms.length){$('dishes').innerHTML='';$('mall').innerHTML='';return}
  $('dishes').innerHTML=ds.length?ds.map(d=>{const its=d.items||[];const sent=d.sent&&S.lists[d.sent.l]||d.sent&&d.sent.l==='main'?d.sent:null;
   const fo=folded.has(d.id);
-  return `<div class="dish${fo?' fo':''}"><div class="tpl-top"><div><h4><button type="button" data-dfold="${esc(d.id)}" aria-expanded="${!fo}"><span class="chev" aria-hidden="true">›</span>${esc(d.name)}</button></h4><span class="when">${esc([d.when,d.port?d.port+' portioner':''].filter(Boolean).join(' · '))||(its.length?its.length+(its.length===1?' vara':' varor'):'Inga varor än')}</span></div><button type="button" class="back" data-dedit="${esc(d.id)}" aria-label="Ändra ${esc(d.name)}">Ändra</button></div>
+  return `<div class="dish${fo?' fo':''}"><div class="tpl-top"><div><h4><button type="button" data-dfold="${esc(d.id)}" aria-expanded="${!fo}">${esc(d.name)}</button></h4><span class="when">${esc([d.when,d.port?d.port+' portioner':''].filter(Boolean).join(' · '))||(its.length?its.length+(its.length===1?' vara':' varor'):'Inga varor än')}</span></div><span class="dright"><button type="button" class="back" data-dedit="${esc(d.id)}" aria-label="Ändra ${esc(d.name)}">Ändra</button><button type="button" class="dfold" data-dfold="${esc(d.id)}" aria-expanded="${!fo}" aria-label="${fo?'Fäll ut':'Fäll ihop'} ${esc(d.name)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></span></div>
   ${fo?`<p class="fprev">${esc(its.map(g=>g.name).join(', '))}</p>${sent?`<p class="sent">✓ Skickad till ${esc(listName(sent.l))}</p>`:''}</div>`:`${its.map((g,k)=>ingHtml(d,g,k)).join('')}
   <form class="ladd" data-ingf="${esc(d.id)}" autocomplete="off"><span aria-hidden="true">+</span><input autocomplete="off" enterkeyhint="done" placeholder="Vara, t.ex. 2 dl grädde" aria-label="Lägg till vara i ${esc(d.name)}" role="combobox" aria-expanded="false"><div class="sug" role="listbox"></div></form>
   <div class="acts">${sampler?`<button type="button" class="btn" data-dsug="${esc(d.id)}">✨ Föreslå varor</button>`:''}${(()=>{const pd=sent?pendingOf(d):null;if(!its.length&&!(pd&&pd.n))return'';if(pd&&!pd.n&&sent.l===t)return'';return `<button type="button" class="btn pri" data-dsend="${esc(d.id)}">${!sent?'Till inköpslistan':pd.n?(pd.add&&!pd.chg&&!pd.rm?'Skicka '+pd.add+(pd.add===1?' ny vara':' nya varor'):'Skicka ändringarna'):'Skicka till '+esc(listName(t))}</button>`})()}</div>
@@ -1629,10 +1645,12 @@ $('dsh').onsubmit=e=>{e.preventDefault();const d=S.dishes[dEdit];$('dshbg').clas
  write('dishes',dEdit,{...d,name:n,when:$('dsh-w').value.trim(),port:p>0&&p<1000?p:0})};
 $('dsh-del').onclick=()=>{const d=S.dishes[dEdit],id=dEdit;$('dshbg').classList.remove('on');if(!d)return;write('dishes',id,null);toast(d.name+' borttagen.',()=>write('dishes',id,d))};
 $('mhead').onclick=e=>{const b=e.target.closest('button');if(!b)return;
- if(b.dataset.menu)return setMenu(b.dataset.menu);
- if('newmenu' in b.dataset)return openMenuSheet(null);
+ if('mpick' in b.dataset){mPick=!mPick;return renderMenu()}
+ if(b.dataset.menu){mPick=false;return setMenu(b.dataset.menu)}
+ if('newmenu' in b.dataset){mPick=false;renderMenu();return openMenuSheet(null)}
  if('editmenu' in b.dataset)return openMenuSheet(curMenu);
  if('foldall' in b.dataset){const ds=dishList(),all=ds.every(d=>folded.has(d.id));ds.forEach(d=>all?folded.delete(d.id):folded.add(d.id));saveFold();renderMenu()}};
+$('mmore').onclick=()=>openMenuSheet(curMenu);
 $('msh-x').onclick=()=>$('msh-bg').classList.remove('on');
 $('msh-bg').onclick=e=>{if(e.target.id==='msh-bg')$('msh-bg').classList.remove('on')};
 $('msh').onsubmit=e=>{e.preventDefault();const n=cap($('msh-n').value.trim());if(!n){$('msh-n').focus();return}$('msh-bg').classList.remove('on');
