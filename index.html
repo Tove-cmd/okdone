@@ -74,6 +74,12 @@ body.storev #laddf,body.storev .ltools,body.storev .list .note{display:none}
 #hint{display:none!important}
 .sr{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .home .bigf{margin-top:10px}
+.askh{font-size:30px;font-weight:700;letter-spacing:-.02em;margin:34px 2px 14px;transition:margin .2s,opacity .2s}
+.home .bigf input{box-shadow:0 0 0 2px var(--yel),0 6px 20px rgba(0,0,0,.06)}
+.home .bigf input:focus{box-shadow:0 0 0 2.5px var(--yel),0 6px 20px rgba(0,0,0,.08)}
+.home .bigf+.hint+.dest[hidden]+.qbar[hidden]+.ov-h,.home .bigf~.ov-h{margin-top:30px}
+body.typing .askh{display:none}body.typing .home .bigf{margin-top:0}
+@media(min-width:900px){.askh{margin-top:20px}}
 .home .ov{grid-template-columns:1fr}
 .lc p .nw{color:var(--ink);font-weight:600}
 .lc.just{animation:pop .35s ease-out}
@@ -332,6 +338,7 @@ h1,h2{font-size:34px;line-height:1.05;font-weight:700;letter-spacing:-.02em;marg
   <section class="pane home" aria-label="Hem">
     <div class="top"><span></span><span class="dnav"><button type="button" data-go="home">Hem</button><button type="button" data-go="pick">Matvaror</button><button type="button" data-go="meny">Meny</button><button type="button" data-go="hist">Historik</button></span></div>
     <h1 class="sr">OK, done</h1>
+    <h2 class="askh" id="askh">Vad behöver du?</h2>
     <form class="bigf" id="addf" autocomplete="off">
       <input id="free" autocomplete="off" enterkeyhint="done" placeholder="Skriv vad som helst…" aria-label="Lägg till i en lista" role="combobox" aria-controls="sug" aria-expanded="false">
       <div class="sug" id="sug" role="listbox"></div>
@@ -1597,6 +1604,8 @@ const drawQbar=()=>{
   <div class="qc"><span>Ändra mängd</span>${opts.map(([v,u])=>`<button type="button" data-qv="${v}" data-qu="${u}" aria-pressed="${v===(it.qty||1)&&u===cu}">${esc(u==='st'?v+' st':fmt(v,u))}</button>`).join('')}<button type="button" data-qmore>Annan…</button></div>${(()=>{const vs=variantsFor(it.name);if(!vs)return'';const cv=curVariant(it.name,vs);return qEdit==='v'?qForm('v','Skriv smak eller variant'):`<div class="qc"><span>Smak</span>${vs.map(v=>`<button type="button" data-qvar="${esc(v)}" aria-pressed="${v===cv}">${esc(v)}</button>`).join('')}<button type="button" data-qo="v">Annan…</button></div>`})()}${listType(l)==='mat'?(()=>{const bs=brandsFor(it.name),cb=splitBrand(it.name).brand;const all=cb&&!bs.includes(cb)?[cb,...bs]:bs;return qEdit==='b'?qForm('b','Skriv märke, t.ex. Garant'):`<div class="qc"><span>Märke</span>${all.map(b=>`<button type="button" data-qb="${esc(b)}" aria-pressed="${b===cb}">${esc(b)}</button>`).join('')}<button type="button" data-qo="b">${all.length?'Annat…':'Lägg till märke…'}</button></div>`})():''}${listType(l)==='mat'?(()=>{const cs=it.shop||'';const sg=suggestShop(it.name,l);const sh=allShops(l,it.name).sort((a,b)=>(a===SHOP0?-1:b===SHOP0?1:a===sg?-1:b===sg?1:0));return qEdit==='s'?qForm('s','Skriv butik, t.ex. Fiskhandlaren'):`<div class="qc"><span>Butik</span>${sh.map(x=>{const v=x===SHOP0?'':x;return `<button type="button" data-qs="${esc(v)}" aria-pressed="${v===cs}">${shopEmo(x)} ${esc(x)}${x===sg&&v!==cs?' ·\u00a0förslag':''}</button>`}).join('')}<button type="button" data-qo="s">Annan…</button></div>`})():''}${(()=>{const L=allLists();return L.length>1?`<div class="qc"><span>Byt lista</span>${L.map(([id])=>`<button type="button" data-ql="${esc(id)}" aria-pressed="${id===l}">${listEmo(id)} ${esc(listName(id))}</button>`).join('')}</div>`:''})()}`;
 };
 $('free').addEventListener('input',updateSug);
+const typingCls=()=>document.body.classList.toggle('typing',document.activeElement===$('free')&&window.innerWidth<900);
+$('free').addEventListener('focus',typingCls);$('free').addEventListener('blur',()=>setTimeout(typingCls,150));
 $('free').addEventListener('keydown',e=>{
  if(!sugs.length)return;
  if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();sel=(sel+(e.key==='ArrowDown'?1:-1)+sugs.length+1)%(sugs.length+1)-0;if(sel===sugs.length)sel=-1;drawSug();if(sel>=0)$('free').setAttribute('aria-activedescendant','sg'+sel)}
