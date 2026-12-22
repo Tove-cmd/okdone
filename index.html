@@ -1417,10 +1417,13 @@ const renderStore=()=>{
 };
 let hideDone=false;try{hideDone=localStorage.getItem('inkop.hide')==='1'}catch(e){}
 // tät vy: sparas per telefon och gäller alla listor
-let dense=false;try{dense=localStorage.getItem('okd.dense')==='1'}catch(e){}
-document.body.classList.toggle('dense',dense);
+// tät vy sparas per lista (och per butik i butiksvyn). Nya listor börjar i vanlig vy.
+const DKEY='okd.densel';
+const denseMap=()=>{try{return JSON.parse(localStorage.getItem(DKEY)||'{}')}catch(e){return{}}};
+const denseK=()=>storeView!=null?'s:'+storeView:curList;
+let dense=false;
 const DNS_IC='<svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M1 3h12M1 7h12M1 11h12" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>',NRM_IC='<svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M1 3.5h12M1 10.5h12" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
-const drawDense=()=>{const b=$('dense');if(!b)return;b.innerHTML=dense?NRM_IC+'Vanlig':DNS_IC+'Tät';b.setAttribute('aria-pressed',dense);b.setAttribute('aria-label',dense?'Visa vanliga rader':'Visa täta rader');
+const drawDense=()=>{dense=!!denseMap()[denseK()];document.body.classList.toggle('dense',dense);const b=$('dense');if(!b)return;b.innerHTML=dense?NRM_IC+'Vanlig':DNS_IC+'Tät';b.setAttribute('aria-pressed',dense);b.setAttribute('aria-label',dense?'Visa vanliga rader':'Visa täta rader');
  requestAnimationFrame(()=>{const pane=$('rows')?.closest('.pane');const long=pane&&pane.offsetParent!==null&&$('rows').querySelectorAll('.row').length>0&&pane.scrollHeight>pane.clientHeight+60;b.hidden=!(dense||long)})};
 const listChips=mat=>{const L=allLists().filter(([id])=>!mat||listType(id)==='mat'),sel=mat?matTarget():curList;
  return (mat?'<span>Lägger till i</span>':'')+L.map(([id,l])=>{const n=items(id).filter(i=>!i.done).length;
@@ -2058,7 +2061,7 @@ $('lpick').onclick=e=>{const b=e.target.closest('button');if(!b)return;lpOpen=fa
 const keepPlace=fn=>{const pane=$('rows').closest('.pane'),top=$('laddf')?.closest('.laddw')?.getBoundingClientRect().bottom||0;
  const anc=[...$('rows').querySelectorAll('.row')].find(r=>r.getBoundingClientRect().bottom>top+20),id=anc&&anc.querySelector('[data-t]')?.dataset.t,y0=anc&&anc.getBoundingClientRect().top;
  fn();if(id){const n=$('rows').querySelector(`[data-t="${CSS.escape(id)}"]`);if(n)pane.scrollTop+=n.closest('.row').getBoundingClientRect().top-y0}};
-$('dense').onclick=()=>keepPlace(()=>{document.body.classList.add('notr');setTimeout(()=>document.body.classList.remove('notr'),50);dense=!dense;try{localStorage.setItem('okd.dense',dense?'1':'0')}catch(e){}document.body.classList.toggle('dense',dense);drawDense()});
+$('dense').onclick=()=>keepPlace(()=>{document.body.classList.add('notr');setTimeout(()=>document.body.classList.remove('notr'),50);dense=!dense;try{const m=denseMap(),k=denseK();if(dense)m[k]=1;else delete m[k];localStorage.setItem(DKEY,JSON.stringify(m))}catch(e){}document.body.classList.toggle('dense',dense);drawDense()});
 $('hideDone').onclick=()=>{const pane=$('rows').closest('.pane'),top=$('laddf').closest('.laddw').getBoundingClientRect().bottom;
  const anc=[...$('rows').querySelectorAll('.row:not(.done)')].find(r=>r.getBoundingClientRect().bottom>top+40),id=anc&&anc.querySelector('[data-t]')?.dataset.t,y0=anc&&anc.getBoundingClientRect().top;
  hideDone=!hideDone;try{localStorage.setItem('inkop.hide',hideDone?'1':'0')}catch(e){}renderList();
