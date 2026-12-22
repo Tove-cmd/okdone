@@ -198,7 +198,15 @@ h1,h2{font-size:34px;line-height:1.05;font-weight:700;letter-spacing:-.02em;marg
 .qbar .qpm:disabled{opacity:.35}
 .qbar .qamt{background:none;padding:0 8px;font-weight:600;min-width:56px;text-decoration:underline dotted;text-underline-offset:4px;text-decoration-color:var(--mute)}
 .qqf{flex:none}.qqf input{width:96px;font:inherit;font-size:16px;padding:8px 10px;border-radius:6px;background:var(--field);border:0;color:inherit;text-align:center}
-.qbar .qdots{background:none;font-size:20px;line-height:1;color:var(--mute);padding:0 10px;flex:none}
+.qbar .qdots{background:none;color:var(--yelink);padding:0 10px;flex:none;display:inline-flex;align-items:center}.qbar .qdots svg{width:20px;height:20px;transition:transform .15s}.qbar .qdots[aria-expanded=true] svg{transform:rotate(180deg)}
+.qr2{display:flex;flex-wrap:wrap;align-items:center;gap:0 4px;padding:0 0 2px 32px;font-size:14px;color:var(--mute);min-height:36px}
+.qbar .qr2 .qin{min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:none;padding:0;min-height:36px;font-size:14px;margin-right:auto}.qr2 b{color:var(--ink);font-weight:600}
+.qbar .qlink{background:none;color:var(--yelink);font-size:14px;font-weight:600;padding:0 8px;min-height:36px;flex:none;text-decoration:underline;text-underline-offset:2px}
+
+.qn small{font-weight:400;color:var(--mute);font-size:14px}
+.qpick{display:flex;flex-wrap:wrap;gap:6px;padding:6px 6px 6px 32px;border-top:1px solid var(--line)}
+.qpick .new{background:none;color:var(--yelink);box-shadow:inset 0 0 0 1px var(--line)}
+.qmsg{font-size:15px;color:var(--ink);padding-left:4px}
 .qmore{padding:4px 6px 6px 0}.qmore .qgo{background:none;padding:6px 0 2px}
 
 .chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin:0 -18px 6px;padding-inline:18px;scrollbar-width:none}
@@ -1535,7 +1543,7 @@ $('newList').onclick=()=>openSheet(null,'new');
 let sugs=[],sel=-1;
 const hl=(name,q)=>{const i=name.toLowerCase().indexOf(q);return i<0?esc(name):esc(name.slice(0,i))+'<mark>'+esc(name.slice(i,i+q.length))+'</mark>'+esc(name.slice(i+q.length))};
 const drawTolk=raw=>{const el=$('tolk');if(!el)return;let h='';
- const pq=pureQty(raw),la=lastAdded&&S.items[lastAdded];
+ const pq=pureQty(raw),la=lastAdded&&S.items[lastAdded]&&listType(itemList(S.items[lastAdded]))!=='todo'&&S.items[lastAdded];
  if(raw.trim()){if(pq&&la)h=`<b>${esc(la.name)}</b> · ${esc(fmt(pq.qty,/^\s*\d+([.,]\d+)?\s*$/.test(raw)&&la.unit&&la.unit!=='st'?la.unit:pq.unit))}`;
   else{const its=parse(raw),segs=raw.split(/,(?!\d)|;|\n/).map(x=>x.trim()).filter(Boolean);
    // visa bara när appen har hittat en mängd någonstans
@@ -1545,10 +1553,10 @@ const updateSug=()=>{
  drawTolk($('free').value);
  const raw=$('free').value,parts=raw.split(/,(?!\d)|;/),last=parseOne(parts[parts.length-1]||'');
  const q=norm(last.name);drawDest();
- if(raw.trim()&&!pureQty(raw)&&lastAdded){lastAdded=null;drawQbar()}
+ if(raw.trim()&&(!pureQty(raw)||(lastAdded&&listType(itemList(S.items[lastAdded]||{}))==='todo'))&&(lastAdded||qMsg)){lastAdded=null;qMsg='';qPick=false;drawQbar()}
  if(q.length<1||!raw.trim()){sugs=[];return drawSug()}
  const ct=classify(last.name);if(ct==='todo'||ct==='kop'){sugs=[];return drawSug()}
- const pq=parts.length===1&&pureQty(raw),la=lastAdded&&S.items[lastAdded];
+ const pq=parts.length===1&&pureQty(raw),la=lastAdded&&S.items[lastAdded]&&listType(itemList(S.items[lastAdded]))!=='todo'&&S.items[lastAdded];
  if(pq&&la){const bare=/^\s*\d+([.,]\d+)?\s*$/.test(raw);sugs=[{set:lastAdded,nd:{n:la.name,e:la.emoji,col:la.col,c:la.cat,kids:[]},qty:pq.qty,unit:bare&&la.unit&&la.unit!=='st'?la.unit:pq.unit,pre:[]}];sel=0;return drawSug()}
  const hist={};Object.values(S.foods).filter(f=>(f.t||'mat')==='mat').forEach(f=>{const k=norm(f.name);if(!byName(k))hist[k]={k,nd:{n:f.name,e:f.emoji,col:f.col,c:f.cat,kids:[]}}});Object.values(S.templates).forEach(t=>(t.items||[]).forEach(i=>{const k=norm(i.name);if(!byName(k))hist[k]={k,nd:{n:i.name,e:i.emoji,col:i.col,c:i.cat,kids:[]}}}));
  const pool=[...IDX,...Object.values(hist)];
@@ -1567,9 +1575,9 @@ const drawSug=()=>{
  box.classList.toggle('on',sugs.length>0);$('free').setAttribute('aria-expanded',sugs.length>0);
  box.innerHTML=sugs.map((s,i)=>`<button type="button" role="option" id="sg${i}" data-sg="${i}" aria-selected="${i===sel}"><span class="dot" style="--c:${hex(s.nd.col)}">${esc(s.nd.e)}</span><span>${hl(s.nd.n,q)}</span><small>${s.set?'Sätt mängd till '+esc(fmt(s.qty,s.unit)):(s.qty!==1||s.unit!=='st'?esc(fmt(s.qty,s.unit))+' · ':'')+esc(CAT[s.nd.c]?.name||'')}</small></button>`).join('');
 };
-let lastAdded=null,qOpen=false;
+let lastAdded=null,qOpen=false,qPick=false,addSnap=null,qMsg='',qMsgT;
 const setQty=(id,qty,unit)=>{const it=S.items[id];if(it)write('items',id,{...it,qty,unit,done:false})};
-const afterAdd=(id,set)=>{showAll=false;qEdit=null;qOpen=false;if($('tolk'))$('tolk').hidden=true;if(id)confirmAdd(id,set);lastAdded=id&&listType(itemList(S.items[id]||{}))!=='todo'?id:null;$('free').value='';sugs=[];drawSug();drawDest();$('hint').hidden=!!lastAdded;drawQbar();$('free').focus()};
+const afterAdd=(id,set)=>{showAll=false;qEdit=null;qOpen=false;if($('tolk'))$('tolk').hidden=true;qPick=false;qMoveNew=false;qMsg='';if(!set&&!id)addSnap=null;lastAdded=id||null;$('free').value='';sugs=[];drawSug();drawDest();$('hint').hidden=!!lastAdded;drawQbar();$('free').focus()};
 // mål för det man skriver på startsidan: bästa listan först, eller förslag på ny lista
 let dests=[];
 const rankDests=type=>{
@@ -1602,12 +1610,12 @@ $('ftgp').onclick=e=>{const b=e.target.closest('button');if(!b)return;
 const needTarget=()=>{ftgOpen=true;drawFtg();const r=$('ftg');r.classList.remove('nudge');void r.offsetWidth;r.classList.add('nudge')};
 const resolveDest=d=>d.type?createList(d.type):d.id;
 const addTo=(d,raw)=>{
- const l=resolveDest(d);let id=null;if(l!==homeTarget)setTarget(l);
- if(pendSug&&pendSug.txt===raw){const ps=pendSug;pendSug=null;parse(ps.pre.join(',')).forEach(x=>x.name&&addItem(x.name,x.qty,x.unit,null,l));id=addItem(ps.nd.n,ps.qty,ps.unit,ps.nd,l);if(curList!==l)setCur(l);afterAdd(id);justL=l;justT=Date.now();setTimeout(renderOverview,6100);renderOverview();$('dest').hidden=true;return}
+ const l=resolveDest(d);let id=null;const pre0={...S.items};const snap=()=>{const ids=Object.keys(S.items).filter(k=>S.items[k]!==pre0[k]);addSnap={ids,before:Object.fromEntries(ids.map(k=>[k,pre0[k]||null]))}};if(l!==homeTarget)setTarget(l);
+ if(pendSug&&pendSug.txt===raw){const ps=pendSug;pendSug=null;parse(ps.pre.join(',')).forEach(x=>x.name&&addItem(x.name,x.qty,x.unit,null,l));id=addItem(ps.nd.n,ps.qty,ps.unit,ps.nd,l);snap();if(curList!==l)setCur(l);afterAdd(id);justL=l;justT=Date.now();setTimeout(renderOverview,6100);renderOverview();$('dest').hidden=true;return}
  const xs=parse(raw);
- xs.forEach(x=>{id=addItem(x.name,x.qty,x.unit,null,l)});
+ xs.forEach(x=>{id=addItem(x.name,x.qty,x.unit,null,l)});snap();
  if(curList!==l)setCur(l);
- if(xs.length>1){afterAdd(id);$('conf').textContent='✓ '+xs.length+' saker → '+listName(l)}else afterAdd(id);
+ afterAdd(id);
  justL=l;justT=Date.now();setTimeout(renderOverview,6100);renderOverview();$('dest').hidden=true};
 // visa vilken lista man valde en kort stund, som kvittens på trycket
 let fdT,fdUntil=0;const fdBusy=()=>Date.now()<fdUntil;
@@ -1632,14 +1640,16 @@ const pickSug=i=>{
 // snabbval för mängd direkt under fältet, för den senast tillagda varan
 const drawQbar=()=>{
  const it=lastAdded&&S.items[lastAdded],bar=$('qbar');
+ if(!it&&qMsg){bar.hidden=false;bar.innerHTML=`<div class="qr qmsg" role="status">${esc(qMsg)}</div>`;return}
  if(!it){bar.hidden=true;bar.innerHTML='';return}
+ const tt=listType(itemList(it))==='todo',nx=addSnap&&addSnap.ids.length>1?addSnap.ids.length-1:0;
  const cu=it.unit||'st',du=cu!=='st'?cu:defUnit(it.name,it.cat),l=itemList(it);
  const opts=(du==='st'?[1,2,3,4,6]:PRE[du]).map(v=>[v,du]);
  bar.hidden=false;$('hint').hidden=true;
  const stp=UNITS[cu]||UNITS.st;
- bar.innerHTML=`<div class="qr"><span class="qok">✓</span><b class="qn">${esc(it.name)}${it.eko?'<span class="eko">Eko</span>':''}</b>${qEdit==='q'?`<form class="qqf" data-qf="q"><input id="qfin" autocomplete="off" enterkeyhint="done" inputmode="text" value="${esc(fmt(it.qty||1,cu))}" aria-label="Mängd, t.ex. 500 g"></form>`:`<span class="qq"><button type="button" class="qpm" data-qd="-1" aria-label="Minska"${(it.qty||1)<=stp.min?' disabled':''}>−</button><button type="button" class="qamt" data-qo="q" aria-label="Ändra mängd">${esc(fmt(it.qty||1,cu))}</button><button type="button" class="qpm" data-qd="1" aria-label="Öka">+</button></span>`}<button type="button" class="qdots" data-qmenu aria-expanded="${qOpen}" aria-label="Fler val">⋯</button></div>${qOpen?`<div class="qmore"><button type="button" class="qgo" data-qgo="${esc(l)}">Lagd i ${listEmo(l)} <u>${esc(listName(l))}</u> ›</button>
+ bar.innerHTML=`<div class="qr"><span class="qok">✓</span><b class="qn">${esc(it.name)}${it.eko?'<span class="eko">Eko</span>':''}${nx?`<small> + ${nx} till</small>`:''}</b>${tt?'':qEdit==='q'?`<form class="qqf" data-qf="q"><input id="qfin" autocomplete="off" enterkeyhint="done" inputmode="text" value="${esc(fmt(it.qty||1,cu))}" aria-label="Mängd, t.ex. 500 g"></form>`:`<span class="qq"><button type="button" class="qpm" data-qd="-1" aria-label="Minska"${(it.qty||1)<=stp.min?' disabled':''}>−</button><button type="button" class="qamt" data-qo="q" aria-label="Ändra mängd">${esc(fmt(it.qty||1,cu))}</button><button type="button" class="qpm" data-qd="1" aria-label="Öka">+</button></span>`}<button type="button" class="qdots" data-qmenu aria-expanded="${qOpen}" aria-label="Fler val"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></div><div class="qr2"><button type="button" class="qgo qin" data-qgo="${esc(l)}">${listEmo(l)} <u>${esc(listName(l))}</u> ›</button><button type="button" class="qlink" data-qpick aria-expanded="${qPick}">Byt lista</button><button type="button" class="qlink qun" data-qundo>Ångra</button></div>${qPick?`<div class="qpick" role="group" aria-label="Flytta till lista">${allLists().filter(([id])=>id!==l).map(([id])=>`<button type="button" data-qmv="${esc(id)}">${listEmo(id)} ${esc(listName(id))}</button>`).join('')}<button type="button" class="new" data-qmvnew>+ Ny lista…</button></div>`:''}${qOpen?`<div class="qmore">
   ${(()=>{const kp=listType(l)==='kop',cs=kp?KCATS:CATS;return `<div class="qc qcat"><span>${kp?'Butik':'Avdelning'}</span><label class="selchip"><select data-qcat aria-label="${kp?'Butik':'Avdelning'}">${cs.map(c=>`<option value="${c.id}"${c.id===it.cat?' selected':''}>${esc((c.emo?c.emo+' ':'')+c.name)}</option>`).join('')}</select></label></div>`})()}
-${(()=>{const vs=variantsFor(it.name);if(!vs)return'';const cv=curVariant(it.name,vs);return qEdit==='v'?qForm('v','Skriv smak eller variant'):`<div class="qc"><span>Smak</span>${vs.map(v=>`<button type="button" data-qvar="${esc(v)}" aria-pressed="${v===cv}">${esc(v)}</button>`).join('')}<button type="button" data-qo="v">Annan…</button></div>`})()}${listType(l)==='mat'?(()=>{const bs=brandsFor(it.name),cb=splitBrand(it.name).brand;const all=cb&&!bs.includes(cb)?[cb,...bs]:bs;return qEdit==='b'?qForm('b','Skriv märke, t.ex. Garant'):`<div class="qc"><span>Märke</span>${all.map(b=>`<button type="button" data-qb="${esc(b)}" aria-pressed="${b===cb}">${esc(b)}</button>`).join('')}<button type="button" data-qo="b">${all.length?'Annat…':'Lägg till märke…'}</button></div>`})():''}${listType(l)==='mat'?(()=>{const cs=it.shop||'';const sg=suggestShop(it.name,l);const sh=allShops(l,it.name).sort((a,b)=>(a===SHOP0?-1:b===SHOP0?1:a===sg?-1:b===sg?1:0));return qEdit==='s'?qForm('s','Skriv butik, t.ex. Fiskhandlaren'):`<div class="qc"><span>Butik</span>${sh.map(x=>{const v=x===SHOP0?'':x;return `<button type="button" data-qs="${esc(v)}" aria-pressed="${v===cs}">${shopEmo(x)} ${esc(x)}${x===sg&&v!==cs?' ·\u00a0förslag':''}</button>`}).join('')}<button type="button" data-qo="s">Annan…</button></div>`})():''}${(()=>{const L=allLists();return L.length>1?`<div class="qc"><span>Byt lista</span>${L.map(([id])=>`<button type="button" data-ql="${esc(id)}" aria-pressed="${id===l}">${listEmo(id)} ${esc(listName(id))}</button>`).join('')}</div>`:''})()}</div>`:''}`;
+${(()=>{const vs=variantsFor(it.name);if(!vs)return'';const cv=curVariant(it.name,vs);return qEdit==='v'?qForm('v','Skriv smak eller variant'):`<div class="qc"><span>Smak</span>${vs.map(v=>`<button type="button" data-qvar="${esc(v)}" aria-pressed="${v===cv}">${esc(v)}</button>`).join('')}<button type="button" data-qo="v">Annan…</button></div>`})()}${listType(l)==='mat'?(()=>{const bs=brandsFor(it.name),cb=splitBrand(it.name).brand;const all=cb&&!bs.includes(cb)?[cb,...bs]:bs;return qEdit==='b'?qForm('b','Skriv märke, t.ex. Garant'):`<div class="qc"><span>Märke</span>${all.map(b=>`<button type="button" data-qb="${esc(b)}" aria-pressed="${b===cb}">${esc(b)}</button>`).join('')}<button type="button" data-qo="b">${all.length?'Annat…':'Lägg till märke…'}</button></div>`})():''}${listType(l)==='mat'?(()=>{const cs=it.shop||'';const sg=suggestShop(it.name,l);const sh=allShops(l,it.name).sort((a,b)=>(a===SHOP0?-1:b===SHOP0?1:a===sg?-1:b===sg?1:0));return qEdit==='s'?qForm('s','Skriv butik, t.ex. Fiskhandlaren'):`<div class="qc"><span>Butik</span>${sh.map(x=>{const v=x===SHOP0?'':x;return `<button type="button" data-qs="${esc(v)}" aria-pressed="${v===cs}">${shopEmo(x)} ${esc(x)}${x===sg&&v!==cs?' ·\u00a0förslag':''}</button>`}).join('')}<button type="button" data-qo="s">Annan…</button></div>`})():''}</div>`:''}`;
 };
 $('free').addEventListener('input',updateSug);
 const typingCls=()=>document.body.classList.toggle('typing',document.activeElement===$('free')&&window.innerWidth<900);
@@ -1652,12 +1662,12 @@ $('free').addEventListener('keydown',e=>{
 $('sug').addEventListener('pointerdown',e=>e.preventDefault());
 $('sug').onclick=e=>{const b=e.target.closest('[data-sg]');if(b)pickSug(+b.dataset.sg)};
 $('free').addEventListener('blur',()=>setTimeout(()=>{sugs=[];drawSug();const a=document.activeElement;
- if(lastAdded&&!qOpen&&qEdit!=='q'&&a!==$('free')&&!$('qbar').contains(a)){lastAdded=null;drawQbar();if(typeof drawDest==='function')drawDest()}},200));
+ if(lastAdded&&!qOpen&&!qPick&&!qMoveNew&&qEdit!=='q'&&a!==$('free')&&!$('qbar').contains(a)){lastAdded=null;drawQbar();if(typeof drawDest==='function')drawDest()}},200));
 $('addf').onsubmit=e=>{
  e.preventDefault();
  if(sel>=0)return pickSug(sel);
  const raw=$('free').value,pq=pureQty(raw);
- if(pq&&lastAdded&&S.items[lastAdded]){const it=S.items[lastAdded],bare=/^\s*\d+([.,]\d+)?\s*$/.test(raw);setQty(lastAdded,pq.qty,bare&&it.unit&&it.unit!=='st'?it.unit:pq.unit);return afterAdd(lastAdded,true)}
+ if(pq&&lastAdded&&S.items[lastAdded]&&listType(itemList(S.items[lastAdded]))!=='todo'){const it=S.items[lastAdded],bare=/^\s*\d+([.,]\d+)?\s*$/.test(raw);setQty(lastAdded,pq.qty,bare&&it.unit&&it.unit!=='st'?it.unit:pq.unit);return afterAdd(lastAdded,true)}
  if(!raw.trim())return;
  // varje del går till sin bästa lista
  if(!validT(homeTarget))return needTarget();
@@ -1669,15 +1679,31 @@ $('qbar').addEventListener('change',e=>{const sl=e.target.closest('[data-qcat]')
  write('items',lastAdded,{...it,cat:c,emoji,col});
  const t=listType(itemList(it)),own=ownOf(it.name,t);write('foods',own?own[0]:uid(),{...(own?own[1]:{at:Date.now()}),name:it.name,cat:c,emoji,col,t}); // kom ihåg till nästa gång
  aiNote('✓ '+it.name+' flyttad till '+CAT[c].name);drawQbar()});
-$('qbar').addEventListener('focusout',e=>{if(e.target.id==='qfin'&&qEdit==='q')setTimeout(()=>{if(qEdit==='q'&&document.activeElement!==$('qfin')){const v=$('qfin').value;qEdit=null;const it=S.items[lastAdded],pq=pureQty(v);if(pq&&it&&(pq.qty!==(it.qty||1)||pq.unit!==(it.unit||'st'))){setQty(lastAdded,pq.qty,pq.unit);confirmAdd(lastAdded,true)}drawQbar()}},150)});
-$('qbar').addEventListener('submit',e=>{e.preventDefault();const f=e.target.closest('[data-qf]'),v=$('qfin').value.trim();if(f&&v&&lastAdded){f.dataset.qf==='q'?(()=>{const it=S.items[lastAdded],pq=pureQty(v);if(pq&&it){setQty(lastAdded,pq.qty,/^\s*\d+([.,]\d+)?\s*$/.test(v)&&it.unit&&it.unit!=='st'?it.unit:pq.unit);confirmAdd(lastAdded,true)}})():f.dataset.qf==='b'?setBrand(lastAdded,cap(v)):f.dataset.qf==='s'?(write('items',lastAdded,{...S.items[lastAdded],shop:cap(v)}),confirmShop(lastAdded)):setVariant(lastAdded,v)}qEdit=null;drawQbar();$('free').focus()});
+$('qbar').addEventListener('focusout',e=>{if(e.target.id==='qfin'&&qEdit==='q')setTimeout(()=>{if(qEdit==='q'&&document.activeElement!==$('qfin')){const v=$('qfin').value;qEdit=null;const it=S.items[lastAdded],pq=pureQty(v);if(pq&&it&&(pq.qty!==(it.qty||1)||pq.unit!==(it.unit||'st'))){setQty(lastAdded,pq.qty,pq.unit)}drawQbar()}},150)});
+$('qbar').addEventListener('submit',e=>{e.preventDefault();const f=e.target.closest('[data-qf]'),v=$('qfin').value.trim();if(f&&v&&lastAdded){f.dataset.qf==='q'?(()=>{const it=S.items[lastAdded],pq=pureQty(v);if(pq&&it){setQty(lastAdded,pq.qty,/^\s*\d+([.,]\d+)?\s*$/.test(v)&&it.unit&&it.unit!=='st'?it.unit:pq.unit)}})():f.dataset.qf==='b'?setBrand(lastAdded,cap(v)):f.dataset.qf==='s'?(write('items',lastAdded,{...S.items[lastAdded],shop:cap(v)}),confirmShop(lastAdded)):setVariant(lastAdded,v)}qEdit=null;drawQbar();$('free').focus()});
+// Ångra: ta bort det som lades till, eller återställ varan som den var innan
+const undoAdd=()=>{if(!addSnap)return;addSnap.ids.forEach(k=>write('items',k,addSnap.before[k]?{...addSnap.before[k]}:null))};
+const flashQ=t=>{qMsg=t;lastAdded=null;qPick=false;qOpen=false;drawQbar();clearTimeout(qMsgT);qMsgT=setTimeout(()=>{if(qMsg===t){qMsg='';drawQbar()}},2500)};
+const qUndo=()=>{const it=S.items[lastAdded];if(!it||!addSnap)return;const nm=it.name,n=addSnap.ids.length;undoAdd();addSnap=null;renderOverview();
+ flashQ(n>1?'Ångrat: '+n+' saker borttagna':'Ångrat: '+nm+' borttagen');if(document.activeElement!==$('free'))$('free').focus()};
+// Byt lista: flytta det som lades till, med samma mängd. Den nya listan blir förvald i fältet.
+let qMoveNew=false;
+const qMove=nl=>{if(!addSnap||!lastAdded)return;const add=addSnap.ids.map(k=>{const it=S.items[k],b=addSnap.before[k];if(!it)return null;
+  const u=it.unit||'st',q=b&&!b.done&&(b.unit||'st')===u?Math.round(((it.qty||1)-(b.qty||1))*100)/100:(it.qty||1);return{n:(it.eko?'Eko ':'')+it.name,q:q>0?q:(it.qty||1),u,last:k===lastAdded}}).filter(Boolean);
+ undoAdd();const pre0={...S.items};let nid=null;add.forEach(x=>{const id=addItem(x.n,x.q,x.u,null,nl);if(x.last)nid=id});
+ const ids=Object.keys(S.items).filter(k=>S.items[k]!==pre0[k]);addSnap={ids,before:Object.fromEntries(ids.map(k=>[k,pre0[k]||null]))};
+ setTarget(nl);lastAdded=nid;qPick=false;justL=nl;justT=Date.now();setTimeout(renderOverview,6100);renderOverview();drawQbar();$('free').focus()};
 $('qbar').onclick=e=>{const b=e.target.closest('button');if(!b)return;
  if('qx' in b.dataset){lastAdded=null;drawQbar();drawDest();$('hint').hidden=false;return}
  if(b.dataset.qgo){const l=b.dataset.qgo;lastAdded=null;drawQbar();setCur(l);return go('list')}
- if('qmenu' in b.dataset){qOpen=!qOpen;qEdit=null;drawQbar();if(qOpen)$('free').blur();else $('free').focus();return}
+ if('qpick' in b.dataset){qPick=!qPick;qOpen=false;qEdit=null;drawQbar();if(qPick)$('free').blur();else $('free').focus();return}
+ if('qundo' in b.dataset)return qUndo();
+ if(b.dataset.qmv)return qMove(b.dataset.qmv);
+ if('qmvnew' in b.dataset){qMoveNew=true;qPick=false;drawQbar();openSheet(null,'new');return}
+ if('qmenu' in b.dataset){qOpen=!qOpen;qPick=false;qEdit=null;drawQbar();if(qOpen)$('free').blur();else $('free').focus();return}
  if(b.dataset.qd){const it=S.items[lastAdded];if(!it)return;const u=it.unit||'st',st=UNITS[u]||UNITS.st,q0=it.qty||1;
   let q=+b.dataset.qd>0?Math.floor(q0/st.s+1e-9)*st.s+st.s:Math.ceil(q0/st.s-1e-9)*st.s-st.s;q=Math.max(st.min,Math.round(q*100)/100);
-  setQty(lastAdded,q,u);confirmAdd(lastAdded,true);return drawQbar()}
+  setQty(lastAdded,q,u);return drawQbar()}
  if(b.dataset.qo){qEdit=b.dataset.qo;drawQbar();const i=$('qfin');if(i){i.focus();if(qEdit==='q')i.select()}return}
  if('qcancel' in b.dataset){qEdit=null;return drawQbar()}
  if(b.type==='submit')return;
@@ -1953,6 +1979,7 @@ $('sh-del').onclick=()=>{
 $('sheet').onsubmit=e=>{
  e.preventDefault();const name=cap($('sh-name').value.trim());if(!name||!cur)return closeSheet();
  if(listMode&&cur==='__new'){const id=createList(newType,name,newEmo);
+  if(qMoveNew&&lastAdded){qMoveNew=false;closeSheet();qMove(id);return}
   if(fromHome){fromHome=false;closeSheet();setTarget(id);const txt=$('free').value.trim();if(txt)addTo({id},$('free').value);else $('free').focus();return}
   setCur(id);closeSheet();return go('list')}
  if(listMode)write('lists',cur,{...(S.lists[cur]||{at:cur==='main'?0:Date.now(),type:'mat'}),name,...(newEmo?{emo:newEmo}:{})});
