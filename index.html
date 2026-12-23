@@ -803,15 +803,16 @@ Cider|🍏|#E3F2C6
 Vin & sprit|🍷|#F3D6DE|vin
  Rödvin;Vitt vin|🥂|#F5EED0|vitvin;Rosévin|🍷|#F9DDE3|rosé;Bubbel|🍾|#F5EED0|champagne,cava,prosecco,mousserande;Sake|🍶|#E6EEF7;Glögg|🍷;Whisky|🥃|#F1E0C9;Gin|🍸|#E3F0EE;Vodka|🍸|#E6EEF7;Akvavit|🥃|#F3E9C8|snaps;Likör|🥃|#F1E0C9;Portvin|🍷
 Energidryck|⚡|#E9F5C6
-# snacks|Godis & snacks|🍫|#EADAD0
-Choklad|🍫|#EADAD0
- Mjölkchoklad;Mörk choklad;Chokladkaka;Marabou;Snickers;Kexchoklad;Daim;Twix;Mars;Kit Kat|||kitkat;Japp;Bounty;Plopp
+# snacks|Snacks|🍟|#FFEBC0
 Chips|🍟|#FFEBC0
- Potatischips;Dillchips||#E3F0D6;Sourcream & onion;Ostbågar||#FFE0C2;Popcorn|🍿;Tortillachips|🌮;Dipp|🫙;Cashewnötter salta|🥜|#F3DFC4
-Godis|🍬|#F8D9EE
- Lösgodis;Polkagrisar;Knäck;Ischoklad;Lakrits;Tuggummi;Marshmallows;Ahlgrens bilar;Polly;Djungelvrål;Geléhallon|||gelehallon;Godisnappar
+ Potatischips;Dillchips||#E3F0D6;Sourcream & onion;Ostbågar||#FFE0C2;Popcorn|🍿;Tortillachips|🌮;Dipp|🫙;Cashewnötter salta|🥜|#F3DFC4;Salta nötter|🥜|#F3DFC4|salta jordnötter,jordnötter salta;Nachochips|🌮||nachos
 Kakor & kex|🍪|#F1E0C9|kex
  Digestive;Pepparkakor;Havreflarn;Riskakor;Salta kex;Ballerina;Singoalla;Brago;Mariekex;Chokladbollar|🍫|#EADAD0
+# godis|Godis|🍬|#F8D9EE
+Choklad|🍫|#EADAD0
+ Mjölkchoklad;Mörk choklad;Chokladkaka;Marabou;Snickers;Kexchoklad;Daim;Twix;Mars;Kit Kat|||kitkat;Japp;Bounty;Plopp
+Godis|🍬|#F8D9EE
+ Lösgodis;Polkagrisar;Knäck;Ischoklad;Lakrits;Tuggummi;Marshmallows;Ahlgrens bilar;Polly;Djungelvrål;Geléhallon|||gelehallon;Godisnappar;Kola|||kolor,kolakaramell;Skumtomtar|🎅;Mintkyckling|🐥;Marmeladgodis|||geléråttor,gelégodis
 # hushall|Hushåll & hygien|🧻|#E8ECF1
 Papper|🧻|#EEF1F4
  Toapapper;Hushållspapper;Servetter;Näsdukar
@@ -844,12 +845,12 @@ const CATS=[],CAT={},ROOTS={},NODES=[];
  });
  const o={id:'ovrigt',name:'Övrigt',emo:'🛒',col:'#EDEDED',i:CATS.length};CATS.push(o);CAT.ovrigt=o;
  // som i butiken: bröd först, sedan färskt, skafferi, hushåll, frys, godis och dryck. Övrigt sist.
- const ORD=['brod','frukt','kott','mejeri','skafferi','hushall','frys','snacks','dryck','ovrigt'];
+ const ORD=['brod','frukt','kott','mejeri','skafferi','hushall','frys','snacks','godis','dryck','ovrigt'];
  CATS.forEach(c=>{const k=ORD.indexOf(c.id);c.i=k<0?ORD.length-1+c.i/100:k});CATS.sort((a,b)=>a.i-b.i);
 }
 
 // extra sökord för fritext som inte är egna varor
-const KW={frukt:'grönsaker,frukt,squash,clementin,nektarin,persika,plommon',brod:'bröd,bulle,lefse',mejeri:'mjölk,ost,grädde,yoghurt',kott:'kött,fisk,korv,färs,filé,stek,biff,skinka',skafferi:'gryn,sås,krydda,olja,mjöl,konserv',frys:'fryst,frysta,glass',dryck:'dricka,läsk,juice,vatten,öl',snacks:'godis,choklad,chips,snacks',hushall:'papper,medel,rengöring,tvätt,schampo'};
+const KW={frukt:'grönsaker,frukt,squash,clementin,nektarin,persika,plommon',brod:'bröd,bulle,lefse',mejeri:'mjölk,ost,grädde,yoghurt',kott:'kött,fisk,korv,färs,filé,stek,biff,skinka',skafferi:'gryn,sås,krydda,olja,mjöl,konserv',frys:'fryst,frysta,glass',dryck:'dricka,läsk,juice,vatten,öl',snacks:'chips,snacks,nötter,kex',godis:'godis,choklad,lakrits,karamell',hushall:'papper,medel,rengöring,tvätt,schampo'};
 
 // varumärken som betyder en viss produkt (Frosties = flingor). Syns i förslag och sorteras direkt, men fyller inte korten.
 const BRANDS_DB=`Cornflakes: Special K;Frosties;Coco Pops|🍫;All-Bran;Rice Krispies;Weetabix;Start;Fitness;Cheerios;Golden Grahams;Corn Pops;Crunchy Nut;Froot Loops|||fruit loops;Havrefras;Lion flingor|||lion;Nesquik flingor;Kalaskalas
@@ -1561,6 +1562,12 @@ const repaired=new Set();let repT=null;
 const repairCats=()=>{if(mode!=='db'&&mode!=='local')return;
  const fix=(col,id,x)=>{if(repaired.has(col+id))return;repaired.add(col+id);if(x.fix)return;if(col==='items'){const ow=ownOf(x.name,'mat');if(ow&&ow[1].fix)return}const o=guess(x.name,true),n=guess(x.name);
   if(x.cat===o.c&&n.c!==o.c&&n.c!=='ovrigt')write(col,id,{...x,cat:n.c,emoji:x.emoji===o.e||x.emoji===CAT[o.c]?.emo?n.e:x.emoji,col:x.col===o.col||x.col===CAT[o.c]?.col?n.col:x.col})};
+ const toGodis=(n,e)=>{const g=guess(n);return g.c==='godis'||g.c!=='snacks'&&/[🍫🍬🍭🍡🧁🍰🎂🍩]/u.test(e||'')};
+ const gs=(col,id,x)=>{if(repaired.has('gs'+col+id))return;repaired.add('gs'+col+id);if(x.cat==='snacks'&&x.name&&toGodis(x.name,x.emoji))write(col,id,{...x,cat:'godis'})};
+ for(const[id,f]of Object.entries(S.foods))if((f.t||'mat')==='mat')gs('foods',id,f);
+ for(const[id,it]of Object.entries(S.items))gs('items',id,it);
+ for(const[id,d]of Object.entries(S.dishes||{}))if(!repaired.has('gsd'+id)){repaired.add('gsd'+id);if((d.items||[]).some(g=>g.c==='snacks'&&toGodis(g.name,g.e)))write('dishes',id,{...d,items:d.items.map(g=>g.c==='snacks'&&toGodis(g.name,g.e)?{...g,c:'godis'}:g)})}
+ for(const[id,t]of Object.entries(S.templates||{}))if(!repaired.has('gst'+id)){repaired.add('gst'+id);if((t.items||[]).some(g=>g.cat==='snacks'&&toGodis(g.name,g.emoji)))write('templates',id,{...t,items:t.items.map(g=>g.cat==='snacks'&&toGodis(g.name,g.emoji)?{...g,cat:'godis'}:g)})}
  for(const[id,f]of Object.entries(S.foods))if((f.t||'mat')==='mat'&&f.name)fix('foods',id,f);
  for(const[id,it]of Object.entries(S.items))if(it.name&&listType(itemList(it))==='mat'){fix('items',id,it);
   if(it.cat==='ovrigt'&&!repaired.has('nf'+id)){repaired.add('nf'+id);const ow=ownOf(it.name,'mat');if(ow&&ow[1].fix)continue;const n=guess(it.name),ks=kopGuess(it.name);
