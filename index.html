@@ -755,7 +755,7 @@ Asiatiskt|🥢|#F6E6D6|asiatiskt
 Olja & vinäger|🫒|#E3EBC9
  Olivolja;Rapsolja;Balsamvinäger;Vinäger|||rödvinsvinäger,vitvinsvinäger,äppelcidervinäger,äppelvinäger;Ättika
 Kryddor|🧂|#ECEAE6
- Salt;Svartpeppar|||peppar;Paprikapulver;Kanel;Oregano;Curry;Spiskummin;Tacokrydda|🌮;Buljong|||buljongtärning;Fond;Kardemumma;Saffran;Lagerblad|🌿;Muskot|||muskotnöt;Gurkmeja;Nejlikor|||nejlika;Ingefära malen|||malen ingefära;Chiliflakes|🌶️;Vitlökspulver;Fänkålsfrö|||fänkålsfrön;Korianderfrö|||korianderfrön;Senapsfrö|||senapsfrön;Kumminfrö|||kummin;Stjärnanis|||anis;Vaniljstång|||vanilj;Glöggkryddor|||glögg kryddor;Pepparkakskryddor
+ Salt;Kanelstång|||kanelstänger,hel kanel;Svartpeppar|||peppar;Paprikapulver;Kanel;Oregano;Curry;Spiskummin;Tacokrydda|🌮;Buljong|||buljongtärning;Fond;Kardemumma;Saffran;Lagerblad|🌿;Muskot|||muskotnöt;Gurkmeja;Nejlikor|||nejlika;Ingefära malen|||malen ingefära;Chiliflakes|🌶️;Vitlökspulver;Fänkålsfrö|||fänkålsfrön;Korianderfrö|||korianderfrön;Senapsfrö|||senapsfrön;Kumminfrö|||kummin;Stjärnanis|||anis;Vaniljstång|||vanilj,vaniljstänger;Glöggkryddor|||glögg kryddor;Pepparkakskryddor
 Sött & bredbart|🍯|#FCE5B2
  Honung;Sylt|🍓|#FFD6DC;Marmelad|🍊|#FFE0C2;Jordnötssmör|🥜;Chokladkräm|🍫|#EADAD0|nutella;Kaviar|🐟|#FFD9CC|kalles,kalles kaviar
 Nötter & torkat|🥜|#F3DFC4|nötter
@@ -1016,8 +1016,8 @@ KCATS.forEach(k=>CAT[k.id]=k);
 CAT.todo={id:'todo',name:'Att göra',emo:'',col:'#EDEDED',i:200};
 const KGUESS=KCATS.flatMap(k=>k.kw.map(w=>[w,k])).sort((a,b)=>b[0].length-a[0].length);
 const KEND=/(en|et|n|t|na|er|ar|or|erna|arna|orna)$/;
-const kopGuess=txt=>{const t=txt.toLowerCase(),ws=t.split(/[\s,-]+/).filter(Boolean);
- const m=KGUESS.find(([w])=>ws.some(x=>x===w||x.startsWith(w)&&w.length>3&&KEND.test(x.slice(w.length))||x.startsWith(w)&&w.length>5)||(w.length>5&&t.includes(w)));if(m)return m[1];
+const kopGuess=(txt,direct)=>{const t=txt.toLowerCase(),ws=t.split(/[\s,-]+/).filter(Boolean);
+ const m=KGUESS.find(([w])=>ws.some(x=>x===w||x.startsWith(w)&&w.length>3&&KEND.test(x.slice(w.length))||x.startsWith(w)&&w.length>5)||(w.length>5&&t.includes(w)));if(m)return m[1];if(direct)return null;
  // efterled i sammansatta ord: väggfärg = färg, gipsskruvar = skruvar, golvlisten = list
  const e=KGUESS.find(([w])=>w.length>=4&&!w.includes(' ')&&ws.some(x=>x.length>w.length+1&&(x.endsWith(w)||x.replace(KEND,'').endsWith(w))));return e?e[1]:null};
 const TODO_RE=/^(att\s+)?(spackla|slipa|måla|grundmåla|tapetsera|riv|riva|tejpa|montera|demontera|skruva|borra|mät|mäta|såga|lägg|lägga|foga|silikonera|täck|täcka|plasta in|skyddstäck|sätt upp|sätta upp|ta ner|ta bort|byt ut|tvätta väggar|grovstäda|boka|avboka|omboka|ring|ringa|mejla|maila|skriv|betala|fixa|hämta|lämna|skicka|beställ|kolla|kontrollera|städa|tvätta|laga|byt|byta|säg upp|säga upp|förnya|deklarera|anmäl|anmäla|svara|påminn|träna|plugga|ordna|planera|bjud|gratulera|sälj|sälja|returnera|reklamera|swisha|överför|flytta|rensa|sortera|packa|vattna|klipp|klippa|ansök|ansöka|registrera|uppdatera|installera|ladda|tömma|töm|diska|dammsug|dammsuga|baka|laga mat|möt|träffa|besök|besöka|kom ihåg|glöm inte|se till|prata med|fråga|be)\b/i;
@@ -1025,7 +1025,8 @@ const foodHit=txt=>{const t=norm(txt);if(byName(t)||Object.values(S.foods).some(
 const classify=txt=>{const t=norm(txt);if(!t)return null;
  if(TODO_RE.test(t))return'todo';
  if(byName(t)&&!ownOf(t,'kop'))return'mat'; // känd matvara vinner (glass ≠ glas)
- if(kopGuess(t)||ownOf(t,'kop'))return'kop';
+ if(ownOf(t,'kop'))return'kop';
+ {const kd=kopGuess(t,true);if(kd)return'kop';if(kopGuess(t))return guess(t).c!=='ovrigt'?null:'kop'}
  if(foodHit(t))return'mat';
  if(t.split(/\s+/).length>=3)return'todo';
  return null};
@@ -1399,7 +1400,7 @@ const wre=ws=>new RegExp('(?:^|[\\s,])('+ws+')(?=$|[\\s,])','i');
 const SYS_RE=wre('vin|rödvin|vitvin|vitt vin|rosévin|rosé|bubbel|champagne|cava|prosecco|crémant|mousserande|sake|whisky|whiskey|gin|vodka|mörk rom|ljus rom|vit rom|kryddad rom|lagrad rom|bacardi|havana club|captain morgan|kraken|akvavit|snaps|brännvin|likör|cognac|konjak|portvin|sherry|starköl|ipa|stout|calvados|grappa|tequila|glögg med alkohol|cider med alkohol');
 const ASIA_RE=wre('miso|misopasta|mirin|kimchi|yuzu|yuzujuice|nori|norirapper|gochujang|fisksås|ostronsås|panko|risvinäger|wasabi|ramen|udon|soba|sjögräs|dashi|bonito|tamarind|galangal|citrongräs|kaffirlime|sambal|sambal oelek|sesamolja|ponzu|edamame|wakame|sushiris|rispapper|hoisin|hoisinsås|shaoxing|matcha|tempura|tofu skin|lime leaves|pak choi|thai basilika|risnudlar|glasnudlar|kokosgrädde');
 const KSHOP={k_apotek:'Apotek',k_trad:'Blomsterbutik',k_fest:'Partybutik',k_bygg:'Byggvaruhus',k_farg:'Byggvaruhus',k_spack:'Byggvaruhus',k_verk:'Byggvaruhus',k_skruv:'Byggvaruhus',k_virke:'Byggvaruhus',k_elinst:'Byggvaruhus',k_el:'Elektronikbutik',k_hem:'Inredningsbutik',k_klader:'Klädbutik',k_kontor:'Bokhandel'};
-const nonFoodShop=name=>{if(byName(norm(name))||foodHit(name))return'';const k=kopGuess(name);return k&&KSHOP[k.id]||''};
+const nonFoodShop=name=>{if(byName(norm(name))||foodHit(name)||guess(name).c!=='ovrigt')return'';const k=kopGuess(name);return k&&KSHOP[k.id]||''};
 const listShops=l=>{const m=new Set();items(l).forEach(i=>m.add(i.shop||''));return m};
 const FISHROE=/löjrom|tångrom|stenbitsrom|forellrom|sikrom|rom\b.*\b(fisk|löj|tång|stenbit|forell|sik)/i;
 const autoShop=(name,l)=>{if(listType(l)!=='mat'||/alkoholfri|lättöl|folköl/i.test(name)||FISHROE.test(name))return'';
@@ -1541,7 +1542,9 @@ const repairCats=()=>{if(mode!=='db'&&mode!=='local')return;
  const fix=(col,id,x)=>{if(repaired.has(col+id))return;repaired.add(col+id);if(x.fix)return;if(col==='items'){const ow=ownOf(x.name,'mat');if(ow&&ow[1].fix)return}const o=guess(x.name,true),n=guess(x.name);
   if(x.cat===o.c&&n.c!==o.c&&n.c!=='ovrigt')write(col,id,{...x,cat:n.c,emoji:x.emoji===o.e||x.emoji===CAT[o.c]?.emo?n.e:x.emoji,col:x.col===o.col||x.col===CAT[o.c]?.col?n.col:x.col})};
  for(const[id,f]of Object.entries(S.foods))if((f.t||'mat')==='mat'&&f.name)fix('foods',id,f);
- for(const[id,it]of Object.entries(S.items))if(it.name&&listType(itemList(it))==='mat')fix('items',id,it)};
+ for(const[id,it]of Object.entries(S.items))if(it.name&&listType(itemList(it))==='mat'){fix('items',id,it);
+  if(it.cat==='ovrigt'&&!repaired.has('nf'+id)){repaired.add('nf'+id);const ow=ownOf(it.name,'mat');if(ow&&ow[1].fix)continue;const n=guess(it.name),ks=kopGuess(it.name);
+   const ksh=Object.values(KSHOP).includes(it.shop);if(n.c!=='ovrigt'&&(ks||ksh))write('items',id,{...it,cat:n.c,emoji:n.e,col:n.col,...(ksh?{shop:''}:{})})}}};
 const render=()=>{clearTimeout(repT);repT=setTimeout(repairCats,300);if(typeof drawDest==='function'&&!$('free').value.trim()&&!fdBusy())drawDest();renderLists();renderOverview();renderStores();renderCards();renderList();renderTpls();renderMenu();if(typeof drawQbar==='function'&&$('qbar'))drawQbar()};
 
 // ---------- meny: rätter med varor som skickas till en inköpslista ----------
