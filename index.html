@@ -673,6 +673,9 @@ body.madding nav.tabs{display:none}
 .stores button small{margin-left:0!important}
 .stores .splatta{width:52px;height:52px;flex:none;display:grid;place-items:end center;background:var(--c);padding-top:8px}
 .stores .splatta .sym,.stores .splatta .mat{width:40px!important;height:40px!important}
+.shback{display:none!important;position:absolute;left:8px;top:12px;z-index:1;color:var(--i)}
+.kanbacka .shback{display:inline-flex!important}
+.kanbacka .sheet>h5{padding-left:64px}
 </style>
 
 </head>
@@ -1802,7 +1805,7 @@ const shareText=id=>{const sh=shOf(id),M=HM()||{},me=window.OKD_ME;
  if(!sh)return '👪 Alla i familjen';
  const o=[...new Set(sh.filter(u=>u!==me&&M[u]).map(u=>M[u]))];
  return o.length?'👥 '+o.slice(0,2).join(', ')+(o.length>2?' m.fl.':''):'🔒 Bara du'};
-const openShare=id=>{const M=HM()||{},me=window.OKD_ME,sh=shOf(id);
+const openShare=id=>{clrBack();const M=HM()||{},me=window.OKD_ME,sh=shOf(id);
  const ppl=Object.entries(M).filter(([u,n])=>n).sort((a,b)=>a[0]===me?-1:b[0]===me?1:a[1].localeCompare(b[1],'sv'));
  $('ssh-t').textContent='Vem ser '+listName(id)+'?';
  $('ssh-l').innerHTML=`<label class="irow"><input type="checkbox" id="ssh-all"${sh?'':' checked'}><span class="it">Alla i familjen<span class="was">Även de som går med senare</span></span></label>`+
@@ -1969,7 +1972,7 @@ $('mback').onclick=()=>openMenu(null);
 // ---------- symbolväljare för listor och tillfällen ----------
 let symFor=null;
 const symOrder=()=>{const k=Object.keys(OK.SYM);return['kasse','gryta',...k.filter(x=>x!=='kasse'&&x!=='gryta')]};
-const openSym=(kind,id)=>{const x=kind==='menu'?S.menus[id]:S.lists[id]||{};symFor={kind,id};const cur=kind==='menu'?menuSym(x):listSym(id);
+const openSym=(kind,id)=>{clrBack();const x=kind==='menu'?S.menus[id]:S.lists[id]||{};symFor={kind,id};const cur=kind==='menu'?menuSym(x):listSym(id);
  $('sym-t').innerHTML=`Välj symbol<small>${esc(kind==='menu'?x.name:listName(id))}</small>`;$('sym-auto').hidden=!x.e;
  $('symsh').style.cssText=kst(kind==='menu'?menuCol(id):listCol(id));
  $('sym-g').innerHTML=symOrder().map(n=>`<button type="button" data-sym="${n}" aria-label="${esc(OK.SYM[n].n)}" aria-pressed="${n===cur}">${OK.sym(n)}</button>`).join('');$('symbg').classList.add('on')};
@@ -2341,7 +2344,7 @@ const parseImport=txt=>{const out=[];let sec='';
   out.push({raw:v.replace(/&amp;/g,'&'),sec,on:true})});
  if(!out.length)txt.split(/[\n,]+/).map(x=>x.trim()).filter(x=>x&&!/^https?:/i.test(x)&&x.length<60).forEach(v=>out.push({raw:v,sec:'',on:true}));
  return out};
-const impOpen=txt=>{$('imp-t').value=txt||'';$('imp-s1').hidden=false;$('imp-s2').hidden=true;$('imp-ok').textContent='Läs in';impRows=[];
+const impOpen=txt=>{clrBack();$('imp-t').value=txt||'';$('imp-s1').hidden=false;$('imp-s2').hidden=true;$('imp-ok').textContent='Läs in';impRows=[];
  $('impbg').classList.add('on');if(txt)impParse();else setTimeout(()=>$('imp-t').focus(),30)};
 const impDraw=()=>{
  $('imp-items').innerHTML=impRows.map((r,i)=>`<label class="irow${r.on?'':' off'}"><input type="checkbox" data-ii="${i}"${r.on?' checked':''}><span class="it">${esc(r.name||r.raw)}${r.name&&norm(r.name)!==norm(r.raw)?`<span class="was">${esc(r.raw)}</span>`:''}</span>${(r.unit||'st')==='st'&&(r.qty||1)===1?'':`<span class="iq2">${esc(fmt(r.qty,r.unit))}</span>`}<small>${esc(r.skip?'Behöver inte köpas':r.c&&CAT[r.c]?CAT[r.c].name:'')}</small>${r.c&&CATIX.includes(r.c)?nameSym(r.name||r.raw,r.c,28):''}</label>`).join('');
@@ -2529,7 +2532,7 @@ const placeName=first=>{const w=$('sh-namew');if(first)$('sh-fr').after(w);else 
 const fitVV=()=>{const v=window.visualViewport;if(!v)return;const r=document.documentElement.style;r.setProperty('--vvh',v.height+'px');r.setProperty('--vvt',v.offsetTop+'px')};
 if(window.visualViewport){visualViewport.addEventListener('resize',fitVV);visualViewport.addEventListener('scroll',fitVV);fitVV()}
 document.addEventListener('focusin',e=>{const t=e.target;if(t.matches&&t.matches('input,textarea,select')&&t.closest('.sheet'))setTimeout(()=>{fitVV();t.scrollIntoView({block:'nearest'})},350)});
-const openSheet=(id,kind,ty)=>{fromHome=false;placeName(kind==='new'||kind==='list');
+const openSheet=(id,kind,ty)=>{clrBack();fromHome=false;placeName(kind==='new'||kind==='list');
  if(kind==='new'){$('sh-fr').hidden=true;newType=ty||'mat';listMode=true;tplMode=false;cur='__new';$('sh-t').textContent='Ny lista';$('sh-name').value=TYPES[newType].def;
   $('sh-qty').hidden=$('sh-catw').hidden=$('sh-del').hidden=true;$('sh-typew').hidden=false;$('sh-imp').hidden=false;$('sh-shopw').hidden=true;newEmo=null;newSymMan=false;$('sh-emow').hidden=false;drawTypes();drawEmos();$('sheetbg').classList.add('on');setTimeout(()=>$('sh-name').select(),30);return}
  $('sh-typew').hidden=true;newType=null;
@@ -2571,11 +2574,18 @@ const delList=id=>{const its=items(id),snap={};its.forEach(i=>snap[i.id]=S.items
   if(curList===id)setCur('main',1);else render();
   return toast(id==='main'?'Listan tömd.':'Listan "'+(prevL?.name||'')+'" borttagen.',()=>{if(prevL)write('lists',id,prevL);Object.entries(snap).forEach(([k,v])=>write('items',k,v));setCur(id)})};
 let ashL=null;
-const openAct=(id,fromList)=>{ashL=id;$('ash-t').innerHTML=esc(listName(id))+`<small>${esc(shareText(id).replace(/^\S+ /,''))}</small>`;$('ash').style.cssText=kst(listCol(id));
+let ashFrom=false;const openAct=(id,fromList)=>{ashL=id;ashFrom=!!fromList;$('ash-t').innerHTML=esc(listName(id))+`<small>${esc(shareText(id).replace(/^\S+ /,''))}</small>`;$('ash').style.cssText=kst(listCol(id));
   $('ash').querySelector('[data-a=share]').hidden=!shareOn()||!fromList;$('ash').querySelector('[data-a=imp]').hidden=!fromList;{const n=items(id).length,mat=listType(id)==='mat';$('ash').querySelector('[data-a=sel]').hidden=!fromList||!n;$('ash').querySelector('[data-a=sel] span').textContent=listType(id)==='todo'?'Välj uppgifter att flytta':'Välj varor att flytta';$('ash').querySelector('[data-a=split]').hidden=!fromList||!n||!mat||listShops(id).size>1}
  $('ash').querySelector('[data-a=share] small').textContent=shareText(id).replace(/^\S+ /,'');
   $('ash-bg').classList.add('on')};
-$('ash').onclick=e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,id=ashL;$('ash-bg').classList.remove('on');
+// tillbaka till listans meny från rutor som öppnats därifrån (osparat släpps, som Avbryt)
+let backTo=null;const BACKBG=['sheetbg','symbg','ssh-bg','impbg'];
+const clrBack=()=>{backTo=null;BACKBG.forEach(x=>$(x).classList.remove('kanbacka'))};
+BACKBG.forEach(x=>{const h=$(x).querySelector('h5');if(!h)return;const bt=document.createElement('button');bt.type='button';bt.className='sq shback';bt.setAttribute('aria-label','Tillbaka till listans meny');
+ bt.innerHTML='<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>';h.before(bt);
+ bt.onclick=()=>{const t=backTo;$(x).classList.remove('on');if(x==='sheetbg')cur=null;clrBack();if(t)openAct(t.id,t.from)}});
+$('ash').onclick=e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,id=ashL,from=ashFrom;$('ash-bg').classList.remove('on');
+ if(['imp','sym','ren','share'].includes(a))setTimeout(()=>{const bg=BACKBG.find(x=>$(x).classList.contains('on'));if(bg){backTo={id,from};$(bg).classList.add('kanbacka')}},0);
  if(a==='imp')return impOpen('');
  if(a==='sel'){selMode=true;selSet.clear();drawSel();return renderList()}
  if(a==='split')return $('splitBtn').onclick();
