@@ -364,7 +364,7 @@ h1,h2{font-size:34px;line-height:1.05;font-weight:700;letter-spacing:-.02em;marg
 .toast button{color:light-dark(#ffa26b,#c4471a);font-weight:600;min-height:44px;padding:0 12px;white-space:nowrap;flex:none}
 @media(min-width:900px){.toast{bottom:24px;left:auto;right:24px;width:380px}}
 .invbtn{margin-top:12px}
-#welbg,#invbg{z-index:8}
+#welbg,#invbg,#startbg,#accbg{z-index:8}
 .note{font-size:13px;color:var(--mute);margin-top:28px;line-height:1.5}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 
@@ -703,6 +703,7 @@ body.madding nav.tabs{display:none}
     <div id="stores-w" hidden><h2 class="avd">Butiker</h2><p class="sub stsub">Allt som ska köpas i en butik, från alla listor.</p><div class="stores" id="stores"></div></div>
     <p class="sync" id="sync"><i></i><span>Ansluter…</span></p>
     <button type="button" class="btn invbtn" id="invBtn">Bjud in familjen</button>
+    <button type="button" class="btn invbtn" id="accBtn" hidden>Spara inloggning</button>
     </div>
   </section>
 
@@ -838,6 +839,35 @@ body.madding nav.tabs{display:none}
     <label for="mv-name">Eller ny lista</label>
     <input id="mv-name" autocomplete="off" placeholder="T.ex. Asienlivs">
     <div class="acts"><button type="button" class="btn" id="mv-x">Avbryt</button><button class="btn pri" id="mv-ok">Skapa och flytta</button></div>
+  </form>
+</div>
+<div class="sheet-bg" id="startbg">
+  <div class="sheet" id="startsh" role="dialog" aria-modal="true" aria-labelledby="st-t">
+    <h5 id="st-t">Välkommen till OK, done</h5>
+    <div id="st-val">
+      <p class="qp-in">Delade listor för familjen: mat, saker att köpa och att göra.</p>
+      <button type="button" class="btn pri wide" id="st-ny">Jag är ny här</button>
+      <button type="button" class="btn wide" id="st-har">Jag har redan listor</button>
+    </div>
+    <form id="st-in" hidden>
+      <p class="qp-in">Logga in med e-posten och lösenordet du sparade i appen.</p>
+      <label for="st-e">E-post</label><input id="st-e" type="email" name="email" autocomplete="username" inputmode="email" autocapitalize="off" spellcheck="false" enterkeyhint="next">
+      <label for="st-p">Lösenord</label><input id="st-p" type="password" name="password" autocomplete="current-password" enterkeyhint="go">
+      <p class="fel" id="st-fel" role="alert" hidden></p>
+      <p class="tips">Glömt lösenordet? Be den som sköter appen om ett nytt. Har du aldrig sparat någon inloggning, välj Tillbaka och Jag är ny här, och be den som delar listan att dela den med dig igen.</p>
+      <div class="acts"><button type="button" class="btn" id="st-back">Tillbaka</button><button class="btn pri" id="st-ok">Logga in</button></div>
+    </form>
+  </div>
+</div>
+<div class="sheet-bg" id="accbg">
+  <form class="sheet" id="acc" role="dialog" aria-modal="true" aria-labelledby="acc-t">
+    <h5 id="acc-t">Spara inloggning</h5>
+    <p class="qp-in" id="acc-p0"></p>
+    <div id="acc-ew"><label for="acc-e">E-post</label><input id="acc-e" type="email" name="email" autocomplete="username" inputmode="email" autocapitalize="off" spellcheck="false" enterkeyhint="next"></div>
+    <label for="acc-p" id="acc-pl">Välj ett lösenord</label><input id="acc-p" type="password" name="new-password" autocomplete="new-password" enterkeyhint="done">
+    <p class="tips">Minst 8 tecken. Din iPhone kan spara det åt dig.</p>
+    <p class="fel" id="acc-fel" role="alert" hidden></p>
+    <div class="acts"><button type="button" class="btn" id="acc-x">Avbryt</button><button class="btn pri" id="acc-ok">Spara</button></div>
   </form>
 </div>
 <div class="sheet-bg" id="welbg">
@@ -2727,8 +2757,51 @@ const makeSampler=()=>({json:async(prompt,o)=>{
  if(error){const st=error.context&&error.context.status;if(st===404||st===403){sampler=null;const e=new Error('ingen ai');e.code='not_granted';throw e}throw error}
  return data&&data.result}});
 
+// startsida: ny här eller logga in (innan appen skapar en ny anonym användare)
+let isAnon=true;
+const startChoice=()=>new Promise(res=>{const bg=$('startbg');$('st-val').hidden=false;$('st-in').hidden=true;$('st-fel').hidden=true;bg.classList.add('on');
+ $('st-ny').onclick=()=>{bg.classList.remove('on');res({})};
+ $('st-har').onclick=()=>{$('st-val').hidden=true;$('st-in').hidden=false;setTimeout(()=>$('st-e').focus(),50)};
+ $('st-back').onclick=()=>{$('st-val').hidden=false;$('st-in').hidden=true};
+ $('st-in').onsubmit=async e=>{e.preventDefault();const em=$('st-e').value.trim(),pw=$('st-p').value,fel=$('st-fel');fel.hidden=true;
+  if(!em||!pw){(em?$('st-p'):$('st-e')).focus();return}
+  $('st-ok').disabled=true;$('st-ok').textContent='Loggar in…';
+  try{const r=await sb.auth.signInWithPassword({email:em,password:pw});
+   if(r.error){fel.textContent=r.error.code==='invalid_credentials'||/invalid login/i.test(r.error.message||'')?'Fel e-post eller lösenord.':/fetch|network/i.test(r.error.message||'')?'Ingen anslutning. Försök igen när du har nät.':'Det gick inte att logga in: '+(r.error.message||'okänt fel');fel.hidden=false;return}
+   bg.classList.remove('on');res({session:r.data.session})}
+  finally{$('st-ok').disabled=false;$('st-ok').textContent='Logga in'}}});
+// spara inloggning: e-post och lösenord på den användare man redan är, så att id och listor behålls
+const drawAcc=()=>{const b=$('accBtn');if(!b)return;b.hidden=mode!=='db'&&!sb;b.textContent=isAnon?'Spara inloggning':'Byt lösenord'};
+$('accBtn').onclick=async()=>{if(!sb)return;let email='';try{const{data}=await sb.auth.getUser();const u=data&&data.user;email=u&&u.email||'';isAnon=!email}catch(e){}
+ $('acc-t').textContent=isAnon?'Spara inloggning':'Byt lösenord';
+ $('acc-p0').textContent=isAnon?'Då kan du logga in igen om du byter telefon eller tar bort appen från hemskärmen, och har kvar dina listor.':'Du är inloggad som '+email+'.';
+ $('acc-x').textContent='Avbryt';accPrompt=false;$('acc-ew').hidden=!isAnon;$('acc-e').value=email;$('acc-p').value='';$('acc-pl').textContent=isAnon?'Välj ett lösenord':'Nytt lösenord';$('acc-fel').hidden=true;
+ $('accbg').classList.add('on');setTimeout(()=>(isAnon?$('acc-e'):$('acc-p')).focus(),50)};
+let accPrompt=false,arrived=false;
+$('acc-x').onclick=()=>{$('accbg').classList.remove('on');if(accPrompt)lsSet('okd.accLater',String(Date.now()));accPrompt=false};
+// den som redan är inne utan inloggning får frågan när appen startar (Senare = fråga igen om tre dagar)
+const promptAcc=()=>{if(!isAnon||arrived||mode!=='db'||!hh||document.querySelector('.sheet-bg.on'))return;
+ if(Date.now()-(+lsGet('okd.accLater')||0)<3*864e5)return;
+ $('accBtn').onclick().then(()=>{accPrompt=true;$('acc-x').textContent='Senare';$('acc-t').textContent='Skapa ett lösenord';
+  $('acc-p0').textContent='Spara en e-post och ett lösenord, så kan du logga in igen och ha kvar dina listor om du byter telefon eller tar bort appen från hemskärmen.'})};
+$('acc').onsubmit=async e=>{e.preventDefault();const em=$('acc-e').value.trim(),pw=$('acc-p').value,fel=$('acc-fel');fel.hidden=true;
+ const bad=t=>{fel.textContent=t;fel.hidden=false};
+ if(isAnon&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em))return bad('Skriv en e-postadress.');
+ if(pw.length<8)return bad('Lösenordet behöver vara minst 8 tecken.');
+ $('acc-ok').disabled=true;
+ try{
+  if(isAnon){const r=await sb.auth.updateUser({email:em});
+   if(r.error)return bad(r.error.code==='email_exists'||/already/i.test(r.error.message||'')?'Den e-posten används redan. Välj en annan.':'Det gick inte att spara: '+(r.error.message||'okänt fel'));
+   const u=r.data&&r.data.user;if(u&&!u.email)return bad('E-posten väntar på bekräftelse i Supabase. Stäng av "Confirm email" där och försök igen.')}
+  const r2=await sb.auth.updateUser({password:pw});
+  if(r2.error)return bad(/weak|short|characters/i.test(r2.error.message||'')?'Lösenordet är för enkelt. Välj ett längre.':'Det gick inte att spara lösenordet: '+(r2.error.message||'okänt fel'));
+  try{await sb.auth.refreshSession()}catch(e){}
+  const was=isAnon;isAnon=false;accPrompt=false;drawAcc();$('accbg').classList.remove('on');
+  aiNote(was?'✓ Inloggningen är sparad. Välj Jag har redan listor om du behöver logga in igen.':'✓ Lösenordet är bytt.')}
+ finally{$('acc-ok').disabled=false}};
+
 // välkomst / inbjudan
-const welcome=(invited)=>new Promise(res=>{
+const welcome=(invited)=>new Promise(res=>{arrived=true;
  const bg=$('welbg'),f=$('wel');$('wel-t').textContent=invited?'Du är inbjuden till OK, done':'Välkommen till OK, done';
  $('wel-p').textContent=invited?'Skriv ditt namn. Sedan ser du de listor som delas med dig, och du väljer själv vem som ser dina egna listor.':'Skriv ditt namn. Sedan kan du bjuda in familjen med en länk och välja vem som ser varje lista.';
  $('wel-hw').hidden=!!invited;$('wel-n').value=lsGet(NKEY)||'';bg.classList.add('on');setTimeout(()=>$('wel-n').focus(),50);
@@ -2766,16 +2839,19 @@ const start0=async()=>{
  try{
   if(!sb)sb=window.supabase.createClient(CFG.url,CFG.key,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});
   let{data:{session}}=await sb.auth.getSession();
-  if(!session){const r=await sb.auth.signInAnonymously();if(r.error)throw r.error;session=r.data.session}
+  if(!session){clearTimeout(timer);arrived=true;const ch=await startChoice();if(ch.session)session=ch.session;else{const r=await sb.auth.signInAnonymously();if(r.error)throw r.error;session=r.data.session}}
+  isAnon=!session.user||session.user.is_anonymous!==false&&!session.user.email;drawAcc();
   if(booted&&meId&&session.user.id!==meId){/* annan användare än i cachen */}
   meId=session.user.id;
   const standalone=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
   const urlCode=qs.get('hem'),urlName=standalone?qs.get('jag'):null;if(urlName&&!lsGet(NKEY))lsSet(NKEY,urlName.slice(0,40));
   const code=urlCode||lsGet(HKEY);
   // redan medlem?
-  const{data:mine,error:mErr}=await sb.from('members').select('household_id,households(id,code,name)').eq('user_id',meId);
+  const{data:mine,error:mErr}=await sb.from('members').select('household_id,name,households(id,code,name)').eq('user_id',meId);
   if(mErr)throw mErr;
   const hh0=hh;hh=((mine||[]).map(m=>m.households).find(h=>h&&(!code||h.code===code)))||null;
+  if(!hh&&code&&(mine||[]).length&&!isAnon)hh=(mine.find(m=>m.households)||{}).households||null;// inloggad men med en annan länk: ta hushållet man redan är med i
+  {const me0=hh&&(mine||[]).find(m=>m.households&&m.households.id===hh.id);if(me0&&me0.name&&!lsGet(NKEY))lsSet(NKEY,me0.name)}
   if(!hh){
    const nm=lsGet(NKEY);let w=nm?{name:nm,hname:''}:null;
    if(code){if(!w)w=await welcome(true);const{data,error}=await sb.rpc('join_household',{hh_code:code,member_name:w.name});
@@ -2793,6 +2869,7 @@ const start0=async()=>{
   sampler=makeSampler();
   await loadMembers();
   subscribe();flushSoon(0);
+  setTimeout(promptAcc,1200);
  }catch(e){console.warn(e);clearTimeout(timer);if(hh&&mode==='db'&&booted){goOffline();return}goLocal('Kunde inte ansluta: listorna sparas bara på den här enheten just nu')}
 };
 renderChips();render();
