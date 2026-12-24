@@ -665,6 +665,14 @@ body.madding nav.tabs{display:none}
 .stores .sym,.stores .mat{width:32px!important;height:32px!important;flex:none}
 .storehint{margin:18px 0 4px!important;font-size:15px}
 .shopg h4 .sym,.shopg h4 .mat{width:24px!important;height:24px!important;flex:none;margin-right:8px;vertical-align:-5px}
+.btn.wide{width:100%;margin-top:10px}
+.sheet .fel{margin:10px 0 0;color:light-dark(#b3261e,#ff8a80);font-weight:600}
+.hemfot .invbtn+.invbtn{margin-left:8px}
+#stores-w .avd{line-height:1.05;margin-bottom:8px}
+#stores-w .stsub{margin:0 0 14px}
+.stores button small{margin-left:0!important}
+.stores .splatta{width:52px;height:52px;flex:none;display:grid;place-items:end center;background:var(--c);padding-top:8px}
+.stores .splatta .sym,.stores .splatta .mat{width:40px!important;height:40px!important}
 </style>
 
 </head>
@@ -1377,6 +1385,7 @@ const itemSym=(i,size)=>{if(listType(itemList(i))!=='mat')return'';const d=CATIX
 const nameSym=(n,c,size)=>{const d=CATIX.indexOf(c);return OK.bild(n||'',d<0?10:d,size||36)};
 const sugDot=nd=>CATIX.includes(nd.c)||!String(nd.c||'').startsWith('k_')?`<span class="sdot">${nameSym(nd.n,nd.c,30)}</span>`:`<span class="dot" style="--c:${hex(nd.col)}">${esc(nd.e)}</span>`;
 const SHOPSYM={'Blomsterbutik':'blomma','Partybutik':'tuta','Byggvaruhus':'hammare','Elektronikbutik':'paket','Inredningsbutik':'soffa','Klädbutik':'troja','Bokhandel':'bok','Mataffär':'kasse','Apotek':'apotek','Övriga butiker':'paket'},SHOPMAT={'Systembolaget':'vin','Asienlivs':'soja','Fiskhandlare':'fisk','Bageri':'brod','Saluhall':'ost','Torget':'jordgubb'};
+const shopCol=st=>{st=st||SHOP0;if(st===SHOP0)return 1;let h=0;for(const ch of st)h=(h*31+ch.charCodeAt(0))%997;return 2+h%4};
 const shopSym=(st,size)=>{st=st||SHOP0;if(SHOPMAT[st]&&OK.MAT[SHOPMAT[st]])return OK.rita(OK.MAT[SHOPMAT[st]][1],size||28);return symSvg(SHOPSYM[st]||'kasse','liten')};
 const lng=t=>Math.max(0,...String(t).split(/\s+/).map(x=>x.length))>13?' lng':'';
 const listType=id=>(S.lists[id]&&S.lists[id].type)||'mat';
@@ -1695,7 +1704,7 @@ const storeStats=()=>{const m={};Object.entries(S.items).forEach(([id,i])=>{if(i
 const openStore=st=>{storeView=st;if(selMode&&typeof endSel==='function')endSel();go('list');renderList();$('rows').scrollIntoView&&document.querySelector('.list').scrollTo(0,0)};
 const renderStores=()=>{const m=storeStats(),ks=Object.keys(m).sort((a,b)=>m[b].n-m[a].n||a.localeCompare(b,'sv'));
  $('stores-w').hidden=!ks.length||allLists().length<2;
- $('stores').innerHTML=ks.map(st=>`<button type="button" data-store="${esc(st)}"><span>${esc(st)} <small>${m[st].n}${m[st].lists.size>1?' · '+m[st].lists.size+' listor':''}</small></span>${shopSym(st)}</button>`).join('')};
+ $('stores').innerHTML=ks.map(st=>`<button type="button" data-store="${esc(st)}"><span>${esc(st)}<small>${m[st].n}${m[st].lists.size>1?' · '+m[st].lists.size+' listor':''}</small></span><span class="splatta" style="${kst(shopCol(st))}">${shopSym(st,36)}</span></button>`).join('')};
 const renderStore=()=>{
  const st=storeView,its=storeItems(st),done=its.filter(i=>i.done),show=hideDone?its.filter(i=>!i.done):its;
  document.body.classList.add('storev');
