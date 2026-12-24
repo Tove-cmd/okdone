@@ -1811,8 +1811,9 @@ $('lshare').onclick=()=>openShare(curList);
 const repaired=new Set();let repT=null;
 // nya designen: listor och tillfällen som saknar färg eller symbol får det en gång (gamla fält lämnas kvar)
 const ensureLook=()=>{const used=[];for(const[id]of allLists()){const l=S.lists[id];
-  if(l&&l.c!=null&&symOK(l.s)){used.push(l.c);continue}if(repaired.has('look'+id)){used.push(listCol(id));continue}repaired.add('look'+id);
-  const base=l||{name:listName(id),at:id==='main'?0:Date.now(),type:listType(id)},c=base.c!=null?base.c:nyFarg(used);used.push(c);
+  if(!l)continue;// en lista som inte syns här (privat för någon annan) rörs aldrig
+  if(l.c!=null&&symOK(l.s)){used.push(l.c);continue}if(repaired.has('look'+id)){used.push(listCol(id));continue}repaired.add('look'+id);
+  const base=l,c=base.c!=null?base.c:nyFarg(used);used.push(c);
   write('lists',id,{...base,c,s:symOK(base.s)?base.s:(OK.gissa(base.name||'')||TSYM[base.type||'mat']),e:base.e||0})}
  const mu=[];for(const m of menuList()){if(m.c!=null&&symOK(m.s)){mu.push(m.c);continue}if(repaired.has('look'+m.id)){mu.push(menuCol(m.id));continue}repaired.add('look'+m.id);
   const{id,...d}=m,c=d.c!=null?d.c:nyFarg(mu.length?mu:[2]);mu.push(c);write('menus',id,{...d,c,s:symOK(d.s)?d.s:(OK.gissa(d.name||'')||'gryta'),e:d.e||0})}};
