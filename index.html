@@ -507,7 +507,7 @@ body:not([data-v=lists]) .lov,body:not([data-v=home]) .home,body:not([data-v=pic
 /* flytande meny */
 nav.tabs{position:fixed;z-index:4;left:50%;right:auto;translate:-50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));display:flex;gap:10px;align-items:center;background:none;border:0;backdrop-filter:none;-webkit-backdrop-filter:none;padding:0;transition:translate .2s}
 nav.tabs .tabw{display:flex;background:var(--card);border:1px solid var(--line);box-shadow:var(--sh);padding:5px;transition:opacity .2s}
-nav.tabs .tabw button{display:grid;justify-items:center;align-content:center;gap:1px;width:92px;height:54px;min-height:0;font-size:13px;font-weight:650;color:var(--mute);flex:none}
+nav.tabs .tabw button{display:grid;justify-items:center;align-content:center;gap:1px;width:80px;height:54px;min-height:0;font-size:13px;font-weight:650;color:var(--mute);flex:none}
 nav.tabs .tabw button svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:square}
 nav.tabs .tabw button[aria-current=true]{background:var(--ink);color:var(--bg)}
 nav.tabs sup{background:var(--or);color:#141414;font-size:11px;font-weight:700;padding:0 5px;margin-left:3px}
@@ -680,6 +680,12 @@ body.madding nav.tabs{display:none}
 .kanbacka .sheet>h5{padding-left:64px}
 .sug .rawrow{gap:12px}.sug .rawrow .rplus{flex:none;width:30px;height:30px;display:grid;place-items:center;font-size:24px;font-weight:500;background:var(--ink);color:var(--bg)}
 .sug .rawrow b{font-weight:700}
+
+#mersh h5{padding-right:60px}
+.mersync{margin:14px 0 0;font-size:14px}
+.fargval{display:flex;gap:8px;margin:0 0 16px}
+.fargval button{flex:1;height:44px;min-height:0;padding:0;background:var(--c);border:3px solid transparent;border-radius:0}
+.fargval button[aria-pressed=true]{border-color:var(--ink);box-shadow:inset 0 0 0 2px var(--bg)}
 </style>
 
 </head>
@@ -701,12 +707,12 @@ body.madding nav.tabs{display:none}
     <p class="hint" id="hint" hidden></p><p class="pendn pendh" hidden></p>
     </div></div>
     <div class="ov" id="ov"></div>
-    <button type="button" class="band liten tyst" id="newList"><span class="w"><span><b class="h2">Ny lista</b></span><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg></span></button>
-    <button type="button" class="band liten tyst2" data-go="hist"><span class="w"><span><b class="h2">Historik</b></span><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v4H3zM5 9h14v11H5zM10 13h4"/></svg></span></button>
+    <button type="button" class="band liten tyst" id="newList" hidden><span class="w"><span><b class="h2">Ny lista</b></span><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg></span></button>
+    <button type="button" class="band liten tyst2" data-go="hist" hidden><span class="w"><span><b class="h2">Arkiv</b></span><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v4H3zM5 9h14v11H5zM10 13h4"/></svg></span></button>
     <div class="w hemfot">
     <div id="stores-w" hidden><h2 class="avd">Butiker</h2><p class="sub stsub">Allt som ska köpas i en butik, från alla listor.</p><div class="stores" id="stores"></div></div>
     <p class="sync" id="sync"><i></i><span>Ansluter…</span></p>
-    <button type="button" class="btn invbtn" id="invBtn">Bjud in familjen</button>
+    <button type="button" class="btn invbtn" id="invBtn" hidden>Bjud in familjen</button>
     <button type="button" class="btn invbtn" id="accBtn" hidden>Spara inloggning</button>
     </div>
   </section>
@@ -757,8 +763,8 @@ body.madding nav.tabs{display:none}
     </div>
   </section>
 
-  <section class="pane hist" aria-label="Historik">
-    <div class="toppen k0"><div class="w"><button type="button" class="sq hback" data-go="home" aria-label="Till listorna"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h1>Historik</h1><p class="tsub">Avslutade listor sparas här, så att du kan använda dem igen. Stjärnmärk de du använder ofta.</p></div></div>
+  <section class="pane hist" aria-label="Arkiv">
+    <div class="toppen k0"><div class="w"><button type="button" class="sq hback" data-go="home" aria-label="Till listorna"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h1>Arkiv</h1><p class="tsub">Avslutade listor sparas här, så att du kan använda dem igen. Stjärnmärk de du använder ofta.</p></div></div>
     <div class="w"><div id="tpls"></div></div>
   </section>
 </div>
@@ -766,6 +772,7 @@ body.madding nav.tabs{display:none}
 <nav class="tabs" aria-label="Huvudmeny"><div class="tabw">
   <button data-go="home" aria-current="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h1M9 6h11M4 12h1M9 12h11M4 18h1M9 18h11"/></svg><span>Listor<sup id="badge" hidden></sup></span></button>
   <button data-go="meny"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3v8M5 3v5a2 2 0 0 0 4 0V3M7 11v10M17 21V3c-2.2 1.2-3 4-3 7v3h3"/></svg>Meny</button>
+  <button type="button" id="merBtn" aria-haspopup="dialog" aria-current="false"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>Mer</button>
  </div><button type="button" id="plus" aria-label="Lägg till"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg></button></nav>
 
 <div class="sheet-bg" id="sheetbg">
@@ -778,7 +785,7 @@ body.madding nav.tabs{display:none}
       <div class="units" id="sh-units"></div>
       <div class="presets" id="sh-pre"></div>
     </div>
-    <div id="sh-emow" hidden><div class="lab">Symbol</div><p class="tips">Följer namnet du skriver. Tryck på en annan om du vill välja själv.</p><div class="symval" id="sh-emo"></div></div>
+    <div id="sh-emow" hidden><div class="lab">Färg</div><div class="fargval" id="sh-col"></div><div class="lab">Symbol</div><p class="tips">Följer namnet du skriver. Tryck på en annan om du vill välja själv.</p><div class="symval" id="sh-emo"></div></div>
     <button type="button" class="back" id="sh-imp" style="margin-top:12px" hidden>⤓ Eller importera en inköpslista (t.ex. från ReciMe)</button>
     <div id="sh-namew"><label for="sh-name">Namn</label>
     <input id="sh-name" autocomplete="off" enterkeyhint="done"></div>
@@ -844,6 +851,17 @@ body.madding nav.tabs{display:none}
     <input id="mv-name" autocomplete="off" placeholder="T.ex. Asienlivs">
     <div class="acts"><button type="button" class="btn" id="mv-x">Avbryt</button><button class="btn pri" id="mv-ok">Skapa och flytta</button></div>
   </form>
+</div>
+<div class="sheet-bg" id="merbg">
+  <div class="sheet" id="mersh" role="dialog" aria-modal="true" aria-labelledby="mer-t">
+    <button type="button" class="sq shx" id="mer-x" aria-label="Stäng"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button><h5 id="mer-t">Mer</h5>
+    <div class="acts1">
+      <button type="button" class="btn" data-m="hist"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v4H3zM5 9h14v11H5zM10 13h4"/></svg><span>Arkiv<small>Avslutade listor, att använda igen</small></span></button>
+      <button type="button" class="btn" data-m="inv"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 11a4 4 0 1 0-8 0M4 21c0-4 3.6-6 8-6s8 2 8 6"/></svg><span>Bjud in familjen</span></button>
+      <button type="button" class="btn" data-m="acc"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11V8a5 5 0 0 1 10 0v3M5 11h14v10H5z"/></svg><span id="mer-acc">Spara inloggning</span></button>
+    </div>
+    <p class="sync mersync" id="mer-sync"></p>
+  </div>
 </div>
 <div class="sheet-bg" id="startbg">
   <div class="sheet" id="startsh" role="dialog" aria-modal="true" aria-labelledby="st-t">
@@ -919,7 +937,7 @@ body.madding nav.tabs{display:none}
   <div class="sheet" id="symsh" role="dialog" aria-modal="true" aria-labelledby="sym-t">
     <h5 id="sym-t">Välj symbol</h5>
     <button type="button" class="btn" id="sym-auto" style="width:100%;margin-bottom:16px" hidden>Låt namnet bestämma</button>
-    <div class="symval" id="sym-g"></div>
+    <div class="lab">Färg</div><div class="fargval" id="sym-col"></div><div class="lab">Symbol</div><div class="symval" id="sym-g"></div>
     <div class="acts"><span></span><button type="button" class="btn" id="sym-x">Avbryt</button></div>
   </div>
 </div>
@@ -928,12 +946,12 @@ body.madding nav.tabs{display:none}
     <button type="button" class="sq shx" data-a="x" aria-label="Stäng"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button><h5 id="ash-t">Lista</h5>
     <div class="acts1">
       <button type="button" class="btn" data-a="ren"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg><span>Byt namn</span></button>
-      <button type="button" class="btn" data-a="sym"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM17 13l4 7h-8zM14 4h6v6h-6zM4 14h6v6H4z"/></svg><span>Byt symbol</span></button>
+      <button type="button" class="btn" data-a="sym"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM17 13l4 7h-8zM14 4h6v6h-6zM4 14h6v6H4z"/></svg><span>Byt symbol och färg</span></button>
       <button type="button" class="btn" data-a="share"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5M5 13v8h14v-8"/></svg><span>Vem ser listan?<small></small></span></button>
       <button type="button" class="btn" data-a="sel"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h1M9 6h11M4 12h1M9 12h11M4 18h1M9 18h11"/></svg><span>Välj varor att flytta</span></button>
       <button type="button" class="btn" data-a="split"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9l2-5h14l2 5M4 9v11h16V9M9 20v-6h6v6"/></svg><span>Dela upp på butiker</span></button>
       <button type="button" class="btn" data-a="imp"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg><span>Importera varor<small>Till exempel från ReciMe</small></span></button>
-      <button type="button" class="btn" data-a="arch"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v4H3zM5 9h14v11H5zM10 13h4"/></svg><span>Arkivera<small>Sparas i Historik</small></span></button>
+      <button type="button" class="btn" data-a="arch"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v4H3zM5 9h14v11H5zM10 13h4"/></svg><span>Arkivera<small>Sparas i Arkiv</small></span></button>
     </div>
   </div>
 </div>
@@ -1461,9 +1479,9 @@ const listType=id=>(S.lists[id]&&S.lists[id].type)||'mat';
 let matCur=null;try{matCur=localStorage.getItem('inkop.mat')}catch(e){}
 const buyLists=()=>{const L=allLists(),B=L.filter(([id])=>listLean(id)!=='todo');return B.length?B:L};
 const matTarget=()=>{if(listLean(curList)!=='todo')return curList;const L=buyLists();return(L.find(([id])=>id===matCur)||L[0]||['main'])[0]};
-const createList=(name,emo)=>{const type='mat';const id=uid();if(!S.lists.main)write('lists','main',{name:DEF_NAME,at:0,type:'mat'});
+const createList=(name,emo,col)=>{const type='mat';const id=uid();if(!S.lists.main)write('lists','main',{name:DEF_NAME,at:0,type:'mat'});
  const base=name||'Ny lista',taken=new Set(allLists().map(([,l])=>l.name));let n=base,i=2;while(!name&&taken.has(n))n=base+' '+i++;
- const sy=symOK(emo)?emo:OK.gissa(n)||TSYM[type],man=symOK(emo)&&emo!==(OK.gissa(n)||TSYM[type]);write('lists',id,{name:n,at:Date.now(),type,by:meId||'',s:sy,e:man?1:0,c:nyFarg(allLists().map(([x])=>listCol(x))),...(shareOn()?{sh:[window.OKD_ME]}:{})});return id};
+ const sy=symOK(emo)?emo:OK.gissa(n)||TSYM[type],man=symOK(emo)&&emo!==(OK.gissa(n)||TSYM[type]);write('lists',id,{name:n,at:Date.now(),type,by:meId||'',s:sy,e:man?1:0,c:col!=null&&col>=0&&col<6?col:nyFarg(allLists().map(([x])=>listCol(x))),...(shareOn()?{sh:[window.OKD_ME]}:{})});return id};
 const saveLocal=()=>{if(mode!=='local')return;try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}};
 const queue={};
 const write=(col,id,data)=>{
@@ -1472,7 +1490,7 @@ const write=(col,id,data)=>{
  if(mode==='db'){
   const k=col+'/'+id;
   const go=()=>{const ref=db.doc(k);return(data?ref.set(data,old):ref.delete(old)).catch(e=>{
-   if(e&&e.code==='quota_exceeded')toast('Lagringen är full: ta bort gamla mallar i historiken.');
+   if(e&&e.code==='quota_exceeded')toast('Lagringen är full: ta bort gamla listor i Arkiv.');
    else if(e&&e.code==='invalid_argument')toast('Du har bara läsrätt till den här listan.');
   })};
   queue[k]=(queue[k]||Promise.resolve()).then(go);
@@ -1668,7 +1686,7 @@ const finish=()=>{
  Object.keys(snap).forEach(id=>write('items',id,null));
  const old=Object.entries(S.templates).filter(([,x])=>!x.fav).sort((a,b)=>b[1].at-a[1].at).slice(40);
  old.forEach(([id])=>write('templates',id,null));
- toast(same?'Klart! Mallen "'+t.name+'" uppdaterad.':'Klart! '+(kvar?'Det ni handlat är sparat i historiken, resten ligger kvar.':'Listan sparad i historiken.'),()=>{
+ toast(same?'Klart! Mallen "'+t.name+'" uppdaterad.':'Klart! '+(kvar?'Det ni handlat är sparat i Arkiv, resten ligger kvar.':'Listan sparad i Arkiv.'),()=>{
   Object.entries(snap).forEach(([id,v])=>write('items',id,v));write('templates',tid,prevT);
  });
 };
@@ -1684,7 +1702,7 @@ const archiveList=id=>{
  Object.keys(snap).forEach(k=>write('items',k,null));
  if(id!=='main')write('lists',id,null);else write('lists','main',{...(prevL||{name:DEF_NAME,at:0,type:'mat'}),x:1});
  if(curList===id)leaveList(id);else render();
- toast(its.length?'"'+nm+'" arkiverad. Den finns i Historik.':'"'+nm+'" arkiverad.',()=>{if(prevL)write('lists',id,prevL);else if(id==='main')write('lists','main',{name:DEF_NAME,at:0,type:'mat'});Object.entries(snap).forEach(([k,v])=>write('items',k,v));if(tid)write('templates',tid,prevT);setCur(id)})};
+ toast(its.length?'"'+nm+'" arkiverad. Den finns i Arkiv.':'"'+nm+'" arkiverad.',()=>{if(prevL)write('lists',id,prevL);else if(id==='main')write('lists','main',{name:DEF_NAME,at:0,type:'mat'});Object.entries(snap).forEach(([k,v])=>write('items',k,v));if(tid)write('templates',tid,prevT);setCur(id)})};
 const useTemplate=id=>{
  const t=S.templates[id];if(!t)return;
  const before={...S.items};
@@ -2093,12 +2111,15 @@ $('mback').onclick=()=>openMenu(null);
 let symFor=null;
 const symOrder=()=>{const k=Object.keys(OK.SYM);return['kasse','gryta',...k.filter(x=>x!=='kasse'&&x!=='gryta')]};
 const openSym=(kind,id)=>{clrBack();const x=kind==='menu'?S.menus[id]:S.lists[id]||{};symFor={kind,id};const cur=kind==='menu'?menuSym(x):listSym(id);
- $('sym-t').innerHTML=`Välj symbol<small>${esc(kind==='menu'?x.name:listName(id))}</small>`;$('sym-auto').hidden=!x.e;
- $('symsh').style.cssText=kst(kind==='menu'?menuCol(id):listCol(id));
+ $('sym-t').innerHTML=`Symbol och färg<small>${esc(kind==='menu'?x.name:listName(id))}</small>`;$('sym-auto').hidden=!x.e;
+ {const cc=kind==='menu'?menuCol(id):listCol(id);$('symsh').style.cssText=kst(cc);$('sym-col').innerHTML=fargRad(cc,'data-scol')}
  $('sym-g').innerHTML=symOrder().map(n=>`<button type="button" data-sym="${n}" aria-label="${esc(OK.SYM[n].n)}" aria-pressed="${n===cur}">${OK.sym(n)}</button>`).join('');$('symbg').classList.add('on')};
 const setSym=(n,auto)=>{if(!symFor)return;const{kind,id}=symFor;$('symbg').classList.remove('on');
  if(kind==='menu'){const m=S.menus[id];if(m)write('menus',id,{...m,s:auto?(OK.gissa(m.name)||'gryta'):n,e:auto?0:1})}
  else{const l={...(S.lists[id]||{name:listName(id),at:id==='main'?0:Date.now(),type:listType(id)})};l.s=auto?(OK.gissa(l.name)||TSYM[listType(id)]):n;l.e=auto?0:1;write('lists',id,l)}symFor=null;render()};
+$('sym-col').onclick=e=>{const b=e.target.closest('[data-scol]');if(!b||!symFor)return;const c=+b.dataset.scol,{kind,id}=symFor;
+ if(kind==='menu'){const m=S.menus[id];if(m)write('menus',id,{...m,c})}else{const l={...(S.lists[id]||{name:listName(id),at:id==='main'?0:Date.now(),type:listType(id)})};l.c=c;write('lists',id,l)}
+ $('symsh').style.cssText=kst(c);$('sym-col').innerHTML=fargRad(c,'data-scol');render()};
 $('sym-g').onclick=e=>{const b=e.target.closest('[data-sym]');if(b)setSym(b.dataset.sym)};
 $('sym-auto').onclick=()=>setSym(null,true);$('sym-x').onclick=()=>$('symbg').classList.remove('on');
 $('symbg').onclick=e=>{if(e.target===$('symbg'))$('symbg').classList.remove('on')};
@@ -2194,7 +2215,7 @@ $('mall').onclick=e=>{const b=e.target.closest('button');if(!b)return;
 };
 
 // ---------- vyer ----------
-const go=v=>{document.body.classList.remove('undan');if(v!=='list')storeView=null;if(v!=='list'&&selMode){selMode=false;selSet.clear();drawSel();renderList()}document.body.dataset.v=v;document.querySelectorAll('[data-go]').forEach(b=>b.setAttribute('aria-current',b.dataset.go===v||(['list','lists','hist','pick'].includes(v)&&b.dataset.go==='home'&&!!b.closest('nav.tabs'))));if(typeof paintBody==='function')paintBody()};
+const go=v=>{document.body.classList.remove('undan');if(v!=='list')storeView=null;if(v!=='list'&&selMode){selMode=false;selSet.clear();drawSel();renderList()}document.body.dataset.v=v;document.querySelectorAll('[data-go]').forEach(b=>b.setAttribute('aria-current',b.dataset.go===v||(['list','lists','pick'].includes(v)&&b.dataset.go==='home'&&!!b.closest('nav.tabs'))));{const mb=$('merBtn');if(mb)mb.setAttribute('aria-current',v==='hist')}if(typeof paintBody==='function')paintBody()};
 document.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b)go(b.dataset.go)});
 $('stores').onclick=e=>{const b=e.target.closest('[data-store]');if(b)openStore(b.dataset.store)};
 ['ov','ov2'].forEach(k=>{const el=$(k);if(!el)return;
@@ -2606,7 +2627,7 @@ $('lverk').onclick=e=>{const b=e.target.closest('[data-dn]');if(b&&(b.dataset.dn
 $('plus').onclick=()=>{const v=document.body.dataset.v;
  if(v==='list'&&storeView==null)return openAdd();
  if(v==='meny'&&typeof menuPlus==='function')return menuPlus();
- if(v!=='home')go('home');const f=$('free');f.scrollIntoView({block:'center'});f.focus()};
+ openSheet(null,'new')};
 $('ladd').addEventListener('blur',()=>setTimeout(()=>{const a=document.activeElement;if(a===$('ladd')||$('qbar').contains(a)||qOpen||qPick||qEdit)return;
  if(qHost==='list'&&lastAdded){lastAdded=null;drawQbar()}if(!$('ladd').value.trim())document.body.classList.remove('laddopen')},150));
 $('ladd').addEventListener('focus',()=>document.body.classList.add('ltyping'));$('ladd').addEventListener('blur',()=>document.body.classList.remove('ltyping'));
@@ -2637,9 +2658,13 @@ const LEMOS=['🛒','🛍️','✅','🥕','🍝','🍷','🎉','🎄','🐣','�
 let newEmo=null;
 let newSymMan=false;
 const autoSym=()=>OK.gissa($('sh-name').value)||TSYM[listType(cur)]||'kasse';
-const drawEmos=()=>{const curS=newSymMan&&symOK(newEmo)?newEmo:autoSym();newEmo=curS;$('sh-emow').style.cssText=kst(cur==='__new'?nyFarg(allLists().map(([x])=>listCol(x))):listCol(cur));
+let newCol=null;// vald färg (null = appens förslag)
+const shCol=()=>newCol!=null?newCol:cur==='__new'?nyFarg(allLists().map(([x])=>listCol(x))):listCol(cur);
+const fargRad=(sel,attr)=>FARGORD.map(c=>`<button type="button" ${attr}="${c}" aria-pressed="${c===sel}" aria-label="Färg ${c+1}" style="${kst(c)}"></button>`).join('');
+const drawEmos=()=>{const curS=newSymMan&&symOK(newEmo)?newEmo:autoSym();newEmo=curS;const cc=shCol();$('sh-emow').style.cssText=kst(cc);$('sheet').style.cssText=kst(cc);$('sh-col').innerHTML=fargRad(cc,'data-col');
  $('sh-emo').innerHTML=symOrder().map(n=>`<button type="button" data-emo="${n}" aria-pressed="${n===curS}" aria-label="${esc(OK.SYM[n].n)}">${OK.sym(n)}</button>`).join('')};
 $('sh-name').addEventListener('input',()=>{if(listMode&&!newSymMan)drawEmos()});
+$('sh-col').onclick=e=>{const b=e.target.closest('[data-col]');if(!b)return;newCol=+b.dataset.col;drawEmos()};
 $('sh-emo').onclick=e=>{const b=e.target.closest('[data-emo]');if(!b)return;newEmo=b.dataset.emo;newSymMan=true;drawEmos()};
 let fromHome=false;
 const placeName=first=>{const w=$('sh-namew');if(first)$('sh-fr').after(w);else $('sh-shopw').before(w);$('sh-imp').hidden=true};
@@ -2647,9 +2672,9 @@ const placeName=first=>{const w=$('sh-namew');if(first)$('sh-fr').after(w);else 
 const fitVV=()=>{const v=window.visualViewport;if(!v)return;const r=document.documentElement.style;r.setProperty('--vvh',v.height+'px');r.setProperty('--vvt',v.offsetTop+'px')};
 if(window.visualViewport){visualViewport.addEventListener('resize',fitVV);visualViewport.addEventListener('scroll',fitVV);fitVV()}
 document.addEventListener('focusin',e=>{const t=e.target;if(t.matches&&t.matches('input,textarea,select')&&t.closest('.sheet'))setTimeout(()=>{fitVV();t.scrollIntoView({block:'nearest'})},350)});
-const openSheet=(id,kind)=>{$('sh-name').placeholder='';$('sh-kindw').hidden=true;clrBack();fromHome=false;placeName(kind==='new'||kind==='list');
+const openSheet=(id,kind)=>{$('sheet').style.cssText='';$('sh-name').placeholder='';$('sh-kindw').hidden=true;clrBack();fromHome=false;placeName(kind==='new'||kind==='list');
  if(kind==='new'){$('sh-fr').hidden=true;listMode=true;tplMode=false;cur='__new';$('sh-t').textContent='Ny lista';$('sh-name').value='';$('sh-name').placeholder='Till exempel Handla till helgen';$('sh-frzw').hidden=true;
-  $('sh-qty').hidden=$('sh-catw').hidden=$('sh-del').hidden=true;$('sh-imp').hidden=false;$('sh-shopw').hidden=true;newEmo=null;newSymMan=false;$('sh-emow').hidden=false;drawEmos();$('sheetbg').classList.add('on');setTimeout(()=>$('sh-name').focus(),30);return}
+  $('sh-qty').hidden=$('sh-catw').hidden=$('sh-del').hidden=true;$('sh-imp').hidden=false;$('sh-shopw').hidden=true;newEmo=null;newSymMan=false;newCol=null;$('sh-emow').hidden=false;drawEmos();$('sheetbg').classList.add('on');setTimeout(()=>$('sh-name').focus(),30);return}
  listMode=kind==='list';const isTpl=!!kind;tplMode=isTpl&&!listMode;cur=id;shCatWas=null;
  const o=listMode?{name:listName(id)}:tplMode?S.templates[id]:S.items[id];if(!o)return;
  $('sh-t').textContent=listMode?'Byt namn':tplMode?'Byt namn på mall':isAsk(o)&&o.ask.raw||o.name;
@@ -2657,7 +2682,7 @@ const openSheet=(id,kind)=>{$('sh-name').placeholder='';$('sh-kindw').hidden=tru
  {const fr=!isTpl?(o.fr||[]).filter(f=>norm(f)!==norm(o.name)):[];$('sh-fr').hidden=!fr.length;$('sh-fr').textContent=fr.length?'Till '+fr.join(', '):''}
  shFz=null;$('sh-frzw').hidden=true;
  $('sh-emow').hidden=!listMode;$('sh-shopw').hidden=true;
-if(listMode){const L0=S.lists[id];newSymMan=!!(L0&&L0.e);newEmo=L0&&symOK(L0.s)?L0.s:null;drawEmos()}
+if(listMode){const L0=S.lists[id];newCol=null;newSymMan=!!(L0&&L0.e);newEmo=L0&&symOK(L0.s)?L0.s:null;drawEmos()}
  $('sh-qty').hidden=$('sh-catw').hidden=isTpl;$('sh-del').hidden=tplMode;
  $('sh-del').textContent=listMode?'Arkivera listan':'Ta bort';
  if(!isTpl){shShop=storeOf(o)||SHOP0;$('sh-cat').innerHTML=catOpts(kindOf(o)==='todo'?'ovrigt':CAT[o.cat]?o.cat:'ovrigt');q=o.qty||1;unit=UNITS[o.unit]?o.unit:'st';shKind=isAsk(o)?null:kindOf(o);drawShKind()}
@@ -2729,11 +2754,11 @@ $('sh-del').onclick=()=>{
  const id=cur,prev=S.items[id];closeSheet();write('items',id,null);toast(prev.name+' borttagen.',()=>write('items',id,prev))};
 $('sheet').onsubmit=e=>{
  e.preventDefault();const name=cap($('sh-name').value.trim());if(!name&&cur==='__new')return $('sh-name').focus();if(!name||!cur)return closeSheet();
- if(listMode&&cur==='__new'){const id=createList(name,newEmo);
+ if(listMode&&cur==='__new'){const id=createList(name,newEmo,newCol);
   if(qMoveNew&&lastAdded){qMoveNew=false;closeSheet();qMove(id);return}
   if(fromHome){fromHome=false;closeSheet();setTarget(id);const txt=$('free').value.trim();if(txt)addTo({id},$('free').value);else $('free').focus();return}
   setCur(id);closeSheet();return go('list')}
- if(listMode){const L0=S.lists[cur]||{at:cur==='main'?0:Date.now(),type:'mat'};write('lists',cur,{...L0,name,s:newSymMan?newEmo:(OK.gissa(name)||TSYM[L0.type||'mat']),e:newSymMan?1:0,...(L0.c==null?{c:listCol(cur)}:{})})}
+ if(listMode){const L0=S.lists[cur]||{at:cur==='main'?0:Date.now(),type:'mat'};write('lists',cur,{...L0,name,s:newSymMan?newEmo:(OK.gissa(name)||TSYM[L0.type||'mat']),e:newSymMan?1:0,c:newCol!=null?newCol:(L0.c!=null?L0.c:listCol(cur))})}
  else if(tplMode)write('templates',cur,{...S.templates[cur],name});
  else if(shKind==='todo'||!shKind){const o=S.items[cur],var0=kindOf(o)==='todo';
   if(!shKind)write('items',cur,norm(name)===norm(o.name)?o:{...o,name,ask:{...o.ask,raw:name}});
@@ -2862,6 +2887,10 @@ const makeSampler=()=>({json:async(prompt,o)=>{
 
 // startsida: ny här eller logga in (innan appen skapar en ny anonym användare)
 let isAnon=true;
+const openMer=()=>{drawAcc();const sy=$('sync');$('mer-sync').innerHTML=sy?sy.innerHTML:'';$('merbg').classList.add('on')};
+$('merBtn').onclick=openMer;$('mer-x').onclick=()=>$('merbg').classList.remove('on');$('merbg').onclick=e=>{if(e.target===$('merbg'))$('merbg').classList.remove('on')};
+$('mersh').querySelector('.acts1').onclick=e=>{const b=e.target.closest('[data-m]');if(!b)return;$('merbg').classList.remove('on');const m=b.dataset.m;
+ if(m==='hist')go('hist');else if(m==='inv')openInvite();else if(m==='acc')$('accBtn').onclick()};
 const startChoice=()=>new Promise(res=>{const bg=$('startbg');$('st-val').hidden=false;$('st-in').hidden=true;$('st-fel').hidden=true;bg.classList.add('on');
  $('st-ny').onclick=()=>{bg.classList.remove('on');res({})};
  $('st-har').onclick=()=>{$('st-val').hidden=true;$('st-in').hidden=false;setTimeout(()=>$('st-e').focus(),50)};
@@ -2874,7 +2903,7 @@ const startChoice=()=>new Promise(res=>{const bg=$('startbg');$('st-val').hidden
    bg.classList.remove('on');res({session:r.data.session})}
   finally{$('st-ok').disabled=false;$('st-ok').textContent='Logga in'}}});
 // spara inloggning: e-post och lösenord på den användare man redan är, så att id och listor behålls
-const drawAcc=()=>{const b=$('accBtn');if(!b)return;b.hidden=mode!=='db'&&!sb;b.textContent=isAnon?'Spara inloggning':'Byt lösenord'};
+const drawAcc=()=>{const b=$('accBtn');if(!b)return;b.hidden=true;b.textContent=isAnon?'Spara inloggning':'Byt lösenord';const m=$('mer-acc');if(m)m.textContent=b.textContent;const mb=document.querySelector('#mersh [data-m=acc]');if(mb)mb.hidden=!sb;const ib=document.querySelector('#mersh [data-m=inv]');if(ib)ib.hidden=mode!=='db'};
 $('accBtn').onclick=async()=>{if(!sb)return;let email='';try{const{data}=await sb.auth.getUser();const u=data&&data.user;email=u&&u.email||'';isAnon=!email}catch(e){}
  $('acc-t').textContent=isAnon?'Spara inloggning':'Byt lösenord';
  $('acc-p0').textContent=isAnon?'Då kan du logga in igen om du byter telefon eller tar bort appen från hemskärmen, och har kvar dina listor.':'Du är inloggad som '+email+'.';
