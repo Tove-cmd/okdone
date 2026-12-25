@@ -1850,7 +1850,7 @@ $('ssh').onsubmit=e=>{e.preventDefault();const id=$('ssh').dataset.l,me=window.O
  write('lists',id,l);render();toast(shareText(id).replace(/^\S+ /,'Nu ser: '))};
 $('lshare').onclick=()=>openShare(curList);
 // rätta varor och egna matvaror som sorterades fel av den gamla ordslutsregeln (t.ex. Ruccola under Dryck)
-const repaired=new Set();let repT=null;
+const RENAME={'skalad ströbröd':'Ströbröd'};const repaired=new Set();let repT=null;
 // nya designen: listor och tillfällen som saknar färg eller symbol får det en gång (gamla fält lämnas kvar)
 const ensureLook=()=>{const used=[];for(const[id]of allLists()){const l=S.lists[id];
   if(!l)continue;// en lista som inte syns här (privat för någon annan) rörs aldrig
@@ -1860,6 +1860,11 @@ const ensureLook=()=>{const used=[];for(const[id]of allLists()){const l=S.lists[
  const mu=[];for(const m of menuList()){if(m.c!=null&&symOK(m.s)){mu.push(m.c);continue}if(repaired.has('look'+m.id)){mu.push(menuCol(m.id));continue}repaired.add('look'+m.id);
   const{id,...d}=m,c=d.c!=null?d.c:nyFarg(mu.length?mu:[2]);mu.push(c);write('menus',id,{...d,c,s:symOK(d.s)?d.s:(OK.gissa(d.name||'')||'gryta'),e:d.e||0})}};
 const repairCats=()=>{if(mode!=='db'&&mode!=='local')return;if(window.OKS)ensureLook();
+ // felaktiga namn som hamnat i hushållets data rättas en gång (namn → rätt namn)
+ for(const[id,f]of Object.entries(S.foods))if(f.name&&RENAME[norm(f.name)]&&!repaired.has('rn'+id)){repaired.add('rn'+id);const to=RENAME[norm(f.name)],dup=Object.entries(S.foods).some(([k,g])=>k!==id&&g.name&&norm(g.name)===norm(to));write('foods',id,dup?null:{...f,name:to})}
+ for(const[id,it]of Object.entries(S.items))if(it.name&&RENAME[norm(it.name)]&&!repaired.has('rn'+id)){repaired.add('rn'+id);write('items',id,{...it,name:RENAME[norm(it.name)]})}
+ for(const[id,d]of Object.entries(S.dishes||{}))if((d.items||[]).some(g=>g.name&&RENAME[norm(g.name)])&&!repaired.has('rn'+id)){repaired.add('rn'+id);write('dishes',id,{...d,items:d.items.map(g=>g.name&&RENAME[norm(g.name)]?{...g,name:RENAME[norm(g.name)]}:g)})}
+ for(const[id,t]of Object.entries(S.templates||{}))if((t.items||[]).some(g=>g.name&&RENAME[norm(g.name)])&&!repaired.has('rn'+id)){repaired.add('rn'+id);write('templates',id,{...t,items:t.items.map(g=>g.name&&RENAME[norm(g.name)]?{...g,name:RENAME[norm(g.name)]}:g)})}
  const fix=(col,id,x)=>{if(repaired.has(col+id))return;repaired.add(col+id);if(x.fix)return;if(col==='items'){const ow=ownOf(x.name,'mat');if(ow&&ow[1].fix)return}const o=guess(x.name,true),n=guess(x.name);
   if(x.cat===o.c&&n.c!==o.c&&n.c!=='ovrigt')write(col,id,{...x,cat:n.c,emoji:x.emoji===o.e||x.emoji===CAT[o.c]?.emo?n.e:x.emoji,col:x.col===o.col||x.col===CAT[o.c]?.col?n.col:x.col})};
  const toGodis=(n,e)=>{const g=guess(n);return g.c==='godis'||g.c!=='snacks'&&/[🍫🍬🍭🍡🧁🍰🎂🍩]/u.test(e||'')};
