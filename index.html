@@ -119,6 +119,8 @@ body.typing .askh{display:none}body.typing .home .bigf{margin-top:0}
 .types button{min-height:44px;padding:0 14px;border-radius:6px;background:var(--field);font-size:15px}
 .types button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 .row.todo .nm{font-size:17px}
+.row.ask{flex-wrap:wrap}.askb{display:flex;gap:8px;width:100%;padding:0 0 12px 40px}.askb button{min-height:44px;padding:0 20px;background:var(--field);color:var(--ink);font-weight:600;font-size:16px}
+.qbar .askb{padding:4px 0 8px 26px}.laddw .qbar .askb{padding-left:30px}body.selmode .askb{display:none}
 .ltools{display:flex;flex-wrap:wrap;column-gap:18px;margin:4px 0 -10px}
 .mvnew{display:flex;gap:8px;margin-top:8px}.mvnew input{flex:1;min-width:0;font:inherit;font-size:16px;border:0;border-radius:6px;background:var(--field);padding:0 12px;min-height:44px;color:inherit}
 .row.selm .qb{display:none}
@@ -734,7 +736,7 @@ body.madding nav.tabs{display:none}
     <div class="laddw" id="laddw"><div class="addhd k"><div class="addt"><b class="h2">Lägg till</b><small id="addln"></small></div><button type="button" class="sq" id="addx" aria-label="Stäng"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><button type="button" class="laddlink" id="laddlink">+ Lägg till vara</button><form class="ladd" id="laddf" autocomplete="off"><span aria-hidden="true">+</span><input id="ladd" autocomplete="off" enterkeyhint="done" placeholder="Till exempel 2 l mjölk" aria-label="Lägg till i listan"><div class="tolk" id="ltolk" hidden></div><div class="sug" id="lsug" role="listbox"></div></form><div class="ofta" id="lofta"></div><div class="addklar"><button type="button" class="btn pri" id="addok">Klar</button></div></div>
     <div class="w lbody" id="lbody">
     <div class="verk" id="lverk"><div class="seg" role="group" aria-label="Vy"><button type="button" data-dn="0" aria-pressed="true">Vanlig</button><button type="button" data-dn="1" aria-pressed="false">Tät</button></div><button type="button" class="lank" id="hideDone" hidden></button></div>
-    <div class="ltools"><button type="button" class="hidebtn" id="selBtn">Välj varor att flytta</button><button type="button" class="hidebtn" id="splitBtn" hidden>Dela upp på butiker</button></div>
+    <div class="ltools"><button type="button" class="hidebtn" id="selBtn">Välj rader att flytta</button><button type="button" class="hidebtn" id="splitBtn" hidden>Dela upp på butiker</button></div>
     <div class="shopf" id="shopf" hidden></div>
     <div id="rows"></div>
     <div class="acts" id="lacts"></div>
@@ -767,13 +769,13 @@ body.madding nav.tabs{display:none}
 <div class="sheet-bg" id="sheetbg">
   <form class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sh-t">
     <h5 id="sh-t">Ändra vara</h5><p class="shfr" id="sh-fr" hidden></p>
+    <div id="sh-kindw" hidden><div class="lab">Köpa eller göra</div><div class="types" id="sh-kind"><button type="button" data-sk="buy">Köpa</button><button type="button" data-sk="todo">Göra</button></div></div>
     <div id="sh-qty">
       <div class="lab">Mängd</div>
       <div class="step"><button type="button" id="sh-m" aria-label="Mindre">−</button><output id="sh-q">1</output><button type="button" id="sh-p" aria-label="Mer">+</button></div>
       <div class="units" id="sh-units"></div>
       <div class="presets" id="sh-pre"></div>
     </div>
-    <div id="sh-typew" hidden><div class="lab">Typ av lista</div><div class="types" id="sh-type"></div></div>
     <div id="sh-emow" hidden><div class="lab">Symbol</div><p class="tips">Följer namnet du skriver. Tryck på en annan om du vill välja själv.</p><div class="symval" id="sh-emo"></div></div>
     <button type="button" class="back" id="sh-imp" style="margin-top:12px" hidden>⤓ Eller importera en inköpslista (t.ex. från ReciMe)</button>
     <div id="sh-namew"><label for="sh-name">Namn</label>
@@ -1289,9 +1291,13 @@ const frzSwitch=(id,fz)=>{const it=S.items[id];if(!it)return;const fb=frzBase(it
 const frzKey=n=>{const fb=frzBase(n);return fb?fb.b:norm(n)};
 let frzAuto=false;
 
-// ---------- listtyper ----------
-const TYPES={mat:{name:'Mat',emo:'🛒',def:'Att handla'},kop:{name:'Att köpa',emo:'🛍️',def:'Att köpa'},todo:{name:'Att göra',emo:'✅',def:'Att göra'}};
-// butiksgrupper för "Att köpa" (fritext, grupperas automatiskt)
+// ---------- köpa eller göra: raden avgör, inte listan ----------
+// Radens slag läses ur dess kategori: 'todo' = att göra, 'k_…' = köps i en annan butik än mataffären, annars matvara.
+// Listans gamla fält type skrivs kvar för äldre versioner av appen men styr inte längre hur raderna visas.
+const kindOf=i=>{const c=String(i&&i.cat||'');return c==='todo'?'todo':c.startsWith('k_')?'kop':'mat'};
+// rad som appen inte vet var den hör hemma: knapparna Köpa och Göra visas tills någon svarar
+const isAsk=i=>!!(i&&i.ask&&i.cat==='ovrigt'&&!i.done);
+// butiksgrupper för det som inte är mat (fritext, grupperas automatiskt)
 const KCATS=[
  ['k_apotek','Apotek','💊','#E3F1EA','hårfärg,hårtoning,alvedon,ipren,panodil,treo,värktablett,huvudvärk,plåster,nässpray,halstabletter,hostmedicin,vitamin,d-vitamin,c-vitamin,järn,magnesium,omega,recept,medicin,termometer,solkräm,solskydd,myggmedel,kondom,graviditetstest,läkemedel,salva,hudkräm,linsvätska,ögondroppar,allergitablett,antihistamin,elektrolyt,munskydd'],
  ['k_farg','Färg & måleri','🎨','#F6E3D3','färg,målarfärg,väggfärg,takfärg,snickerifärg,golvfärg,fasadfärg,grundfärg,grundning,spärrgrund,primer,lasyr,lack,golvlack,trälack,bets,träolja,linolja,pensel,penslar,roller,målarroller,minirulle,rollerskaft,förlängningsskaft,teleskopskaft,målartråg,tråg,avstrykningsgaller,täckpapp,täckpapper,avtäckningspapper,täckplast,skyddsplast,skyddspapp,målarduk,skyddsduk,maskeringstejp,målartejp,kanttejp,målartvätt,penseltvätt,lacknafta,provburk,tapet,tapeter,tapetklister,tapetlim,tapetborttagare,tapetkniv,tapetsax,tapetspackel,tapetrulle'],
@@ -1316,18 +1322,42 @@ const kopGuess=(txt,direct)=>{const t=txt.toLowerCase(),ws=t.split(/[\s,-]+/).fi
  const m=KGUESS.find(([w])=>ws.some(x=>x===w||x.startsWith(w)&&w.length>3&&KEND.test(x.slice(w.length))||x.startsWith(w)&&w.length>5)||(w.length>5&&t.includes(w)));if(m)return m[1];if(direct)return null;
  // efterled i sammansatta ord: väggfärg = färg, gipsskruvar = skruvar, golvlisten = list
  const e=KGUESS.find(([w])=>w.length>=4&&!w.includes(' ')&&ws.some(x=>x.length>w.length+1&&(x.endsWith(w)||x.replace(KEND,'').endsWith(w))));return e?e[1]:null};
-const TODO_RE=/^(att\s+)?(spackla|slipa|måla|grundmåla|tapetsera|riv|riva|tejpa|montera|demontera|skruva|borra|mät|mäta|såga|lägg|lägga|foga|silikonera|täck|täcka|plasta in|skyddstäck|sätt upp|sätta upp|ta ner|ta bort|byt ut|tvätta väggar|grovstäda|boka|avboka|omboka|ring|ringa|mejla|maila|skriv|betala|fixa|hämta|lämna|skicka|beställ|kolla|kontrollera|städa|tvätta|laga|byt|byta|säg upp|säga upp|förnya|deklarera|anmäl|anmäla|svara|påminn|träna|plugga|ordna|planera|bjud|gratulera|sälj|sälja|returnera|reklamera|swisha|överför|flytta|rensa|sortera|packa|vattna|klipp|klippa|ansök|ansöka|registrera|uppdatera|installera|ladda|tömma|töm|diska|dammsug|dammsuga|baka|laga mat|möt|träffa|besök|besöka|kom ihåg|glöm inte|se till|prata med|fråga|be)\b/i;
+const TODO_RE=/^(att\s+)?(spackla|slipa|måla|grundmåla|tapetsera|riv|riva|tejpa|montera|demontera|skruva|borra|mät|mäta|såga|lägg|lägga|foga|silikonera|täck|täcka|plasta in|skyddstäck|sätt upp|sätta upp|ta ner|ta bort|byt ut|tvätta väggar|grovstäda|boka|avboka|omboka|ring|ringa|mejla|maila|skriv|betala|fixa|hämta|lämna|skicka|beställ|kolla|kontrollera|städa|tvätta|laga|byt|byta|säg upp|säga upp|förnya|deklarera|anmäl|anmäla|svara|påminn|träna|plugga|ordna|planera|bjud|gratulera|sälj|sälja|returnera|reklamera|swisha|överför|flytta|rensa|sortera|packa|vattna|klipp|klippa|ansök|ansöka|registrera|uppdatera|installera|ladda|tömma|töm|diska|dammsug|dammsuga|baka|laga mat|möt|träffa|besök|besöka|kom ihåg|glöm inte|se till|prata med|fråga|be|anlita|sätt|sätta|häng|hänga|ställ|ställa|leta|hitta|välj|välja|läs|läsa|titta|gå|åk|åka|kör|köra|spela|öva|mata|rasta|stryk|stryka|bestäm|bestämma|prova|testa|gör|göra|hjälp|hjälpa|låna|spara|skapa|samla|skotta|elda|duka|duka fram|stäng|stänga|öppna|smörja|rengör|rengöra|putsa|koppla|signera|tacka|hälsa|lämna in|koka|steka|marinera|tina|frosta av|slå in|parkera|tanka|värm|värma|avsluta|starta|jämför|jämföra|undersök|undersöka|diskutera|bygga|bära|släng|slänga|sopa|återvinn|återvinna)(?=[\s,:.!?]|$)/i;
+const TODO_NOUN=/^(möte|tandläkar\S*|frisör\S*|läkartid|läkarbesök|vårdcentral\S*|bilbesiktning|besiktning|föräldramöte|utvecklingssamtal|deklaration\S*)(?=[\s,:.!?]|$)/i;
+const KOP_RE=/^(?:att\s+)?(?:köpa?|handla|inhandla)\s+(.+)$/i;
 const foodHit=txt=>{const t=norm(txt);if(byName(t)||Object.values(S.foods).some(f=>(f.t||'mat')==='mat'&&norm(f.name)===t))return true;const ws=t.split(/\s+/);return IDX.some(x=>x.k.length>3&&(ws.includes(x.k)||t.endsWith(x.k)))};
-const classify=txt=>{const t=norm(txt);if(!t)return null;
- if(TODO_RE.test(t))return'todo';
- if(byName(t)&&!ownOf(t,'kop'))return'mat'; // känd matvara vinner (glass ≠ glas)
- if(ownOf(t,'kop'))return'kop';
- {const kd=kopGuess(t,true);if(kd)return'kop';if(kopGuess(t))return guess(t).c!=='ovrigt'?null:'kop'}
- if(foodHit(t))return'mat';
- if(t.split(/\s+/).length>=3)return'todo';
- return null};
+// svar på "att göra" sparas bara i telefonen, eftersom en sådan rad kan vara privat
+const TDKEY='okd.gora';let todoMem=new Set();try{todoMem=new Set(JSON.parse(localStorage.getItem(TDKEY)||'[]'))}catch(e){}
+const memTodo=(txt,on)=>{const k=norm(txt);todoMem.delete(k);if(on)todoMem.add(k);todoMem=new Set([...todoMem].slice(-300));try{localStorage.setItem(TDKEY,JSON.stringify([...todoMem]))}catch(e){}};
+// egen eller inlärd vara oavsett slag; det någon själv har valt går först
+const ownAny=name=>{const n=norm(name),L=Object.entries(S.foods).filter(([,f])=>norm(f.name)===n&&(f.t||'mat')!=='todo');return L.find(([,f])=>f.fix)||L.find(([,f])=>f.buy)||L[0]};
+const isTodo=txt=>{const t=norm(txt);if(!t)return false;if(todoMem.has(t))return true;const o=ownAny(t);if(o&&(o[1].fix||o[1].buy)||byName(t))return false;return TODO_RE.test(t)||TODO_NOUN.test(t)};
+// vad resten av listan mest innehåller: 'todo', 'kop', 'mat' eller null. Avgör bara när raden själv inte räcker.
+const listLean=l=>{const R=items(l).filter(i=>!i.ask),n=R.length;
+ if(n>=3){const c={todo:0,kop:0,mat:0};R.forEach(i=>c[kindOf(i)]++);if(c.todo>=n*.8)return'todo';if(c.kop>=n*.8)return'kop';if(c.mat>=n*.8)return'mat';return c.todo?null:'mat'}
+ const t=S.lists[l]&&S.lists[l].type;if(t==='todo'||t==='kop')return t;
+ return /(^|\s)(att göra|att fixa|to-?do|göra)(\s|$)/i.test(listName(l))?'todo':null};
+const strongFood=t=>{if(byName(t)||baseLeaf(t)||/^(djup)?frysta?\s/.test(t)||SYS_RE.test(t)||ASIA_RE.test(t))return true;const ws=t.split(/[\s,-]+/);return GUESS.some(([k])=>ws.includes(k)||k.length>=4&&ws.some(w=>sufOK(w,k)))};
+const KEX=new Set(KCATS.flatMap(k=>k.kw));
+// vad det är för vara: slag, avdelning och om det är säkert (sure) eller behöver finsorteras av AI (ai)
+const buyGuess=(name,lean)=>{const t=norm(name),own=ownAny(name);
+ if(own){const f=own[1];return{k:kindOf(f),c:f.cat,e:f.emoji,col:f.col,sure:true,own:true}}
+ const kp=kopGuess(t,true),ke=kp||kopGuess(t),kg=k=>({k:'kop',c:k.id,e:k.emo,col:k.col,sure:true,ai:!kp});
+ if(kp&&KEX.has(t)&&!byName(t))return kg(kp);
+ const g=guess(name);
+ if(lean==='kop'&&ke&&(kp||!strongFood(t)))return kg(ke);
+ if(g.c!=='ovrigt'&&strongFood(t))return{k:'mat',...g,sure:true,ai:!byName(t)&&!baseLeaf(name)};
+ if(ke)return kg(ke);
+ return{k:'mat',...g,sure:strongFood(t),ai:true}};
+// köpa, göra eller osäkert (k null). raw = hela raden som den skrevs, name = raden utan mängd
+const decide=(name,raw,l)=>{raw=raw||name;
+ if(isTodo(raw))return{k:'todo'};
+ const lean=listLean(l),km=name.match(KOP_RE),g=buyGuess(km?km[1]:name,lean);
+ if(g.sure)return g;
+ if(km||/^\d/.test(raw)||parseOne(raw).unit!=='st')return{...g,sure:true};
+ if(lean==='todo')return{k:'todo'};
+ return{...g,k:null,lean}};
 const guessFor=(type,name)=>{
- if(type==='todo')return{c:'todo',e:'',col:''};
  if(type==='kop'){const k=kopGuess(name)||CAT.k_ovr;return{c:k.id,e:k.emo,col:k.col}}
  return guess(name)};
 
@@ -1368,8 +1398,10 @@ const pureQty=s=>{const m=String(s).trim().match(QRE);if(!m)return null;let q=+m
 // "Matlagningsvin, vitt": ett beskrivande ord efter kommat hör till varan före, det är ingen ny vara
 const VARIANT_RE=/^(vit|vitt|vita|röd|rött|röda|rosé|gul|gula|grön|gröna|svart|svarta|mörk|mörkt|mörka|ljus|ljust|ljusa|fryst|frysta|färsk|färskt|färska|torkad|torkat|torkade|riven|rivet|rivna|skivad|skivat|skivade|hel|helt|hela|malen|malet|malda|krossad|krossade|hackad|hackade|stor|stort|stora|liten|litet|små|lätt|light|fet|feta|mager|magra|laktosfri|glutenfri|veganskt?|osaltat|osaltad|saltat|saltad|naturell|osötad|osötat|sötad|ekologisk|ekologiska|ekologiskt|kravmärkt|extra|klassisk|original|mild|milt|stark|starkt|het|torr|torrt|halvtorr|söt|sött|kokt|kokta|rökt|rökta|gravad|gravat|benfri|benfria|utan skal|med skal|i bitar|i skivor)$/i;
 const parse=str=>{const out=[];str.split(/,(?!\d)|;|\n/).map(s=>s.trim()).filter(Boolean).forEach(seg=>{const pq=pureQty(seg);
- if(!pq&&out.length&&VARIANT_RE.test(seg)){out[out.length-1].name+=', '+seg.toLowerCase();return}
- if(pq&&out.length){Object.assign(out[out.length-1],pq)}else out.push(parseOne(seg))});return out};
+ const la=out[out.length-1];
+ if(!pq&&la&&VARIANT_RE.test(seg)){la.name+=', '+seg.toLowerCase();la.raw+=', '+seg.toLowerCase();return}
+ if(pq&&la){la.raw+=', '+seg;if(la.todo)la.name=la.raw;else Object.assign(la,pq)}
+ else if(isTodo(seg))out.push({name:seg,qty:1,unit:'st',raw:seg,todo:true});else out.push({...parseOne(seg),raw:seg})});return out};
 // standardenhet per vara, används för snabbvalen
 const defUnit=(name,cat)=>{const bn=byName(norm(name));if(bn&&bn.brand&&bn.par)name=bn.par.n;const ws=norm(name).split(/[\s,-]+/).filter(w=>/[a-zåäöé]/.test(w)&&w!=='eko');
  // matcha efterleden i sammansatta ord: lättmjölk = mjölk, mjölkchoklad = choklad
@@ -1414,7 +1446,7 @@ const symSvg=(n,cls)=>OK.sym(n).replace('class="sym"','class="sym'+(cls?' '+cls:
 // nästa lediga färg: den som används minst, aldrig samma som listan ovanför
 const nyFarg=used=>[...FARGORD].filter(c=>c!==used[used.length-1]).sort((a,b)=>used.filter(x=>x===a).length-used.filter(x=>x===b).length)[0];
 const CATIX=['brod','frukt','kott','mejeri','skafferi','hushall','frys','snacks','godis','dryck','ovrigt'];
-const itemSym=(i,size)=>{if(listType(itemList(i))!=='mat')return'';const d=CATIX.indexOf(i.cat);return OK.bild(i.name||'',d<0?10:d,size||36)};
+const itemSym=(i,size)=>{if(kindOf(i)!=='mat')return'';const d=CATIX.indexOf(i.cat);return OK.bild(i.name||'',d<0?10:d,size||36)};
 const nameSym=(n,c,size)=>{const d=CATIX.indexOf(c);return OK.bild(n||'',d<0?10:d,size||36)};
 const sugDot=nd=>CATIX.includes(nd.c)||!String(nd.c||'').startsWith('k_')?`<span class="sdot">${nameSym(nd.n,nd.c,30)}</span>`:`<span class="dot" style="--c:${hex(nd.col)}">${esc(nd.e)}</span>`;
 const SHOPSYM={'Blomsterbutik':'blomma','Partybutik':'tuta','Byggvaruhus':'hammare','Elektronikbutik':'paket','Inredningsbutik':'soffa','Klädbutik':'troja','Bokhandel':'bok','Mataffär':'kasse','Apotek':'apotek','Övriga butiker':'paket'},SHOPMAT={'Systembolaget':'vin','Asienlivs':'soja','Fiskhandlare':'fisk','Bageri':'brod','Saluhall':'ost','Torget':'jordgubb'};
@@ -1423,9 +1455,10 @@ const shopSym=(st,size)=>{st=st||SHOP0;if(SHOPMAT[st]&&OK.MAT[SHOPMAT[st]])retur
 const lng=t=>Math.max(0,...String(t).split(/\s+/).map(x=>x.length))>13?' lng':'';
 const listType=id=>(S.lists[id]&&S.lists[id].type)||'mat';
 let matCur=null;try{matCur=localStorage.getItem('inkop.mat')}catch(e){}
-const matTarget=()=>{if(listType(curList)==='mat')return curList;const L=allLists().filter(([id])=>listType(id)==='mat');return(L.find(([id])=>id===matCur)||L[0]||['main'])[0]};
-const createList=(type,name,emo)=>{const id=uid();if(!S.lists.main)write('lists','main',{name:DEF_NAME,at:0,type:'mat'});
- const base=name||TYPES[type].def,taken=new Set(allLists().map(([,l])=>l.name));let n=base,i=2;while(!name&&taken.has(n))n=base+' '+i++;
+const buyLists=()=>{const L=allLists(),B=L.filter(([id])=>listLean(id)!=='todo');return B.length?B:L};
+const matTarget=()=>{if(listLean(curList)!=='todo')return curList;const L=buyLists();return(L.find(([id])=>id===matCur)||L[0]||['main'])[0]};
+const createList=(name,emo)=>{const type='mat';const id=uid();if(!S.lists.main)write('lists','main',{name:DEF_NAME,at:0,type:'mat'});
+ const base=name||'Ny lista',taken=new Set(allLists().map(([,l])=>l.name));let n=base,i=2;while(!name&&taken.has(n))n=base+' '+i++;
  const sy=symOK(emo)?emo:OK.gissa(n)||TSYM[type],man=symOK(emo)&&emo!==(OK.gissa(n)||TSYM[type]);write('lists',id,{name:n,at:Date.now(),type,by:meId||'',s:sy,e:man?1:0,c:nyFarg(allLists().map(([x])=>listCol(x))),...(shareOn()?{sh:[window.OKD_ME]}:{})});return id};
 const saveLocal=()=>{if(mode!=='local')return;try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}};
 const queue={};
@@ -1451,55 +1484,82 @@ const findItem=(n,l=curList)=>items(l).find(i=>norm(i.name)===norm(n));
 // egna matvaror som inte finns i databasen sparas automatiskt (delas med alla)
 const ownOf=(name,type)=>Object.entries(S.foods).find(([,f])=>norm(f.name)===norm(name)&&(f.t||'mat')===type);
 // egen rättning av avdelning: sparas för hela hushållet och vinner över ordlistan, AI och automatisk rättning
-const rememberCat=(name,type,c,emoji,col,skip)=>{const own=ownOf(name,type);
+const rememberCat=(name,c,emoji,col,skip)=>{const own=ownAny(name),type=kindOf({cat:c});
  write('foods',own?own[0]:uid(),{...(own?own[1]:{at:Date.now()}),name:own?own[1].name:name,cat:c,emoji,col,t:type,fix:1});
- Object.entries(S.items).forEach(([k,i])=>{if(k===skip||i.done||norm(i.name)!==norm(name)||listType(itemList(i))!==type||i.cat===c)return;
+ Object.entries(S.items).forEach(([k,i])=>{if(k===skip||i.done||norm(i.name)!==norm(name)||kindOf(i)==='todo'||i.cat===c)return;
   write('items',k,{...i,cat:c,emoji:i.emoji===CAT[i.cat]?.emo?emoji:i.emoji,col:i.col===CAT[i.cat]?.col?col:i.col})})};
 const learnFood=(name,g,type='mat')=>{if((type==='mat'&&byName(name))||ownOf(name,type))return;
  write('foods',uid(),{name,cat:g.c,emoji:g.e,col:g.col,at:Date.now(),t:type})};
 // okända saker sorteras av AI (serverfunktionen sortera) (avdelning, emoji, färg) och sparas så att det går direkt nästa gång
 let sampler=null;const aiBusy=new Set();
 const aiNote=txt=>{const el=$('conf');el.textContent=txt;el.classList.add('on');clearTimeout(ct);ct=setTimeout(()=>el.classList.remove('on'),2200)};
-const aiClassify=async id=>{
- const it=S.items[id];if(!sampler||!it)return;const t=listType(itemList(it));if(t==='todo')return;
- const key=t+':'+norm(it.name);if(aiBusy.has(key))return;aiBusy.add(key);
- const cats=(t==='kop'?KCATS:CATS).map(c=>c.id+' = '+c.name).join('\n');
+// o.slag: AI får också avgöra om raden är att köpa eller göra, och svara att det är osäkert. o.cats: vilka avdelningar som är möjliga.
+const aiClassify=async(id,o={})=>{
+ const it=S.items[id];if(!it)return;const raw=o.raw||it.name;
+ const ask=g=>{const c=S.items[id];if(c&&c.name===it.name&&c.cat==='ovrigt'&&!c.ask)write('items',id,{...c,ask:{...(raw!==it.name?{raw}:{}),...(g?{c:g.c,e:g.e,col:g.col}:{})}});redrawQ(id)};
+ if(!sampler){if(o.slag&&!o.lean)ask();return}
+ const key=norm(it.name);if(aiBusy.has(key))return;aiBusy.add(key);
+ const pool=o.cats==='kop'?KCATS:o.cats==='mat'?CATS:[...CATS,...KCATS];
+ const cats=pool.map(c=>c.id+' = '+(c.id==='k_ovr'?'Övrigt som inte köps i en mataffär':c.name)).join('\n');
  try{
-  const v=await sampler.json(`Du sorterar in en sak i en svensk listapp.\nSak: ${JSON.stringify(it.name)}\n${t==='kop'?'Listan gäller saker att köpa som inte är mat, grupperade efter typ av butik.':'Listan är en matlista, sorterad efter avdelning i en svensk mataffär. Det kan vara ett varumärke eller en produkt (t.ex. Snickers = choklad, Hönökaka = bröd).'}\nVälj exakt ett id ur listan:\n${cats}\nVälj också EN emoji som så tydligt som möjligt visar just den här saken (undvik kundvagn och generella symboler om något mer träffande finns), och en ljus pastellfärg i hex som man förknippar med saken.\nSvara bara med JSON: {"cat":"id","emoji":"…","color":"#RRGGBB"}`,{modelTier:'quick'});
-  const okCat=v&&CAT[v.cat]&&((t==='kop')===String(v.cat).startsWith('k_'))&&v.cat!=='todo';
+  const v=await sampler.json(`Du sorterar in en rad i en svensk listapp. I samma lista kan det finnas saker att köpa och saker att göra.\nRad: ${JSON.stringify(o.slag?raw:it.name)}\n${o.slag?`Avgör först slag: "kopa" om raden är en sak man köper (även ett varumärke eller en produkt, t.ex. Snickers), "gora" om den är något man ska göra, ett ärende eller en påminnelse (t.ex. Elräkningen), och "osaker" om en människa hade behövt fråga vad som menas.${o.lean?' De andra raderna i listan är mest saker att köpa.':''}\nVälj sedan`:'Raden är något att köpa. Det kan vara ett varumärke eller en produkt (t.ex. Snickers = choklad, Hönökaka = bröd). Välj'} exakt ett id ur listan, den avdelning i mataffären eller typ av butik där saken köps (gissa även om du är osäker):\n${cats}\nVälj också EN emoji som så tydligt som möjligt visar just den här saken (undvik kundvagn och generella symboler om något mer träffande finns), och en ljus pastellfärg i hex som man förknippar med saken.\nSvara bara med JSON: {${o.slag?'"slag":"kopa|gora|osaker",':''}"cat":"id","emoji":"…","color":"#RRGGBB"}`,{modelTier:'quick'});
+  const okCat=v&&pool.some(c=>c.id===v.cat);
   const em=v&&typeof v.emoji==='string'&&v.emoji.length<=12&&!/[<>&"']/.test(v.emoji)?v.emoji:null;
   const col=v&&/^#[0-9a-f]{6}$/i.test(v.color||'')?v.color:null;
-  if(!okCat)return;
-  const g={c:v.cat,e:em||CAT[v.cat].emo,col:col||CAT[v.cat].col};
-  const cur=S.items[id];if(cur&&cur.name===it.name)write('items',id,{...cur,cat:g.c,emoji:g.e,col:g.col});
-  aiNote('✓ '+it.name+' sorterad under '+CAT[g.c].name);
-  const own=ownOf(it.name,t);write('foods',own?own[0]:uid(),{...(own?own[1]:{at:Date.now()}),name:it.name,cat:g.c,emoji:g.e,col:g.col,t,ai:true});
- }catch(e){if(e&&e.code==='not_granted'){sampler=null;aiNote('AI-sortering är inte påslagen än, så '+it.name+' hamnade under '+CAT[it.cat]?.name)}else aiNote('Kunde inte AI-sortera '+it.name+' just nu')}
+  const g=okCat?{c:v.cat,e:em||CAT[v.cat].emo,col:col||CAT[v.cat].col}:null;
+  const cur=S.items[id],same=cur&&cur.name===it.name&&cur.cat===it.cat;
+  if(o.slag&&v&&v.slag==='gora'){if(same){toTodo(id,raw);aiNote('✓ '+raw+' ligger under Att göra');redrawQ(id)}return}
+  if(o.slag&&!(v&&v.slag==='kopa'))return ask(g);
+  if(!g)return;
+  // har någon hunnit rätta raden själv gäller det
+  if(cur&&!same)return;
+  if(same){write('items',id,{...cur,cat:g.c,emoji:g.e,col:g.col});aiNote('✓ '+it.name+' sorterad under '+CAT[g.c].name);redrawQ(id)}
+  const own=ownAny(it.name);if(own&&own[1].fix)return;
+  write('foods',own?own[0]:uid(),{...(own?own[1]:{at:Date.now()}),name:it.name,cat:g.c,emoji:g.e,col:g.col,t:kindOf({cat:g.c}),ai:true});
+ }catch(e){if(e&&e.code==='not_granted')sampler=null;
+  if(o.slag&&!o.lean)ask();else aiNote('Kunde inte AI-sortera '+it.name+' just nu')}
  finally{aiBusy.delete(key)}
 };
+const redrawQ=id=>{if(lastAdded===id&&!qEdit)drawQbar()};
+// gör om en rad till något att göra: hela texten som den skrevs, ingen mängd eller butik
+const toTodo=(id,raw)=>{const it=S.items[id];if(!it)return;const{ask,shop,eko,...rest}=it;
+ write('items',id,{...rest,name:cap(raw||ask&&ask.raw||it.name),cat:'todo',emoji:'',col:'',qty:1,unit:'st'})};
+// svaret på Köpa eller Göra, eller en rättning av en rad som hamnade fel. Appen kommer ihåg det.
+const setKind=(id,k)=>{const it=S.items[id];if(!it)return;
+ if(k==='todo'){const raw=it.ask&&it.ask.raw||it.name;toTodo(id);memTodo(raw,true);return}
+ const{ask,...rest}=it,p=kindOf(it)==='todo'?parseOne(it.name):{name:it.name,qty:it.qty||1,unit:it.unit||'st'},name=cap(p.name);
+ memTodo(it.name,false);memTodo(ask&&ask.raw||name,false);
+ let g=ask&&ask.c?ask:buyGuess(name,listLean(itemList(it)));const vet=g.c!=='ovrigt';
+ const shop=kindOf({cat:g.c})==='mat'?autoShop(name,itemList(it)):'';
+ write('items',id,{...rest,name,qty:p.qty,unit:p.unit,cat:g.c,emoji:g.e||'',col:g.col||'',...(shop?{shop}:{})});
+ const own=ownAny(name);if(!(own&&own[1].fix))write('foods',own?own[0]:uid(),{...(own?own[1]:{at:Date.now()}),name,cat:g.c,emoji:g.e||'',col:g.col||'',t:kindOf({cat:g.c}),buy:1});
+ if(!vet)aiClassify(id)};
 
 const EKO=/(^|\s)(eko|ekologisk|ekologiska|ekologiskt|krav|kravmärkt|kravmärkta)(?=\s|$)/i;
-const addItem=(name,qty=1,unit='st',src,l=curList)=>{
- name=String(name).trim();let eko=false;
- if(listType(l)==='mat'&&EKO.test(name)){eko=true;name=name.replace(EKO,' ').replace(/\s+/g,' ').trim()}
- name=cap(name);if(!name)return;touchList(l);
- let fzL=null;if(listType(l)==='mat'){const fb=frzBase(name);if(fb){const fz=fb.explicit||!frzAuto?fb.frozen:frzPref(fb.b);
+// opt.raw = raden som den skrevs, opt.buy = alltid något att köpa (varor från en rätt)
+const addItem=(name,qty=1,unit='st',src,l=curList,opt={})=>{
+ name=String(name).trim();if(!name)return;touchList(l);let eko=false;
+ const stripEko=()=>{if(EKO.test(name)){eko=true;name=name.replace(EKO,' ').replace(/\s+/g,' ').trim()}};
+ let d=src?{k:kindOf({cat:src.c}),sure:true}:decide(name.replace(EKO,' ').replace(/\s+/g,' ').trim()||name,opt.raw,l);
+ if(opt.buy&&(d.k==='todo'||!d.k))d={...buyGuess(name,'mat'),sure:true};
+ if(d.k==='todo'){name=src?name:opt.raw||name;qty=1;unit='st'}else if(d.k!=='kop')stripEko();
+ name=cap(name);if(!name)return;
+ let fzL=null;if(d.k==='mat'){const fb=frzBase(name);if(fb){const fz=fb.explicit||!frzAuto?fb.frozen:frzPref(fb.b);
   if(frzAuto&&fb.explicit)frzRemember(fb.b,fz);if(frzAuto||fb.explicit){fzL=frzLook(fb.b,fz);name=fzL.n}}}
- const ex=items(l).find(i=>norm(i.name)===norm(name)&&!!i.eko===eko),type=listType(l);
- if(type==='todo'){qty=1;unit='st'}
- if(ex){
+ const ex=items(l).find(i=>norm(i.name)===norm(name)&&!!i.eko===eko);
+ if(ex){if(kindOf(ex)==='todo'){if(ex.done)write('items',ex.id,{...S.items[ex.id],done:false});return ex.id}
   const eu=ex.unit||'st';
   const q=ex.done?qty:(eu===unit?(ex.qty||1)+qty:qty);
   write('items',ex.id,{...S.items[ex.id],qty:q,unit:ex.done||eu===unit?eu===unit?eu:unit:unit,done:false});return ex.id;
  }
- const ownE=type!=='todo'&&ownOf(name,type),own=ownE&&ownE[1];
- const g=own&&(!src||own.cat!==src.c)?{c:own.cat,e:own.emoji,col:own.col}:src?{c:src.c,e:src.e,col:src.col}:guessFor(type,name);
- let known=src||own||(type==='mat'&&(byName(name)||baseLeaf(name)));
- if(type==='mat'&&!known&&g.c==='ovrigt'&&nonFoodShop(name)){const kg=guessFor('kop',name);g.c='ovrigt';g.e=kg.e||g.e;g.col=kg.col||g.col;known=true}
- if(fzL&&!src&&!own){g.c=fzL.c;g.e=fzL.e;g.col=fzL.col;known=true}
- if(type==='mat'&&!src&&!own&&!byName(name)&&g.c!=='ovrigt'&&!fzL)learnFood(name,g);
- const shop=autoShop(name,l);const id=uid();write('items',id,{name,emoji:g.e,cat:g.c,col:g.col,qty,unit,done:false,at:Date.now(),list:l,by:meId||'',...(eko?{eko:true}:{}),...(shop?{shop}:{})});
- if(type!=='todo'&&!known&&!(type==='kop'&&g.c!=='k_ovr'&&kopGuess(name)&&false))aiClassify(id);
+ const own=d.k!=='todo'&&(ownAny(name)||[])[1];
+ const g=d.k==='todo'?{c:'todo',e:'',col:''}:!d.k?{c:'ovrigt',e:CAT.ovrigt.emo,col:CAT.ovrigt.col}
+  :own&&(!src||own.cat!==src.c)?{c:own.cat,e:own.emoji,col:own.col}:src?{c:src.c,e:src.e,col:src.col}:fzL?{c:fzL.c,e:fzL.e,col:fzL.col}:{c:d.c,e:d.e,col:d.col};
+ const k=kindOf({cat:g.c});
+ if(d.k==='mat'&&!src&&!own&&!byName(name)&&g.c!=='ovrigt'&&!fzL)learnFood(name,g);
+ const shop=d.k&&k==='mat'?autoShop(name,l):'';const id=uid();write('items',id,{name,emoji:g.e,cat:g.c,col:g.col,qty,unit,done:false,at:Date.now(),list:l,by:meId||'',...(eko?{eko:true}:{}),...(shop?{shop}:{})});
+ if(!d.k)aiClassify(id,{slag:true,raw:cap(opt.raw||name),lean:d.lean});
+ else if(d.k!=='todo'&&!src&&!own&&!fzL&&d.ai)aiClassify(id,{cats:g.c==='ovrigt'?null:k});
  return id;
 };
 // vanliga märken per grundvara (valfria, tryck för att lägga till märket i namnet)
@@ -1519,7 +1579,7 @@ const splitBrand=name=>{const b=ALLB.find(x=>norm(name).startsWith(norm(x)+' '))
 const brandsFor=name=>{const bn=byName(norm(name))||baseLeaf(name);const base=bn&&bn.brand&&bn.par?norm(bn.par.n):norm(splitBrand(name).base);const m=BRANDS.find(([re])=>re.test(base));return m?m[1]:[]};
 const withBrand=(name,b)=>{const {brand,base}=splitBrand(name);if(brand===b)return cap(base);return b+' '+(base.charAt(0).toLowerCase()+base.slice(1))};
 try{JSON.parse(localStorage.getItem('plupp.brands')||'[]').forEach(b=>{if(!ALLB.includes(b))ALLB.push(b)});ALLB.sort((a,b)=>b.length-a.length)}catch(e){}
-const setBrand=(id,b)=>{const it=S.items[id];if(!it)return;if(!ALLB.includes(b)){ALLB.push(b);ALLB.sort((x,y)=>y.length-x.length);try{const c=JSON.parse(localStorage.getItem('plupp.brands')||'[]');c.push(b);localStorage.setItem('plupp.brands',JSON.stringify(c))}catch(e){}}const name=withBrand(it.name,b);write('items',id,{...it,name});if(listType(itemList(it))==='mat'&&!byName(name))learnFood(name,{c:it.cat,e:it.emoji,col:it.col})};
+const setBrand=(id,b)=>{const it=S.items[id];if(!it)return;if(!ALLB.includes(b)){ALLB.push(b);ALLB.sort((x,y)=>y.length-x.length);try{const c=JSON.parse(localStorage.getItem('plupp.brands')||'[]');c.push(b);localStorage.setItem('plupp.brands',JSON.stringify(c))}catch(e){}}const name=withBrand(it.name,b);write('items',id,{...it,name});if(kindOf(it)==='mat'&&!byName(name))learnFood(name,{c:it.cat,e:it.emoji,col:it.col})};
 // smak/variant: några vanliga val för typiska varor, annars fritt ("Yoggi jordgubb", "Estrella dill")
 const VARIANTS=[
  [/yoghurt|yoggi|kvarg|skyr|activia|drickyoghurt|fil & yoghurt/,['Naturell','Vanilj','Jordgubb','Blåbär','Persika','Hallon']],
@@ -1535,9 +1595,9 @@ const VARIANTS=[
 const variantsFor=name=>{const nd=byName(norm(name))||baseLeaf(name);let t=norm(name);for(let x=nd;x;x=x.par)t+=' '+norm(x.n);const m=VARIANTS.find(([re])=>re.test(t));return m?m[1]:null};
 const curVariant=(name,vs)=>vs.find(v=>norm(name).endsWith(' '+norm(v)))||null;
 const setVariant=(id,v)=>{const it=S.items[id];if(!it)return;const vs=variantsFor(it.name)||[];const cv=curVariant(it.name,vs);let base=cv?it.name.slice(0,-cv.length).trim():it.name;
- const name=cv&&norm(cv)===norm(v)?base:base+' '+v.toLowerCase();write('items',id,{...it,name});if(listType(itemList(it))==='mat'&&!byName(name))learnFood(name,{c:it.cat,e:it.emoji,col:it.col})};
+ const name=cv&&norm(cv)===norm(v)?base:base+' '+v.toLowerCase();write('items',id,{...it,name});if(kindOf(it)==='mat'&&!byName(name))learnFood(name,{c:it.cat,e:it.emoji,col:it.col})};
 let qEdit=null;
-const confirmShop=id=>{const it=S.items[id];if(it)aiNote('✓ '+it.name+' → '+shopEmo(it.shop)+' '+(it.shop||SHOP0))};
+const confirmShop=id=>{const it=S.items[id];if(it)aiNote('✓ '+it.name+' → '+storeOf(it))};
 const qForm=(k,ph)=>`<form class="qc qf" data-qf="${k}"><input id="qfin" autocomplete="off" enterkeyhint="done" placeholder="${esc(ph)}"><button type="submit" class="btn pri">OK</button><button type="button" data-qcancel class="btn">Avbryt</button></form>`;
 // mängdväljare som visas när man trycker på ett kort, innan varan läggs till
 let qpSrc=null,qpQ=1,qpU='st',qpB=null;
@@ -1581,7 +1641,7 @@ const toast=(msg,undo)=>{
 let ct;
 const confirmAdd=(id,set)=>{const it=S.items[id];if(!it)return;
  const u=it.unit||'st',q=it.qty||1,m=u==='st'&&q===1?'':' ('+fmt(q,u)+')';
- const el=$('conf'),tt=listType(itemList(it))==='todo';el.textContent='✓ '+(it.eko?'Eko ':'')+it.name+(set?' ändrad till '+fmt(q,u):(tt?'':m)+' → '+listName(itemList(it)));
+ const el=$('conf'),tt=kindOf(it)==='todo'||isAsk(it);el.textContent='✓ '+(it.eko?'Eko ':'')+(isAsk(it)&&it.ask.raw||it.name)+(set?' ändrad till '+fmt(q,u):(tt?'':m)+' → '+listName(itemList(it)));
  el.classList.add('on');clearTimeout(ct);ct=setTimeout(()=>el.classList.remove('on'),1600)};
 addEventListener('pointerdown',e=>{if(!e.target.closest('#conf')){clearTimeout(ct);$('conf').classList.remove('on')}},true);
 $('tundo').onclick=()=>{if(undoFn)undoFn();undoFn=null;$('toast').classList.remove('on')};
@@ -1590,8 +1650,10 @@ const days=['söndag','måndag','tisdag','onsdag','torsdag','fredag','lördag'];
 const mon=['jan','feb','mar','apr','maj','jun','jul','aug','sep','okt','nov','dec'];
 const dname=t=>{const d=new Date(t);return cap(days[d.getDay()])+' '+d.getDate()+' '+mon[d.getMonth()]};
 
+// Handlingen klar rör bara det som ska köpas. Att göra-rader och rader utan svar ligger kvar i listan.
+const doneBuy=i=>kindOf(i)!=='todo'&&!isAsk(i);
 const finish=()=>{
- const its=items();if(!its.length)return;
+ const its=items().filter(doneBuy),kvar=items().length-its.length;if(!its.length)return;
  const list=its.map(({name,emoji,cat,col,qty,unit,eko})=>({name,emoji,cat,col,qty:qty||1,unit:unit||'st',...(eko?{eko:true}:{})}));
  const key=list.map(i=>norm(i.name)).sort().join('|');
  const same=Object.entries(S.templates).find(([,t])=>t.key===key);
@@ -1602,7 +1664,7 @@ const finish=()=>{
  Object.keys(snap).forEach(id=>write('items',id,null));
  const old=Object.entries(S.templates).filter(([,x])=>!x.fav).sort((a,b)=>b[1].at-a[1].at).slice(40);
  old.forEach(([id])=>write('templates',id,null));
- toast(same?'Klart! Mallen "'+t.name+'" uppdaterad.':'Klart! Listan sparad i historiken.',()=>{
+ toast(same?'Klart! Mallen "'+t.name+'" uppdaterad.':'Klart! '+(kvar?'Det ni handlat är sparat i historiken, resten ligger kvar.':'Listan sparad i historiken.'),()=>{
   Object.entries(snap).forEach(([id,v])=>write('items',id,v));write('templates',tid,prevT);
  });
 };
@@ -1631,7 +1693,7 @@ const useTemplate=id=>{
 const STAPLES=['Mjölk','Bröd','Ägg','Banan','Smör','Ost','Bryggkaffe','Tomater','Gurka','Potatis','Kycklingfilé','Pasta','Yoghurt','Äpple','Lök','Morötter'];
 const smartList=n=>{
  const m={};
- Object.values(S.templates).forEach(t=>(t.items||[]).forEach(i=>{const k=norm(i.name);
+ Object.values(S.templates).forEach(t=>(t.items||[]).forEach(i=>{if(kindOf(i)==='todo')return;const k=norm(i.name);
   m[k]=m[k]||{n:i.name,e:i.emoji,col:i.col,c:i.cat,score:0,last:0};m[k].score+=(t.used||1);m[k].last=Math.max(m[k].last,t.at||0)}));
  const out=Object.values(m).sort((a,b)=>b.score-a.score||b.last-a.last);
  STAPLES.forEach(s=>{if(out.length<n&&!m[norm(s)]){const nd=byName(s);if(nd)out.push({n:nd.n,e:nd.e,col:nd.col,c:nd.c,score:0})}});
@@ -1700,9 +1762,11 @@ const doneBy=i=>{if(!shareOn())return'';const l=itemList(i);if(shareText(l).star
  if(!i.done){const me=window.OKD_ME,M=HM()||{};if(!i.by||i.by===me||(M[i.by]&&M[i.by]===M[me])||!M[i.by])return'';return `<small class="aby" title="Tillagd av ${esc(M[i.by])}" aria-label="tillagd av ${esc(M[i.by])}">${esc(M[i.by].trim().charAt(0).toUpperCase())}</small>`}
  if(!i.db)return'';
  const me=window.OKD_ME,M=HM()||{},n=i.db===me||(M[i.db]&&M[i.db]===M[me])?'du':(M[i.db]||'');return n?`<small class="dby" data-i="${esc(n==='du'?'du':n.trim().charAt(0).toUpperCase())}">${esc(n)}</small>`:''};
+const askBtns=(id,nm)=>`<div class="askb" role="group" aria-label="Är ${esc(nm)} något att köpa eller göra?"><button type="button" data-kind="buy" data-kid="${esc(id)}">Köpa</button><button type="button" data-kind="todo" data-kid="${esc(id)}">Göra</button></div>`;
 const rowHtml0=i=>{
  const u=i.unit||'st',one=u==='st'&&(i.qty||1)===1,CK='<span class="chk" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6"/></svg></span>';
- if(listType(itemList(i))==='todo')return `<div class="row todo${i.done?' done':''}"><button type="button" class="tap" data-t="${esc(i.id)}" aria-pressed="${!!i.done}" aria-label="${esc(i.name)}${i.done?', klar':''}">${CK}<span class="nm"><span>${esc(i.name)}</span></span>${doneBy(i)}</button><button type="button" class="qb one" data-e="${esc(i.id)}" aria-label="Ändra ${esc(i.name)}">···</button></div>`;
+ if(isAsk(i)){const nm=i.ask.raw||i.name;return `<div class="row todo ask"><button type="button" class="tap" data-t="${esc(i.id)}" aria-pressed="false" aria-label="${esc(nm)}">${CK}<span class="nm"><span>${esc(nm)}</span></span></button><button type="button" class="qb one" data-e="${esc(i.id)}" aria-label="Ändra ${esc(nm)}">···</button>${askBtns(i.id,nm)}</div>`}
+ if(kindOf(i)==='todo')return `<div class="row todo${i.done?' done':''}"><button type="button" class="tap" data-t="${esc(i.id)}" aria-pressed="${!!i.done}" aria-label="${esc(i.name)}${i.done?', klar':''}">${CK}<span class="nm"><span>${esc(i.name)}</span></span>${doneBy(i)}</button><button type="button" class="qb one" data-e="${esc(i.id)}" aria-label="Ändra ${esc(i.name)}">···</button></div>`;
  return `<div class="row${i.done?' done':''}">
   <button type="button" class="tap" data-t="${esc(i.id)}" aria-pressed="${!!i.done}" aria-label="${esc(i.name)}${i.done?', plockad':''}">
    ${CK}<span class="nm"><span>${esc(i.name)}</span>${i.eko?'<span class="eko">Eko</span>':''}${(()=>{const fr=(i.fr||[]).filter(f=>norm(f)!==norm(i.name));return fr.length?`<small class="fr">till ${esc(fr.join(', '))}</small>`:''})()}</span>${doneBy(i)}</button>
@@ -1718,12 +1782,15 @@ const SYS_RE=wre('vin|rödvin|vitvin|vitt vin|rosévin|rosé|bubbel|champagne|ca
 const ASIA_RE=wre('miso|misopasta|mirin|kimchi|yuzu|yuzujuice|nori|norirapper|gochujang|fisksås|ostronsås|panko|risvinäger|wasabi|ramen|udon|soba|sjögräs|dashi|bonito|tamarind|galangal|citrongräs|kaffirlime|sambal|sambal oelek|sesamolja|ponzu|edamame|wakame|sushiris|rispapper|hoisin|hoisinsås|shaoxing|matcha|tempura|tofu skin|lime leaves|pak choi|thai basilika|risnudlar|glasnudlar|kokosgrädde');
 const KSHOP={k_apotek:'Apotek',k_trad:'Blomsterbutik',k_fest:'Partybutik',k_bygg:'Byggvaruhus',k_farg:'Byggvaruhus',k_spack:'Byggvaruhus',k_verk:'Byggvaruhus',k_skruv:'Byggvaruhus',k_virke:'Byggvaruhus',k_elinst:'Byggvaruhus',k_el:'Elektronikbutik',k_hem:'Inredningsbutik',k_klader:'Klädbutik',k_kontor:'Bokhandel'};
 const nonFoodShop=name=>{if(byName(norm(name))||foodHit(name)||guess(name).c!=='ovrigt')return'';const k=kopGuess(name);return k&&KSHOP[k.id]||''};
-const listShops=l=>{const m=new Set();items(l).forEach(i=>m.add(i.shop||''));return m};
+const listShops=l=>{const m=new Set();items(l).forEach(i=>{if(kindOf(i)!=='todo')m.add(i.shop||'')});return m};
+// butiken en vara köps i om ingen har valt någon, och värdet som sparas när man väljer en butik (tomt = den vanliga)
+const dfltShop=i=>kindOf(i)==='kop'?(KSHOP[i.cat]||KSTORE_OVR):SHOP0;
+const shopVal=(i,n)=>(n||SHOP0)===dfltShop(i)?'':(n||SHOP0);
 const FISHROE=/löjrom|tångrom|stenbitsrom|forellrom|sikrom|rom\b.*\b(fisk|löj|tång|stenbit|forell|sik)/i;
-const autoShop=(name,l)=>{if(listType(l)!=='mat'||/alkoholfri|lättöl|folköl/i.test(name)||FISHROE.test(name))return'';
+const autoShop=(name,l)=>{if(/alkoholfri|lättöl|folköl/i.test(name)||FISHROE.test(name))return'';
  if(SYS_RE.test(name))return'Systembolaget';
  if(ASIA_RE.test(name)&&listShops(l).has('Asienlivs'))return'Asienlivs';
- const nf=nonFoodShop(name);if(nf&&(listShops(l).size>1||listShops(l).has(nf)))return nf;return''};
+ return''};
 const suggestShop=(name,l)=>SYS_RE.test(name)&&!/alkoholfri|lättöl|folköl/i.test(name)&&!FISHROE.test(name)?'Systembolaget':ASIA_RE.test(name)?'Asienlivs':nonFoodShop(name);
 const allShops=(l,extra)=>{const u=new Set([SHOP0]);const sg=extra&&suggestShop(extra,l);if(sg)u.add(sg);
  Object.values(S.items).forEach(i=>i.shop&&u.add(i.shop));['Systembolaget','Asienlivs','Fiskhandlare','Bageri','Blomsterbutik','Partybutik'].forEach(x=>u.add(x));return[...u]};
@@ -1731,22 +1798,27 @@ let shopFilter={};
 // butiksvy: alla saker från alla listor som köps i samma butik, med listnamnen som underrubriker
 let storeView=null;
 const KSTORE_OVR='Övriga butiker';
-const storeOf=i=>{const t=listType(itemList(i));if(t==='todo')return null;if(t==='mat')return i.shop||SHOP0;return KSHOP[i.cat]||KSTORE_OVR};
+const storeOf=i=>kindOf(i)==='todo'?null:i.shop||dfltShop(i);
 const storeItems=st=>Object.entries(S.items).map(([id,v])=>({id,...v})).filter(i=>allLists().some(([l])=>l===itemList(i))&&storeOf(i)===st);
 const storeStats=()=>{const m={};Object.entries(S.items).forEach(([id,i])=>{if(i.done)return;const st=storeOf(i);if(!st)return;const o=m[st]=m[st]||{n:0,lists:new Set()};o.n++;o.lists.add(itemList(i))});return m};
 const openStore=st=>{storeView=st;if(selMode&&typeof endSel==='function')endSel();go('list');renderList();$('rows').scrollIntoView&&document.querySelector('.list').scrollTo(0,0)};
 const renderStores=()=>{const m=storeStats(),ks=Object.keys(m).sort((a,b)=>m[b].n-m[a].n||a.localeCompare(b,'sv'));
  $('stores-w').hidden=!ks.length||allLists().length<2;
  $('stores').innerHTML=ks.map(st=>`<button type="button" data-store="${esc(st)}"><span>${esc(st)}<small>${m[st].n}${m[st].lists.size>1?' · '+m[st].lists.size+' listor':''}</small></span><span class="splatta" style="${kst(shopCol(st))}">${shopSym(st,36)}</span></button>`).join('')};
+// rader per avdelning. Det som inte är mat kommer efter matvarorna, sedan ett gemensamt Övrigt och sist Att göra.
+const byCat=arr=>{const by={};arr.forEach(i=>{const c=CAT[i.cat]&&i.cat!=='k_ovr'?i.cat:'ovrigt';(by[c]=by[c]||[]).push(i)});return by};
+const catI=c=>c==='ovrigt'?190:CAT[c].i;
+const catOrd=(a,b)=>catI(a)-catI(b);
+const inCat=c=>c==='todo'?(a,b)=>(a.at||0)-(b.at||0):byShelf;
 const renderStore=()=>{
  const st=storeView,its=storeItems(st),done=its.filter(i=>i.done),show=hideDone?its.filter(i=>!i.done):its;
  document.body.classList.add('storev');
  lpOpen=false;$('lpick').hidden=true;$('lname').innerHTML=`<span>${esc(st)}</span>`;$('lsym').innerHTML=shopSym(st,96).replace('class="sym liten"','class="sym"');$('lshtxt').textContent='';$('lshare').hidden=true;
  $('lists').innerHTML=listChips(false).replace(/aria-pressed="true"/g,'aria-pressed="false"');
- const groups=allLists().map(([l])=>{const arr=show.filter(i=>itemList(i)===l);if(!arr.length)return'';const type=listType(l);
-  const by={};arr.forEach(i=>{const c=type==='todo'?'todo':CAT[i.cat]&&(type==='kop')===String(i.cat).startsWith('k_')?i.cat:type==='kop'?'k_ovr':CAT[i.cat]?i.cat:'ovrigt';(by[c]=by[c]||[]).push(i)});
+ const groups=allLists().map(([l])=>{const arr=show.filter(i=>itemList(i)===l);if(!arr.length)return'';
+  const by=byCat(arr);
   const ks=Object.keys(by),one=ks.length===1;
-  return `<section class="shopg"><h4><button type="button" class="sgo" data-golist="${esc(l)}">${esc(listName(l))} ${listEmo(l)}</button> <small>${arr.filter(i=>!i.done).length}</small></h4>${ks.sort((a,b)=>CAT[a].i-CAT[b].i).map(c=>`<div class="group sub">${one?'':`<h3>${esc(CAT[c].name)}</h3>`}${by[c].sort(byShelf).map(rowHtml).join('')}</div>`).join('')}</section>`}).join('');
+  return `<section class="shopg"><h4><button type="button" class="sgo" data-golist="${esc(l)}">${esc(listName(l))} ${listEmo(l)}</button> <small>${arr.filter(i=>!i.done).length}</small></h4>${ks.sort(catOrd).map(c=>`<div class="group sub">${one?'':`<h3>${esc(CAT[c].name)}</h3>`}${by[c].sort(inCat(c)).map(rowHtml).join('')}</div>`).join('')}</section>`}).join('');
  const hid='';
  $('rows').innerHTML=`<p class="sub storehint">Allt som ska köpas på ${esc(st)}, från alla listor. Bockar du av här bockas det av i listan också.</p>`+(its.length?groups+hid:`<div class="empty">Inget att köpa här just nu.</div>`);
  const hb=$('hideDone');hb.hidden=!done.length;hb.textContent=(hideDone?'Visa ':'Dölj ')+done.length+' avbockade';hb.setAttribute('aria-pressed',hideDone);drawDense();
@@ -1764,28 +1836,29 @@ let dense=false;
 const DNS_IC='<svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M1 3h12M1 7h12M1 11h12" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>',NRM_IC='<svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M1 3.5h12M1 10.5h12" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
 const drawDense=()=>{dense=!!denseMap()[denseK()];document.body.classList.toggle('dense',dense);document.querySelectorAll('#lverk [data-dn]').forEach(x=>x.setAttribute('aria-pressed',(x.dataset.dn==='1')===dense));const b=$('dense');if(!b)return;b.innerHTML=dense?NRM_IC+'Vanlig':DNS_IC+'Tät';b.setAttribute('aria-pressed',dense);b.setAttribute('aria-label',dense?'Visa vanliga rader':'Visa täta rader');
  requestAnimationFrame(()=>{const pane=$('rows')?.closest('.pane');const long=pane&&pane.offsetParent!==null&&$('rows').querySelectorAll('.row').length>0&&pane.scrollHeight>pane.clientHeight+60;b.hidden=!(dense||long)})};
-const listChips=mat=>{const L=allLists().filter(([id])=>!mat||listType(id)==='mat'),sel=mat?matTarget():curList;
+const listChips=mat=>{const L=mat?buyLists():allLists(),sel=mat?matTarget():curList;
  return (mat?'<span>Lägger till i</span>':'')+L.map(([id,l])=>{const n=items(id).filter(i=>!i.done).length;
-  return `<button type="button" data-list="${esc(id)}" aria-pressed="${id===sel}">${esc(l.name)}${mat?'':' '+listEmo(id)}${n?`<small>${n}</small>`:''}</button>`}).join('')+`<button type="button" class="new" data-newlist="${mat?'mat':''}">+ Ny${mat?' matlista':' lista'}</button>`};
+  return `<button type="button" data-list="${esc(id)}" aria-pressed="${id===sel}">${esc(l.name)}${mat?'':' '+listEmo(id)}${n?`<small>${n}</small>`:''}</button>`}).join('')+`<button type="button" class="new" data-newlist="${mat?'mat':''}">+ Ny lista</button>`};
 let lpOpen=false;
-const renderLists=()=>{fixCur();const lt=listType(curList);$('ladd').placeholder=lt==='todo'?'Till exempel Ring rörmokaren':lt==='kop'?'Till exempel 2 burkar färg':'Till exempel 2 l mjölk';$('lists').innerHTML=listChips(false);$('target').innerHTML=listChips(true);$('lname').innerHTML=`${esc(listName(curList))}<svg class="i lch" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg>`;$('lrub').className=lng(listName(curList)).trim();$('lmini').textContent=listName(curList);$('lsym').innerHTML=symSvg(listSym(curList));$('lsym').setAttribute('aria-label','Byt symbol, nu '+(OK.SYM[listSym(curList)]||{}).n);paintBody();$('lname').setAttribute('aria-expanded',lpOpen);$('lpick').hidden=!lpOpen;if(lpOpen)$('lpick').innerHTML=allLists().map(([id])=>`<button type="button" data-lp="${esc(id)}" aria-pressed="${id===curList}">${esc(listName(id))} ${listEmo(id)}<small>${items(id).filter(i=>!i.done).length||''}</small>${id===curList?'<span class="ck">✓</span>':''}</button>`).join('')+'<button type="button" class="new" data-lpnew>+ Ny lista…</button>';const sb2=$('lshare');sb2.hidden=!shareOn()||storeView!=null;$('lshtxt').textContent=sb2.hidden?'':shareText(curList).replace(/^\S+\s/,'')};
+const renderLists=()=>{fixCur();const lt=listLean(curList);$('ladd').placeholder=lt==='todo'?'Till exempel Ring rörmokaren':lt==='kop'?'Till exempel 2 burkar färg':'Till exempel 2 l mjölk';$('lists').innerHTML=listChips(false);$('target').innerHTML=listChips(true);$('lname').innerHTML=`${esc(listName(curList))}<svg class="i lch" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg>`;$('lrub').className=lng(listName(curList)).trim();$('lmini').textContent=listName(curList);$('lsym').innerHTML=symSvg(listSym(curList));$('lsym').setAttribute('aria-label','Byt symbol, nu '+(OK.SYM[listSym(curList)]||{}).n);paintBody();$('lname').setAttribute('aria-expanded',lpOpen);$('lpick').hidden=!lpOpen;if(lpOpen)$('lpick').innerHTML=allLists().map(([id])=>`<button type="button" data-lp="${esc(id)}" aria-pressed="${id===curList}">${esc(listName(id))} ${listEmo(id)}<small>${items(id).filter(i=>!i.done).length||''}</small>${id===curList?'<span class="ck">✓</span>':''}</button>`).join('')+'<button type="button" class="new" data-lpnew>+ Ny lista…</button>';const sb2=$('lshare');sb2.hidden=!shareOn()||storeView!=null;$('lshtxt').textContent=sb2.hidden?'':shareText(curList).replace(/^\S+\s/,'')};
 
 // ---------- startsidans översikt ----------
 const names={};let namesBusy=false;
 const resolveNames=async ids=>{if(!meUser||namesBusy)return;const need=ids.filter(i=>i&&!(i in names));if(!need.length)return;namesBusy=true;
  try{const ps=await meUser.profiles(need);need.forEach(i=>names[i]=(ps&&ps[i]&&ps[i].name)||'')}catch(e){need.forEach(i=>names[i]='')}namesBusy=false;renderOverview()};
 const AVC=['#FFD9D4','#DDEBC8','#DCE0F5','#FFE7BF','#F7E1EC','#DCEFFA'];
-const unitWord=(t,n)=>t==='todo'?'att göra':t==='kop'?(n===1?'sak':'saker'):(n===1?'vara':'varor');
+// listan innehåller bara saker att göra (rader utan svar räknas inte)
+const onlyTodo=its=>its.some(i=>kindOf(i)==='todo')&&its.every(i=>kindOf(i)==='todo'||isAsk(i));
 let justL=null,justT=0;
 const renderOverview=()=>{
  const L=allLists();
  const ids=new Set();
  const html=L.map(([id,l])=>{
-  const its=items(id),left=its.filter(i=>!i.done),t=listType(id);
+  const its=items(id),left=its.filter(i=>!i.done),t=onlyTodo(its)?'todo':its.some(i=>kindOf(i)==='todo')?'bland':'mat';
   const who=[...new Set([l.by,...its.map(i=>i.by)].filter(Boolean))],others=who.filter(w=>w!==meId&&!sameAsMe(w));others.forEach(w=>ids.add(w));
   const share=shareOn()?shareText(id).replace(/^\S+\s/,''):others.length?'Delad med '+others.map(w=>names[w]||'någon').slice(0,2).join(', ')+(others.length>2?' m.fl.':''):(mode==='db'?'Bara du':'Bara på den här enheten');
   const isJ=justL===id&&Date.now()-justT<6000;
-  const st=its.length?left.length?left.length+(t==='todo'?' kvar att göra':' kvar'):(t==='todo'?'Allt är klart':'Allt är plockat'):'Tom';
+  const st=its.length?left.length?left.length+(t==='todo'?' kvar att göra':' kvar'):(t==='mat'?'Allt är plockat':'Allt är klart'):'Tom';
   return `<div class="band k${isJ?' just':''}" style="${kst(listCol(id))}" data-open="${esc(id)}" role="button" tabindex="0"><span class="w"><span><b class="h2${lng(l.name)}">${esc(l.name)}</b><small>${esc(st)} · ${esc(share)}</small></span>${symSvg(listSym(id))}</span></div>`}).join('');
  $('ov').innerHTML=html;if($('ov2'))$('ov2').innerHTML=html;
  resolveNames([...ids]);
@@ -1795,26 +1868,28 @@ const renderList=()=>{
  document.body.classList.remove('storev');
  const its=items(),todo=its.filter(i=>!i.done),done=its.filter(i=>i.done);
  const show=hideDone?todo:its;
- const type=listType(curList);
- const shops=type==='mat'?[...listShops(curList)]:[''],multi=shops.length>1;
+ const buys=its.filter(i=>kindOf(i)!=='todo'),type=onlyTodo(its)?'todo':buys.length<its.length?'bland':'mat';
+ const multi=listShops(curList).size>1,shops=multi?[...new Set(buys.map(storeOf))]:[SHOP0];
  let sf=null;
- const vis=sf==null?show:show.filter(i=>(i.shop||'')===sf);
- const catGroups=arr=>{const by={};arr.forEach(i=>{const c=type==='todo'?'todo':CAT[i.cat]&&(type==='kop')===String(i.cat).startsWith('k_')?i.cat:type==='kop'?'k_ovr':CAT[i.cat]?i.cat:'ovrigt';(by[c]=by[c]||[]).push(i)});return by};
- const deptHtml=(by,sub)=>{const ks=Object.keys(by),one=sub&&ks.length===1&&ks[0]==='ovrigt';return ks.sort((a,b)=>CAT[a].i-CAT[b].i).map(c=>`<div class="group${sub?' sub':''}">${one?'':`<h3>${esc(CAT[c].name)}</h3>`}${by[c].sort(byShelf).map(rowHtml).join('')}</div>`).join('')};
+ const vis=sf==null?show:show.filter(i=>storeOf(i)===sf);
+ const catGroups=byCat;
+ const deptHtml=(by,sub)=>{const ks=Object.keys(by),one=sub&&ks.length===1&&ks[0]==='ovrigt';return ks.sort(catOrd).map(c=>`<div class="group${sub?' sub':''}">${one?'':`<h3>${esc(CAT[c].name)}</h3>`}${by[c].sort(inCat(c)).map(rowHtml).join('')}</div>`).join('')};
  const by=catGroups(vis);
- const order=shops.sort((a,b)=>(a===''?-1:b===''?1:a.localeCompare(b,'sv')));
- const groups=multi&&sf==null?order.map(sh=>{const arr=vis.filter(i=>(i.shop||'')===sh);const oth=storeItems(sh||SHOP0).filter(i=>!i.done&&itemList(i)!==curList).length;return arr.length?`<section class="shopg"><h4>${esc(sh||SHOP0)} <small>${arr.filter(i=>!i.done).length}</small>${oth?`<button type="button" class="sall" data-store="${esc(sh||SHOP0)}">+${oth} i andra listor ›</button>`:''}</h4>${deptHtml(catGroups(arr),true)}</section>`:''}).join(''):type==='todo'?`<div class="group">${(by.todo||[]).sort(byShelf).map(rowHtml).join('')}</div>`:Object.keys(by).sort((a,b)=>CAT[a].i-CAT[b].i).map(c=>
-  `<div class="group"><h3>${esc(CAT[c].name)}</h3>${by[c].sort(byShelf).map(rowHtml).join('')}</div>`).join('');
+ const order=shops.sort((a,b)=>(a===SHOP0?-1:b===SHOP0?1:a.localeCompare(b,'sv')));
+ const todoRows=vis.filter(i=>kindOf(i)==='todo');
+ const groups=multi&&sf==null?order.map(sh=>{const arr=vis.filter(i=>storeOf(i)===sh);const oth=storeItems(sh||SHOP0).filter(i=>!i.done&&itemList(i)!==curList).length;return arr.length?`<section class="shopg"><h4>${esc(sh||SHOP0)} <small>${arr.filter(i=>!i.done).length}</small>${oth?`<button type="button" class="sall" data-store="${esc(sh||SHOP0)}">+${oth} i andra listor ›</button>`:''}</h4>${deptHtml(catGroups(arr),true)}</section>`:''}).join('')+(todoRows.length?`<section class="shopg"><h4>${esc(CAT.todo.name)} <small>${todoRows.filter(i=>!i.done).length}</small></h4><div class="group sub">${todoRows.sort(inCat('todo')).map(rowHtml).join('')}</div></section>`:''):type==='todo'||vis.length&&vis.every(isAsk)?`<div class="group">${vis.sort(inCat('todo')).map(rowHtml).join('')}</div>`:Object.keys(by).sort(catOrd).map(c=>
+  `<div class="group"><h3>${esc(CAT[c].name)}</h3>${by[c].sort(inCat(c)).map(rowHtml).join('')}</div>`).join('');
  const hid='';
- $('shopf').hidden=!multi;if(multi)$('shopf').innerHTML=`<button type="button" data-sf="*" aria-pressed="${sf==null}">Alla butiker</button>`+order.map(sh=>`<button type="button" data-sf="${esc(sh)}" aria-pressed="${sf===sh}">${shopEmo(sh)} ${esc(sh||SHOP0)} <small>${its.filter(i=>(i.shop||'')===sh&&!i.done).length}</small></button>`).join('');
- $('rows').innerHTML=its.length?groups+hid:`<div class="empty">Listan är tom.<br>${type==='mat'?'Tryck på plus för att lägga till.':'Skriv ovan eller på startsidan.'}</div>`;
- $('selBtn').hidden=!its.length;$('splitBtn').hidden=selMode||!its.length||type!=='mat'||multi;
+ $('shopf').hidden=!multi;if(multi)$('shopf').innerHTML=`<button type="button" data-sf="*" aria-pressed="${sf==null}">Alla butiker</button>`+order.map(sh=>`<button type="button" data-sf="${esc(sh)}" aria-pressed="${sf===sh}">${shopEmo(sh)} ${esc(sh||SHOP0)} <small>${its.filter(i=>storeOf(i)===sh&&!i.done).length}</small></button>`).join('');
+ $('rows').innerHTML=its.length?groups+hid:`<div class="empty">Listan är tom.<br>Tryck på plus för att lägga till.</div>`;
+ $('selBtn').hidden=!its.length;$('splitBtn').hidden=selMode||!buys.length||multi;
  const hb=$('hideDone');hb.hidden=!done.length;hb.textContent=(hideDone?'Visa ':'Dölj ')+done.length+' avbockade';hb.setAttribute('aria-pressed',hideDone);drawDense();
  $('count').textContent=its.length?`${done.length} av ${its.length} plockade`:'';
  $('bar').style.width=its.length?(done.length/its.length*100)+'%':'0';
  const b=$('badge');b.hidden=!todo.length;b.textContent=todo.length;
- $('lacts').innerHTML=!its.length?'':type==='todo'?(done.length?'<button type="button" class="btn" id="clr">Ta bort klara</button>':''):`<button type="button" class="btn${todo.length?'':' pri'}" id="fin">Handlingen klar</button>${done.length&&todo.length?'<button type="button" class="btn" id="clr">Ta bort plockade</button>':''}`;
- $('count').textContent=its.length?`${done.length} av ${its.length} ${type==='todo'?'klara':'plockade'}`:'';
+ {const kop=its.filter(doneBuy),plock=kop.every(i=>i.done),rensa=type==='todo'?'klara':type==='mat'?'plockade':'avbockade';
+ $('lacts').innerHTML=(kop.length?`<button type="button" class="btn${plock?' pri':''}" id="fin">Handlingen klar</button>`:'')+(done.length&&(!kop.length||todo.length||kop.length<its.length)?`<button type="button" class="btn" id="clr">Ta bort ${rensa}</button>`:'')}
+ $('count').textContent=its.length?`${done.length} av ${its.length} ${type==='mat'?'plockade':'klara'}`:'';
 };
 
 let tplOpen=null;
@@ -1874,7 +1949,7 @@ const repairCats=()=>{if(mode!=='db'&&mode!=='local')return;if(window.OKS)ensure
  for(const[id,d]of Object.entries(S.dishes||{}))if(!repaired.has('gsd'+id)){repaired.add('gsd'+id);if((d.items||[]).some(g=>g.c==='snacks'&&toGodis(g.name,g.e)))write('dishes',id,{...d,items:d.items.map(g=>g.c==='snacks'&&toGodis(g.name,g.e)?{...g,c:'godis'}:g)})}
  for(const[id,t]of Object.entries(S.templates||{}))if(!repaired.has('gst'+id)){repaired.add('gst'+id);if((t.items||[]).some(g=>g.cat==='snacks'&&toGodis(g.name,g.emoji)))write('templates',id,{...t,items:t.items.map(g=>g.cat==='snacks'&&toGodis(g.name,g.emoji)?{...g,cat:'godis'}:g)})}
  for(const[id,f]of Object.entries(S.foods))if((f.t||'mat')==='mat'&&f.name)fix('foods',id,f);
- for(const[id,it]of Object.entries(S.items))if(it.name&&listType(itemList(it))==='mat'){fix('items',id,it);
+ for(const[id,it]of Object.entries(S.items))if(it.name&&kindOf(it)==='mat'&&!it.ask&&listType(itemList(it))==='mat'){fix('items',id,it);
   if(it.cat==='ovrigt'&&!repaired.has('nf'+id)){repaired.add('nf'+id);const ow=ownOf(it.name,'mat');if(ow&&ow[1].fix)continue;const n=guess(it.name),ks=kopGuess(it.name);
    const ksh=Object.values(KSHOP).includes(it.shop);if(n.c!=='ovrigt'&&(ks||ksh))write('items',id,{...it,cat:n.c,emoji:n.e,col:n.col,...(ksh?{shop:''}:{})})}}};
 const render=()=>{clearTimeout(repT);repT=setTimeout(repairCats,300);if(typeof drawDest==='function'&&!$('free').value.trim()&&!fdBusy())drawDest();renderLists();renderOverview();renderStores();renderCards();renderList();renderTpls();renderMenu();if(typeof drawQbar==='function'&&$('qbar'))drawQbar()};
@@ -1891,7 +1966,7 @@ const setMenu=id=>{curMenu=id;try{localStorage.setItem('okdone.meny',id)}catch(e
 let mEdit=null;
 const openMenuSheet=id=>{mEdit=id||null;const m=id&&S.menus[id];$('msh-t').textContent=m?'Ändra tillfälle':'Nytt tillfälle';$('msh-n').value=m?m.name:'';$('msh-w').value=m&&m.when||'';$('msh-del').hidden=!m;$('msh-bg').classList.add('on');setTimeout(()=>$('msh-n').focus(),50)};
 const dishList=()=>{const mid=fixMenu();return Object.entries(S.dishes||{}).map(([id,d])=>({id,...d})).filter(d=>mid&&(d.m===mid||(!d.m||!S.menus[d.m])&&mid===menuList()[0].id)).sort((a,b)=>(a.at||0)-(b.at||0))};
-const mTarget=()=>{const L=allLists().filter(([id])=>listType(id)==='mat'),mm=curMenu&&S.menus[curMenu];return(mm&&L.find(([id])=>id===mm.l)||L.find(([id])=>id===menuTarget)||L.find(([id])=>id===matTarget())||L[0]||['main'])[0]};
+const mTarget=()=>{const L=buyLists(),mm=curMenu&&S.menus[curMenu];return(mm&&L.find(([id])=>id===mm.l)||L.find(([id])=>id===menuTarget)||L.find(([id])=>id===matTarget())||L[0]||['main'])[0]};
 let iEdit=null; // {id, name}: ingrediensen vars mängd visas
 const iqHtml=(d,g)=>{const u=g.unit||'st',q=g.qty||1,du=defUnit(g.name,g.c);
  const opts=du==='st'?[1,2,3,4,6].map(v=>[v,'st']):[...PRE[du].map(v=>[v,du]),[1,'st'],[2,'st']];
@@ -1924,7 +1999,7 @@ const renderMenu0=()=>{const ms=menuList();if(menuOpenId&&!S.menus[menuOpenId])m
   <div class="acts">${sampler?`<button type="button" class="btn" data-dsug="${esc(d.id)}">Föreslå varor</button>`:''}${(()=>{const pd=sent?pendingOf(d):null;if(!its.length&&!(pd&&pd.n))return'';if(pd&&!pd.n&&sent.l===t)return'';return `<button type="button" class="btn pri" data-dsend="${esc(d.id)}">${!sent?'Till inköpslistan':pd.n?(pd.add&&!pd.chg&&!pd.rm?'Skicka '+pd.add+(pd.add===1?' ny vara':' nya varor'):'Skicka ändringarna'):'Skicka till '+esc(listName(t))}</button>`})()}</div>
   ${sent?`<p class="sent">${(()=>{const pd=pendingOf(d);if(!pd.n)return'✓ Allt finns i '+esc(listName(sent.l));const ps=[pd.add?pd.add+(pd.add===1?' ny vara':' nya varor'):'',pd.chg?pd.chg+' ändrad'+(pd.chg>1?'e':''):'',pd.rm?pd.rm+' borttagen'+(pd.rm>1?'a':''):''].filter(Boolean).join(', ');return ps+' är inte skickat till '+esc(listName(sent.l))+' än. Bara det skickas, inget dubbleras.'})()}</p>`:''}</div>`}`}).join('')
   :`<div class="empty">Inga rätter för ${esc(cm.name)} än.<br>Tryck på plus och skriv en rätt eller klistra in en receptlänk.</div>`;
- const L=allLists().filter(([id])=>listType(id)==='mat'),unsent=ds.filter(d=>(d.items||[]).length&&(!d.sent||d.sent.sig!==dishSig(d)||d.sent.l!==t));
+ const L=buyLists(),unsent=ds.filter(d=>(d.items||[]).length&&(!d.sent||d.sent.sig!==dishSig(d)||d.sent.l!==t));
  $('mall').innerHTML=ds.some(d=>(d.items||[]).length)?`<div class="mtarget"><span>Skicka till</span>${L.map(([id,l])=>`<button type="button" data-mt="${esc(id)}" aria-pressed="${id===t}">${esc(l.name)}</button>`).join('')}${L.some(([,l])=>norm(l.name)===norm(cm.name))?'':`<button type="button" data-mtnew>+ Ny lista "${esc(cm.name)}"</button>`}</div>
   <div class="acts"><button type="button" class="btn pri" data-sendall>${unsent.length?(unsent.some(d=>d.sent)?`Uppdatera ${esc(listName(t))} (${unsent.length} ${unsent.length===1?'rätt':'rätter'})`:`Lägg ${unsent.length===ds.filter(d=>(d.items||[]).length).length?'alla rätter':unsent.length+' rätter'} i ${esc(listName(t))}`):'Allt finns i listan ✓'}</button></div>`:'';
 };
@@ -1970,7 +2045,7 @@ const sendDishes=(ids,lo,quiet)=>{const l=lo||mTarget(),snap0={...S.items},touch
     const oc=old?conv(old.q,old.u,iu):null,base=it.done&&!old?0:old?(oc!=null?r2(cq-oc):cq):cq,qc=conv(q,u,iu);
     let nq,nu=iu;if(base<=0){nq=q;nu=u}else if(qc!=null)nq=r2(base+qc);else nq=cq;
     write('items',it.id,{...S.items[it.id],qty:Math.max(nq,UNITS[nu].min),unit:nu,done:false,dq:{...(it.dq||{}),[id]:{q,u}},fr:[...new Set([...(it.fr||[]),d.name])]});touched.add(it.id);n++;return}
-   const iid=addItem(g.name,q,u,g.c?{c:g.c,e:g.e,col:g.col}:undefined,l);if(!iid)return;n++;touched.add(iid);
+   const iid=addItem(g.name,q,u,g.c?{c:g.c,e:g.e,col:g.col}:undefined,l,{buy:true});if(!iid)return;n++;touched.add(iid);
    const ni=S.items[iid];if(ni)write('items',iid,{...ni,dq:{...(ni.dq||{}),[id]:{q,u}},fr:[...new Set([...(ni.fr||[]),d.name])]})});
   write('dishes',id,{...d,sent:{l,at:Date.now(),sig:dishSig(d)}})});
  if(!n){if(!quiet)aiNote('Listan är redan uppdaterad ✓');return}
@@ -2103,7 +2178,7 @@ $('dishes').onclick=e=>{const b=e.target.closest('button');if(!b)return;
 };
 $('mall').onclick=e=>{const b=e.target.closest('button');if(!b)return;
  if(b.dataset.mt){menuTarget=b.dataset.mt;try{localStorage.setItem('okdone.menyl',menuTarget)}catch(x){}const mm=S.menus[curMenu];if(mm)write('menus',curMenu,{...mm,l:b.dataset.mt});renderMenu();return}
- if('mtnew' in b.dataset){const mm=S.menus[curMenu];if(!mm)return;const l=createList('mat',mm.name,menuSym(mm));write('menus',curMenu,{...S.menus[curMenu],l});renderMenu();return}
+ if('mtnew' in b.dataset){const mm=S.menus[curMenu];if(!mm)return;const l=createList(mm.name,menuSym(mm));write('menus',curMenu,{...S.menus[curMenu],l});renderMenu();return}
  if('sendall' in b.dataset){const t=mTarget(),un=dishList().filter(d=>(d.items||[]).length&&(!d.sent||d.sent.sig!==dishSig(d)||d.sent.l!==t));sendDishes(un.map(d=>d.id));return}
 };
 
@@ -2122,9 +2197,9 @@ $('newList').onclick=()=>openSheet(null,'new');
 let sugs=[],sel=-1;
 const hl=(name,q)=>{const i=name.toLowerCase().indexOf(q);return i<0?esc(name):esc(name.slice(0,i))+'<mark>'+esc(name.slice(i,i+q.length))+'</mark>'+esc(name.slice(i+q.length))};
 const drawTolk=raw=>{const el=$('tolk');if(!el)return;let h='';
- const pq=pureQty(raw),la=lastAdded&&S.items[lastAdded]&&listType(itemList(S.items[lastAdded]))!=='todo'&&S.items[lastAdded];
+ const pq=pureQty(raw),la=lastAdded&&S.items[lastAdded]&&kindOf(S.items[lastAdded])!=='todo'&&S.items[lastAdded];
  if(raw.trim()){if(pq&&la)h=`<b>${esc(la.name)}</b> · ${esc(fmt(pq.qty,/^\s*\d+([.,]\d+)?\s*$/.test(raw)&&la.unit&&la.unit!=='st'?la.unit:pq.unit))}`;
-  else{const its=parse(raw),segs=raw.split(/,(?!\d)|;|\n/).map(x=>x.trim()).filter(Boolean);
+  else{const lx=validT(homeTarget)?homeTarget:'main',its=parse(raw).filter(x=>!x.todo&&decide(x.name,x.raw,lx).k!=='todo'),segs=its.map(x=>x.raw.split(',')[0].trim());
    // visa bara när appen har hittat en mängd någonstans
    if(its.length&&segs.some(sg=>pureQty(sg)||parseOne(sg).name!==sg))h=its.map(i=>`<b>${esc(cap(i.name))}</b> · ${esc(fmt(i.qty,i.unit))}`).join(', ')}}
  el.innerHTML=h;el.hidden=!h};
@@ -2132,12 +2207,12 @@ const updateSug=()=>{
  drawTolk($('free').value);
  const raw=$('free').value,parts=raw.split(/,(?!\d)|;/),last=parseOne(parts[parts.length-1]||'');
  let q=norm(last.name);const fzq=q.match(/^(?:djup)?frys(?:ta?)?\s+(.+)$/);if(fzq)q=fzq[1];drawDest();
- if(raw.trim()&&(!pureQty(raw)||(lastAdded&&listType(itemList(S.items[lastAdded]||{}))==='todo'))&&(lastAdded||qMsg)){lastAdded=null;qMsg='';qPick=false;drawQbar()}
+ if(raw.trim()&&(!pureQty(raw)||(lastAdded&&kindOf(S.items[lastAdded])==='todo'))&&(lastAdded||qMsg)){lastAdded=null;qMsg='';qPick=false;drawQbar()}
  if(q.length<1||!raw.trim()){sugs=[];return drawSug()}
- const ct=classify(last.name);if(ct==='todo'||ct==='kop'){sugs=[];return drawSug()}
- const pq=parts.length===1&&pureQty(raw),la=lastAdded&&S.items[lastAdded]&&listType(itemList(S.items[lastAdded]))!=='todo'&&S.items[lastAdded];
+ const sista=(parts[parts.length-1]||'').trim();if(isTodo(sista)||KEX.has(q)&&!byName(q)){sugs=[];return drawSug()}
+ const pq=parts.length===1&&pureQty(raw),la=lastAdded&&S.items[lastAdded]&&kindOf(S.items[lastAdded])!=='todo'&&S.items[lastAdded];
  if(pq&&la){const bare=/^\s*\d+([.,]\d+)?\s*$/.test(raw);sugs=[{set:lastAdded,nd:{n:la.name,e:la.emoji,col:la.col,c:la.cat,kids:[]},qty:pq.qty,unit:bare&&la.unit&&la.unit!=='st'?la.unit:pq.unit,pre:[]}];sel=0;return drawSug()}
- const hist={};Object.values(S.foods).filter(f=>(f.t||'mat')==='mat').forEach(f=>{const k=norm(f.name);if(!byName(k))hist[k]={k,nd:{n:f.name,e:f.emoji,col:f.col,c:f.cat,kids:[]}}});Object.values(S.templates).forEach(t=>(t.items||[]).forEach(i=>{const k=norm(i.name);if(!byName(k))hist[k]={k,nd:{n:i.name,e:i.emoji,col:i.col,c:i.cat,kids:[]}}}));
+ const hist={};Object.values(S.foods).filter(f=>(f.t||'mat')==='mat').forEach(f=>{const k=norm(f.name);if(!byName(k))hist[k]={k,nd:{n:f.name,e:f.emoji,col:f.col,c:f.cat,kids:[]}}});Object.values(S.templates).forEach(t=>(t.items||[]).forEach(i=>{if(kindOf(i)==='todo')return;const k=norm(i.name);if(!byName(k))hist[k]={k,nd:{n:i.name,e:i.emoji,col:i.col,c:i.cat,kids:[]}}}));
  const pool=[...IDX,...Object.values(hist)];
  const score=x=>{const k=x.k;if(k===q)return 0;if(k.startsWith(q))return 1;if(k.split(/[\s-]/).some(w=>w.startsWith(q)))return 2;if(q.length>2&&k.includes(q))return 3;return 9};
  const out=[],used=new Set(),MAX=8;
@@ -2155,20 +2230,14 @@ const drawSug=()=>{
  box.innerHTML=sugs.map((s,i)=>`<button type="button" role="option" id="sg${i}" data-sg="${i}" aria-selected="${i===sel}">${sugDot(s.nd)}<span>${hl(s.nd.n,q)}</span><small>${s.set?'Sätt mängd till '+esc(fmt(s.qty,s.unit)):(s.qty!==1||s.unit!=='st'?esc(fmt(s.qty,s.unit))+' · ':'')+esc(CAT[s.nd.c]?.name||'')}</small></button>`).join('');
 };
 let lastAdded=null,qOpen=false,qPick=false,addSnap=null,qMsg='',qMsgT;
-const setQty=(id,qty,unit)=>{const it=S.items[id];if(it)write('items',id,{...it,qty,unit,done:false})};
+// en mängd på en rad utan svar betyder att den ska köpas
+const setQty=(id,qty,unit)=>{if(isAsk(S.items[id]))setKind(id,'buy');const it=S.items[id];if(it)write('items',id,{...it,qty,unit,done:false})};
 let qHost='home';const qHome=(()=>{const q=document.getElementById('qbar');return q?{p:q.parentNode,n:q.nextSibling}:null})();
 const qIn=()=>qHost==='list'?$('ladd'):$('free');
 const qMoveTo=h=>{if(qHost===h)return;qHost=h;const q=$('qbar');if(h==='list')$('laddf').after(q);else if(qHome)qHome.p.insertBefore(q,qHome.n)};
 const afterAdd=(id,set)=>{qMoveTo('home');showAll=false;qEdit=null;qOpen=false;if($('tolk'))$('tolk').hidden=true;qPick=false;qMoveNew=false;qMsg='';if(!set&&!id)addSnap=null;lastAdded=id||null;$('free').value='';sugs=[];drawSug();drawDest();$('hint').hidden=!!lastAdded;drawQbar();$('free').focus()};
 // mål för det man skriver på startsidan: bästa listan först, eller förslag på ny lista
 let dests=[];
-const rankDests=type=>{
- const L=allLists().map(([id])=>id);
- const sameT=type?L.filter(id=>listType(id)===type):L.filter(id=>listType(id)!=='todo');
- const order=[...sameT.sort((a,b)=>(b===curList)-(a===curList)),...L.filter(id=>!sameT.includes(id)).sort((a,b)=>(b===curList)-(a===curList))];
- const out=order.map(id=>({id}));
- if(type&&!sameT.length)out.unshift({type});
- return out};
 // man kan välja lista innan man skriver; annars väljer appen. Övriga listor döljs bakom en knapp.
 let homeTarget=null,showAll=false;
 const chipL=(id,cls,attr)=>`<button type="button" class="lchip ${cls}" ${attr}>${esc(listName(id))} ${listEmo(id)}</button>`;
@@ -2187,15 +2256,15 @@ $('ftg-b').addEventListener('pointerdown',e=>e.preventDefault());
 $('ftgp').addEventListener('pointerdown',e=>e.preventDefault());
 $('ftg-b').onclick=()=>{ftgOpen=!ftgOpen;drawFtg()};
 $('ftgp').onclick=e=>{const b=e.target.closest('button');if(!b)return;
- if('dnew' in b.dataset){ftgOpen=false;drawFtg();openSheet(null,'new',validT(homeTarget)?listType(homeTarget):'mat');fromHome=true;return}
+ if('dnew' in b.dataset){ftgOpen=false;drawFtg();openSheet(null,'new');fromHome=true;return}
  ftgOpen=false;setTarget(b.dataset.tg);$('free').focus()};
 const needTarget=()=>{ftgOpen=true;drawFtg();const r=$('ftg');r.classList.remove('nudge');void r.offsetWidth;r.classList.add('nudge')};
-const resolveDest=d=>d.type?createList(d.type):d.id;
+const resolveDest=d=>d.id;
 const addTo=(d,raw)=>{
  const l=resolveDest(d);let id=null;const pre0={...S.items};const snap=()=>{const ids=Object.keys(S.items).filter(k=>S.items[k]!==pre0[k]);addSnap={ids,before:Object.fromEntries(ids.map(k=>[k,pre0[k]||null]))}};if(l!==homeTarget)setTarget(l);
- if(pendSug&&pendSug.txt===raw){const ps=pendSug;pendSug=null;parse(ps.pre.join(',')).forEach(x=>x.name&&addItem(x.name,x.qty,x.unit,null,l));id=addItem(ps.nd.n,ps.qty,ps.unit,ps.nd,l);snap();if(curList!==l)setCur(l);afterAdd(id);justL=l;justT=Date.now();setTimeout(renderOverview,6100);renderOverview();$('dest').hidden=true;return}
+ if(pendSug&&pendSug.txt===raw){const ps=pendSug;pendSug=null;parse(ps.pre.join(',')).forEach(x=>x.name&&addItem(x.name,x.qty,x.unit,null,l,x));id=addItem(ps.nd.n,ps.qty,ps.unit,ps.nd,l);snap();if(curList!==l)setCur(l);afterAdd(id);justL=l;justT=Date.now();setTimeout(renderOverview,6100);renderOverview();$('dest').hidden=true;return}
  const xs=parse(raw);
- frzAuto=true;try{xs.forEach(x=>{id=addItem(x.name,x.qty,x.unit,null,l)})}finally{frzAuto=false}snap();
+ frzAuto=true;try{xs.forEach(x=>{id=addItem(x.name,x.qty,x.unit,null,l,x)})}finally{frzAuto=false}snap();
  if(curList!==l)setCur(l);
  afterAdd(id);
  justL=l;justT=Date.now();setTimeout(renderOverview,6100);renderOverview();$('dest').hidden=true};
@@ -2207,7 +2276,7 @@ const flashDest=l=>{const box=$('dest');box.hidden=false;$('hint').hidden=true;
 $('dest').addEventListener('pointerdown',e=>{if(e.target.closest('button'))e.preventDefault()});
 $('dest').onclick=e=>{const b=e.target.closest('button');if(!b)return;
  if('all' in b.dataset){showAll=true;return drawDest()}
- if('dnew' in b.dataset){const d0=dests.find(d=>d.type)||dests[0];const ty=d0?(d0.type||listType(d0.id)):'mat';openSheet(null,'new',TYPES[ty]?ty:'mat');fromHome=true;return}
+ if('dnew' in b.dataset){openSheet(null,'new');fromHome=true;return}
  if(b.dataset.ht!=null){homeTarget=b.dataset.ht||null;drawDest();return $('free').focus()}
  if(b.dataset.di!=null)addTo(dests[+b.dataset.di],$('free').value)};
 let pendSug=null;
@@ -2221,19 +2290,20 @@ const pickSug=i=>{
  drawDest();needTarget();$('free').focus();
 };
 // snabbval för mängd direkt under fältet, för den senast tillagda varan
+const catOpts=sel=>{const o=cs=>cs.map(c=>`<option value="${c.id}"${c.id===sel?' selected':''}>${esc((c.emo?c.emo+' ':'')+c.name)}</option>`).join('');return `<optgroup label="I mataffären">${o(CATS)}</optgroup><optgroup label="I andra butiker">${o(KCATS)}</optgroup>`};
 const drawQbar=()=>{
  const it=lastAdded&&S.items[lastAdded],bar=$('qbar');
  if(!it&&qMsg){bar.hidden=false;bar.innerHTML=`<div class="qr qmsg" role="status">${esc(qMsg)}</div>`;return}
  if(!it){bar.hidden=true;bar.innerHTML='';return}
- const tt=listType(itemList(it))==='todo',nx=addSnap&&addSnap.ids.length>1?addSnap.ids.length-1:0;
+ const kd=kindOf(it),aq=isAsk(it),tt=kd==='todo'||aq,qnm=aq&&it.ask.raw||it.name,nx=addSnap&&addSnap.ids.length>1?addSnap.ids.length-1:0;
  const cu=it.unit||'st',du=cu!=='st'?cu:defUnit(it.name,it.cat),l=itemList(it);
  const opts=(du==='st'?[1,2,3,4,6]:PRE[du]).map(v=>[v,du]);
  bar.hidden=false;$('hint').hidden=true;
  const stp=UNITS[cu]||UNITS.st;
- bar.innerHTML=`<div class="qr"><span class="qok">✓</span><b class="qn">${esc(it.name)}${it.eko?'<span class="eko">Eko</span>':''}${nx?`<small> + ${nx} till</small>`:''}</b>${tt?'':qEdit==='q'?`<form class="qqf" data-qf="q"><input id="qfin" autocomplete="off" enterkeyhint="done" inputmode="text" value="${esc(fmt(it.qty||1,cu))}" aria-label="Mängd, t.ex. 500 g"></form>`:`<span class="qq"><button type="button" class="qpm" data-qd="-1" aria-label="Minska"${(it.qty||1)<=stp.min?' disabled':''}>−</button><button type="button" class="qamt" data-qo="q" aria-label="Ändra mängd">${esc(fmt(it.qty||1,cu))}</button><button type="button" class="qpm" data-qd="1" aria-label="Öka">+</button></span>`}<button type="button" class="qdots" data-qmenu aria-expanded="${qOpen}" aria-label="Fler val"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></div><div class="qr2"><button type="button" class="qin" data-qpick aria-expanded="${qPick}" aria-label="Byt lista, nu ${esc(listName(l))}"><u>${esc(listName(l))}</u><span class="qem">${listEmo(l)}</span></button><button type="button" class="qun" data-qundo>Ångra</button></div>${qPick?`<div class="qpick" role="group" aria-label="Flytta till lista">${allLists().map(([id])=>`<button type="button" ${id===l?'data-qpick':`data-qmv="${esc(id)}"`} aria-pressed="${id===l}">${esc(listName(id))} ${listEmo(id)}${id===l?'<span class="ck">✓</span>':''}</button>`).join('')}<button type="button" class="new" data-qmvnew>+ Ny lista…</button><button type="button" class="qopen" data-qgo="${esc(l)}">Öppna ${esc(listName(l))} ›</button></div>`:''}${qOpen?`<div class="qmore">
-  ${(()=>{const kp=listType(l)==='kop',cs=kp?KCATS:CATS;return `<div class="qc qcat"><span>${kp?'Butik':'Avdelning'}</span><label class="selchip"><select data-qcat aria-label="${kp?'Butik':'Avdelning'}">${cs.map(c=>`<option value="${c.id}"${c.id===it.cat?' selected':''}>${esc((c.emo?c.emo+' ':'')+c.name)}</option>`).join('')}</select></label></div>`})()}
-${(()=>{const fb=listType(l)==='mat'&&frzBase(it.name);if(!fb)return'';return `<div class="qc"><span>Sort</span><button type="button" data-qfz="0" aria-pressed="${!fb.frozen}">Färsk</button><button type="button" data-qfz="1" aria-pressed="${fb.frozen}">Fryst</button></div>`})()}
-${(()=>{const vs=variantsFor(it.name);if(!vs)return'';const cv=curVariant(it.name,vs);return qEdit==='v'?qForm('v','Skriv smak eller variant'):`<div class="qc"><span>Smak</span>${vs.map(v=>`<button type="button" data-qvar="${esc(v)}" aria-pressed="${v===cv}">${esc(v)}</button>`).join('')}<button type="button" data-qo="v">Annan…</button></div>`})()}${listType(l)==='mat'?(()=>{const bs=brandsFor(it.name),cb=splitBrand(it.name).brand;const all=cb&&!bs.includes(cb)?[cb,...bs]:bs;return qEdit==='b'?qForm('b','Skriv märke, t.ex. Garant'):`<div class="qc"><span>Märke</span>${all.map(b=>`<button type="button" data-qb="${esc(b)}" aria-pressed="${b===cb}">${esc(b)}</button>`).join('')}<button type="button" data-qo="b">${all.length?'Annat…':'Lägg till märke…'}</button></div>`})():''}${listType(l)==='mat'?(()=>{const cs=it.shop||'';const sg=suggestShop(it.name,l);const sh=allShops(l,it.name).sort((a,b)=>(a===SHOP0?-1:b===SHOP0?1:a===sg?-1:b===sg?1:0));return qEdit==='s'?qForm('s','Skriv butik, t.ex. Fiskhandlaren'):`<div class="qc"><span>Butik</span>${sh.map(x=>{const v=x===SHOP0?'':x;return `<button type="button" data-qs="${esc(v)}" aria-pressed="${v===cs}">${shopEmo(x)} ${esc(x)}${x===sg&&v!==cs?' ·\u00a0förslag':''}</button>`}).join('')}<button type="button" data-qo="s">Annan…</button></div>`})():''}</div>`:''}`;
+ bar.innerHTML=`<div class="qr"><span class="qok">✓</span><b class="qn">${esc(qnm)}${it.eko?'<span class="eko">Eko</span>':''}${nx?`<small> + ${nx} till</small>`:''}</b>${tt?'':qEdit==='q'?`<form class="qqf" data-qf="q"><input id="qfin" autocomplete="off" enterkeyhint="done" inputmode="text" value="${esc(fmt(it.qty||1,cu))}" aria-label="Mängd, t.ex. 500 g"></form>`:`<span class="qq"><button type="button" class="qpm" data-qd="-1" aria-label="Minska"${(it.qty||1)<=stp.min?' disabled':''}>−</button><button type="button" class="qamt" data-qo="q" aria-label="Ändra mängd">${esc(fmt(it.qty||1,cu))}</button><button type="button" class="qpm" data-qd="1" aria-label="Öka">+</button></span>`}<button type="button" class="qdots" data-qmenu aria-expanded="${qOpen}" aria-label="Fler val"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></div><div class="qr2"><button type="button" class="qin" data-qpick aria-expanded="${qPick}" aria-label="Byt lista, nu ${esc(listName(l))}"><u>${esc(listName(l))}</u><span class="qem">${listEmo(l)}</span></button><button type="button" class="qun" data-qundo>Ångra</button></div>${aq?askBtns(lastAdded,qnm):''}${qPick?`<div class="qpick" role="group" aria-label="Flytta till lista">${allLists().map(([id])=>`<button type="button" ${id===l?'data-qpick':`data-qmv="${esc(id)}"`} aria-pressed="${id===l}">${esc(listName(id))} ${listEmo(id)}${id===l?'<span class="ck">✓</span>':''}</button>`).join('')}<button type="button" class="new" data-qmvnew>+ Ny lista…</button><button type="button" class="qopen" data-qgo="${esc(l)}">Öppna ${esc(listName(l))} ›</button></div>`:''}${qOpen?`<div class="qmore">
+  ${aq?'':`<div class="qc"><span>Köpa eller göra</span><button type="button" data-kind="buy" data-kid="${esc(lastAdded)}" aria-pressed="${kd!=='todo'}">Köpa</button><button type="button" data-kind="todo" data-kid="${esc(lastAdded)}" aria-pressed="${kd==='todo'}">Göra</button></div>`}${tt?'':`<div class="qc qcat"><span>Avdelning</span><label class="selchip"><select data-qcat aria-label="Avdelning">${catOpts(it.cat)}</select></label></div>`}
+${(()=>{const fb=kd==='mat'&&!aq&&frzBase(it.name);if(!fb)return'';return `<div class="qc"><span>Sort</span><button type="button" data-qfz="0" aria-pressed="${!fb.frozen}">Färsk</button><button type="button" data-qfz="1" aria-pressed="${fb.frozen}">Fryst</button></div>`})()}
+${(()=>{const vs=!tt&&variantsFor(it.name);if(!vs)return'';const cv=curVariant(it.name,vs);return qEdit==='v'?qForm('v','Skriv smak eller variant'):`<div class="qc"><span>Smak</span>${vs.map(v=>`<button type="button" data-qvar="${esc(v)}" aria-pressed="${v===cv}">${esc(v)}</button>`).join('')}<button type="button" data-qo="v">Annan…</button></div>`})()}${kd==='mat'&&!aq?(()=>{const bs=brandsFor(it.name),cb=splitBrand(it.name).brand;const all=cb&&!bs.includes(cb)?[cb,...bs]:bs;return qEdit==='b'?qForm('b','Skriv märke, t.ex. Garant'):`<div class="qc"><span>Märke</span>${all.map(b=>`<button type="button" data-qb="${esc(b)}" aria-pressed="${b===cb}">${esc(b)}</button>`).join('')}<button type="button" data-qo="b">${all.length?'Annat…':'Lägg till märke…'}</button></div>`})():''}${!tt?(()=>{const cs=storeOf(it);const sg=suggestShop(it.name,l);const sh=[...new Set([...allShops(l,it.name),cs])].sort((a,b)=>(a===SHOP0?-1:b===SHOP0?1:a===sg?-1:b===sg?1:0));return qEdit==='s'?qForm('s','Skriv butik, t.ex. Fiskhandlaren'):`<div class="qc"><span>Butik</span>${sh.map(x=>{return `<button type="button" data-qs="${esc(x)}" aria-pressed="${x===cs}">${shopEmo(x)} ${esc(x)}${x===sg&&x!==cs?' ·\u00a0förslag':''}</button>`}).join('')}<button type="button" data-qo="s">Annan…</button></div>`})():''}</div>`:''}`;
 };
 $('free').addEventListener('input',updateSug);
 const typingCls=()=>document.body.classList.toggle('typing',document.activeElement===$('free')&&window.innerWidth<900);
@@ -2251,7 +2321,7 @@ $('addf').onsubmit=e=>{
  e.preventDefault();
  if(sel>=0)return pickSug(sel);
  const raw=$('free').value,pq=pureQty(raw);
- if(pq&&lastAdded&&S.items[lastAdded]&&listType(itemList(S.items[lastAdded]))!=='todo'){const it=S.items[lastAdded],bare=/^\s*\d+([.,]\d+)?\s*$/.test(raw);setQty(lastAdded,pq.qty,bare&&it.unit&&it.unit!=='st'?it.unit:pq.unit);return afterAdd(lastAdded,true)}
+ if(pq&&lastAdded&&S.items[lastAdded]&&kindOf(S.items[lastAdded])!=='todo'){const it=S.items[lastAdded],bare=/^\s*\d+([.,]\d+)?\s*$/.test(raw);setQty(lastAdded,pq.qty,bare&&it.unit&&it.unit!=='st'?it.unit:pq.unit);return afterAdd(lastAdded,true)}
  if(!raw.trim())return;
  // varje del går till sin bästa lista
  if(!validT(homeTarget))return needTarget();
@@ -2261,10 +2331,10 @@ $('qbar').addEventListener('pointerdown',e=>{if(e.target.closest('button'))e.pre
 $('qbar').addEventListener('change',e=>{const sl=e.target.closest('[data-qcat]');const it=lastAdded&&S.items[lastAdded];if(!sl||!it)return;const c=sl.value;if(c===it.cat)return;
  const emoji=it.emoji===CAT[it.cat]?.emo?CAT[c].emo:it.emoji,col=it.col===CAT[it.cat]?.col?CAT[c].col:it.col;
  write('items',lastAdded,{...it,cat:c,emoji,col});
- rememberCat(it.name,listType(itemList(it)),c,emoji,col,lastAdded); // kom ihåg till nästa gång, för hela hushållet
+ rememberCat(it.name,c,emoji,col,lastAdded); // kom ihåg till nästa gång, för hela hushållet
  aiNote('✓ '+it.name+' flyttad till '+CAT[c].name);drawQbar()});
 $('qbar').addEventListener('focusout',e=>{if(e.target.id==='qfin'&&qEdit==='q')setTimeout(()=>{if(qEdit==='q'&&document.activeElement!==$('qfin')){const v=$('qfin').value;qEdit=null;const it=S.items[lastAdded],pq=pureQty(v);if(pq&&it&&(pq.qty!==(it.qty||1)||pq.unit!==(it.unit||'st'))){setQty(lastAdded,pq.qty,pq.unit)}drawQbar()}},150)});
-$('qbar').addEventListener('submit',e=>{e.preventDefault();const f=e.target.closest('[data-qf]'),v=$('qfin').value.trim();if(f&&v&&lastAdded){f.dataset.qf==='q'?(()=>{const it=S.items[lastAdded],pq=pureQty(v);if(pq&&it){setQty(lastAdded,pq.qty,/^\s*\d+([.,]\d+)?\s*$/.test(v)&&it.unit&&it.unit!=='st'?it.unit:pq.unit)}})():f.dataset.qf==='b'?setBrand(lastAdded,cap(v)):f.dataset.qf==='s'?(write('items',lastAdded,{...S.items[lastAdded],shop:cap(v)}),confirmShop(lastAdded)):setVariant(lastAdded,v)}qEdit=null;drawQbar();$('free').focus()});
+$('qbar').addEventListener('submit',e=>{e.preventDefault();const f=e.target.closest('[data-qf]'),v=$('qfin').value.trim();if(f&&v&&lastAdded){f.dataset.qf==='q'?(()=>{const it=S.items[lastAdded],pq=pureQty(v);if(pq&&it){setQty(lastAdded,pq.qty,/^\s*\d+([.,]\d+)?\s*$/.test(v)&&it.unit&&it.unit!=='st'?it.unit:pq.unit)}})():f.dataset.qf==='b'?setBrand(lastAdded,cap(v)):f.dataset.qf==='s'?(write('items',lastAdded,{...S.items[lastAdded],shop:shopVal(S.items[lastAdded],cap(v))}),confirmShop(lastAdded)):setVariant(lastAdded,v)}qEdit=null;drawQbar();$('free').focus()});
 // Ångra: ta bort det som lades till, eller återställ varan som den var innan
 const undoAdd=()=>{if(!addSnap)return;addSnap.ids.forEach(k=>write('items',k,addSnap.before[k]?{...addSnap.before[k]}:null))};
 const flashQ=t=>{qMsg=t;lastAdded=null;qPick=false;qOpen=false;drawQbar();clearTimeout(qMsgT);qMsgT=setTimeout(()=>{if(qMsg===t){qMsg='';drawQbar()}},2500)};
@@ -2273,11 +2343,12 @@ const qUndo=()=>{const it=S.items[lastAdded];if(!it||!addSnap)return;const nm=it
 // Byt lista: flytta det som lades till, med samma mängd. Den nya listan blir förvald i fältet.
 let qMoveNew=false;
 const qMove=nl=>{if(!addSnap||!lastAdded)return;const add=addSnap.ids.map(k=>{const it=S.items[k],b=addSnap.before[k];if(!it)return null;
-  const u=it.unit||'st',q=b&&!b.done&&(b.unit||'st')===u?Math.round(((it.qty||1)-(b.qty||1))*100)/100:(it.qty||1);return{n:(it.eko?'Eko ':'')+it.name,q:q>0?q:(it.qty||1),u,last:k===lastAdded}}).filter(Boolean);
- undoAdd();const pre0={...S.items};let nid=null;add.forEach(x=>{const id=addItem(x.n,x.q,x.u,null,nl);if(x.last)nid=id});
+  const u=it.unit||'st',q=b&&!b.done&&(b.unit||'st')===u?Math.round(((it.qty||1)-(b.qty||1))*100)/100:(it.qty||1);return{n:(it.eko?'Eko ':'')+it.name,q:q>0?q:(it.qty||1),u,it,last:k===lastAdded}}).filter(Boolean);
+ undoAdd();const pre0={...S.items};let nid=null;add.forEach(x=>{const id=addItem(x.n,x.q,x.u,x.it.ask?null:{c:x.it.cat,e:x.it.emoji,col:x.it.col},nl,x.it.ask||{});if(x.last)nid=id});
  const ids=Object.keys(S.items).filter(k=>S.items[k]!==pre0[k]);addSnap={ids,before:Object.fromEntries(ids.map(k=>[k,pre0[k]||null]))};
  setTarget(nl);lastAdded=nid;qPick=false;justL=nl;justT=Date.now();setTimeout(renderOverview,6100);renderOverview();drawQbar();$('free').focus()};
 $('qbar').onclick=e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.kind){setKind(b.dataset.kid,b.dataset.kind);drawQbar();return qOpen||qIn().focus()}
  if('qx' in b.dataset){lastAdded=null;drawQbar();drawDest();$('hint').hidden=false;return}
  if(b.dataset.qgo){const l=b.dataset.qgo;lastAdded=null;drawQbar();setCur(l);return go('list')}
  if('qpick' in b.dataset){qPick=!qPick;qOpen=false;qEdit=null;drawQbar();if(qPick)qIn().blur();else qIn().focus();return}
@@ -2291,16 +2362,15 @@ $('qbar').onclick=e=>{const b=e.target.closest('button');if(!b)return;
  if(b.dataset.qo){qEdit=b.dataset.qo;drawQbar();const i=$('qfin');if(i){i.focus();if(qEdit==='q')i.select()}return}
  if('qcancel' in b.dataset){qEdit=null;return drawQbar()}
  if(b.type==='submit')return;
- if('qs' in b.dataset){const it=S.items[lastAdded];if(it){write('items',lastAdded,{...it,shop:b.dataset.qs});confirmShop(lastAdded)}return drawQbar()}
+ if('qs' in b.dataset){const it=S.items[lastAdded];if(it){write('items',lastAdded,{...it,shop:shopVal(it,b.dataset.qs)});confirmShop(lastAdded)}return drawQbar()}
  if(b.dataset.qfz){frzSwitch(lastAdded,b.dataset.qfz==='1');return drawQbar()}
  if(b.dataset.qvar){setVariant(lastAdded,b.dataset.qvar);return drawQbar()}
  if(b.dataset.qb){setBrand(lastAdded,b.dataset.qb);return drawQbar()}
- if(b.dataset.ql){const it=S.items[lastAdded];if(it&&itemList(it)!==b.dataset.ql){write('items',lastAdded,moved(it,b.dataset.ql));if(listType(b.dataset.ql)==='todo'){confirmAdd(lastAdded);lastAdded=null;drawQbar();drawDest();$('hint').hidden=false}else{confirmAdd(lastAdded);drawQbar()}}return}
+ if(b.dataset.ql){const it=S.items[lastAdded];if(it&&itemList(it)!==b.dataset.ql){write('items',lastAdded,moved(it,b.dataset.ql));confirmAdd(lastAdded);drawQbar()}return}
  setQty(lastAdded,+b.dataset.qv,b.dataset.qu);confirmAdd(lastAdded,true);drawQbar()};
 
-// flytta en vara till en annan lista; byter sortering om listtypen skiljer sig
-const moved=(it,l)=>{const nt=listType(l),ot=listType(itemList(it));let upd={...it,list:l};
- if(nt!==ot){const g=guessFor(nt,it.name);upd={...upd,cat:g.c,emoji:nt==='todo'?it.emoji:g.e,col:g.col||it.col}}return upd};
+// flytta en vara till en annan lista: raden är densamma var den än ligger
+const moved=(it,l)=>({...it,list:l});
 // ---------- lägg till direkt i den öppna listan ----------
 let lLast=null;
 const ownNd=nd=>{const o=nd&&ownOf(nd.n,'mat');return o&&o[1].fix&&CAT[o[1].cat]?{...nd,c:o[1].cat,e:o[1].emoji||nd.e,col:o[1].col||nd.col}:nd};
@@ -2322,31 +2392,31 @@ const makeAdder=(fid,iid,sid,getList)=>{
  const drawL=()=>{B.classList.toggle('on',lsugs.length>0);
   B.innerHTML=lsugs.map((s,i)=>`<button type="button" role="option" data-li="${i}" aria-selected="${i===lsel}">${sugDot(s.nd)}<span>${esc(s.nd.n)}</span><small>${s.set?'Sätt mängd till '+esc(fmt(s.qty,s.unit)):(s.qty!==1||s.unit!=='st'?esc(fmt(s.qty,s.unit))+' · ':'')+esc(CAT[s.nd.c]?.name||'')}</small></button>`).join('')};
  I.addEventListener('input',()=>{
-  const raw=I.value,t=listType(getList()),pq=pureQty(raw),la=lLast&&S.items[lLast];
-  if(T){let h='';if(raw.trim()&&t!=='todo'){if(pq&&la)h=`<b>${esc(la.name)}</b> · ${esc(fmt(pq.qty,pq.unit))}`;else{const its=parse(raw),segs=raw.split(/,(?!\d)|;|\n/).map(x=>x.trim()).filter(Boolean);if(its.length&&segs.some(sg=>pureQty(sg)||parseOne(sg).name!==sg))h=its.map(i=>`<b>${esc(cap(i.name))}</b> · ${esc(fmt(i.qty,i.unit))}`).join(', ')}}T.innerHTML=h;T.hidden=!h}
+  const raw=I.value,lx=getList(),pq=pureQty(raw),la=lLast&&S.items[lLast];
+  if(T){let h='';if(raw.trim()){if(pq&&la)h=`<b>${esc(la.name)}</b> · ${esc(fmt(pq.qty,pq.unit))}`;else{const its=parse(raw).filter(x=>!x.todo&&decide(x.name,x.raw,lx).k!=='todo'),segs=its.map(x=>x.raw.split(',')[0].trim());if(its.length&&segs.some(sg=>pureQty(sg)||parseOne(sg).name!==sg))h=its.map(i=>`<b>${esc(cap(i.name))}</b> · ${esc(fmt(i.qty,i.unit))}`).join(', ')}}T.innerHTML=h;T.hidden=!h}
   if(fid==='laddf'&&qHost==='list'&&lastAdded&&raw.trim()&&!(pq&&la)){lastAdded=null;drawQbar()}
   if(pq&&la){lsugs=[{set:lLast,nd:{n:la.name,e:la.emoji,col:la.col,c:la.cat},qty:pq.qty,unit:pq.unit}];lsel=0;return drawL()}
   const parts=raw.split(/,(?!\d)|;/),last=parseOne(parts[parts.length-1]||'');
   const fzq=norm(last.name).match(/^(?:djup)?frys(?:ta?)?\s+(.+)$/);
-  lsugs=t==='mat'?frzExpand(foodMatches(fzq?fzq[1]:last.name,6),6,!!fzq).map(nd=>({nd,qty:last.qty,unit:last.unit,pre:parts.slice(0,-1)})):[];lsel=-1;drawL()});
+  lsugs=!isTodo((parts[parts.length-1]||'').trim())&&!(KEX.has(norm(last.name))&&!byName(norm(last.name)))?frzExpand(foodMatches(fzq?fzq[1]:last.name,6),6,!!fzq).map(nd=>({nd,qty:last.qty,unit:last.unit,pre:parts.slice(0,-1)})):[];lsel=-1;drawL()});
  I.addEventListener('keydown',e=>{if(!lsugs.length)return;
   if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();lsel+=e.key==='ArrowDown'?1:-1;if(lsel>=lsugs.length)lsel=-1;if(lsel<-1)lsel=lsugs.length-1;drawL()}
   else if(e.key==='Escape'){if(lsugs.length)e.stopPropagation();lsugs=[];drawL()}});
  I.addEventListener('blur',()=>setTimeout(()=>{lsugs=[];drawL()},120));
  B.addEventListener('pointerdown',e=>e.preventDefault());
  const inList=fid==='laddf';
- const lDone=(id,set,ids,pre0)=>{if(id){if(inList){showRows(ids||[id]);if(listType(getList())!=='todo'){qMoveTo('list');qEdit=null;qOpen=false;qPick=false;qMsg='';
-   if(pre0){const ch=(ids||[id]).filter(k=>S.items[k]!==pre0[k]);addSnap={ids:ch,before:Object.fromEntries(ch.map(k=>[k,pre0[k]||null]))}}lastAdded=id;drawQbar()}}else confirmAdd(id,set)}lLast=id&&listType(getList())!=='todo'?id:null;I.value='';lsugs=[];drawL();if(T)T.hidden=true;I.focus()};
+ const lDone=(id,set,ids,pre0)=>{if(id){if(inList){showRows(ids||[id]);{qMoveTo('list');qEdit=null;qOpen=false;qPick=false;qMsg='';
+   if(pre0){const ch=(ids||[id]).filter(k=>S.items[k]!==pre0[k]);addSnap={ids:ch,before:Object.fromEntries(ch.map(k=>[k,pre0[k]||null]))}}lastAdded=id;drawQbar()}}else confirmAdd(id,set)}lLast=id&&kindOf(S.items[id])!=='todo'?id:null;I.value='';lsugs=[];drawL();if(T)T.hidden=true;I.focus()};
  const lPick=i=>{const s=lsugs[i];if(!s)return;const l=getList();
   if(s.set){setQty(s.set,s.qty,s.unit);return lDone(s.set,true,[s.set])}
   if(s.nd.frz)frzRemember(s.nd.frz,s.nd.c==='frys');
-  parse((s.pre||[]).join(',')).forEach(x=>x.name&&addItem(x.name,x.qty,x.unit,null,l));
+  parse((s.pre||[]).join(',')).forEach(x=>x.name&&addItem(x.name,x.qty,x.unit,null,l,x));
   const pre0={...S.items};const nid=addItem(s.nd.n,s.qty,s.unit,s.nd,l);lDone(nid,false,Object.keys(S.items).filter(k=>S.items[k]!==pre0[k]),pre0)};
  B.onclick=e=>{const b=e.target.closest('[data-li]');if(b)lPick(+b.dataset.li)};
  F.onsubmit=e=>{e.preventDefault();if(lsel>=0)return lPick(lsel);
   const raw=I.value,l=getList();if(!raw.trim())return;
   const pq=pureQty(raw);if(pq&&lLast&&S.items[lLast]){setQty(lLast,pq.qty,pq.unit);return lDone(lLast,true,[lLast])}
-  const xs=parse(raw);let id=null;const pre0={...S.items};frzAuto=true;try{xs.forEach(x=>{id=addItem(x.name,x.qty,x.unit,null,l)})}finally{frzAuto=false}
+  const xs=parse(raw);let id=null;const pre0={...S.items};frzAuto=true;try{xs.forEach(x=>{id=addItem(x.name,x.qty,x.unit,null,l,x)})}finally{frzAuto=false}
   lDone(id,false,Object.keys(S.items).filter(k=>S.items[k]!==pre0[k]),pre0)};
 };
 makeAdder('laddf','ladd','lsug',()=>curList);
@@ -2383,14 +2453,14 @@ const impOpen=txt=>{clrBack();$('imp-t').value=txt||'';$('imp-s1').hidden=false;
  $('impbg').classList.add('on');if(txt)impParse();else setTimeout(()=>$('imp-t').focus(),30)};
 const impDraw=()=>{
  $('imp-items').innerHTML=impRows.map((r,i)=>`<label class="irow${r.on?'':' off'}"><input type="checkbox" data-ii="${i}"${r.on?' checked':''}><span class="it">${esc(r.name||r.raw)}${r.name&&norm(r.name)!==norm(r.raw)?`<span class="was">${esc(r.raw)}</span>`:''}</span>${(r.unit||'st')==='st'&&(r.qty||1)===1?'':`<span class="iq2">${esc(fmt(r.qty,r.unit))}</span>`}<small>${esc(r.skip?'Behöver inte köpas':r.c&&CAT[r.c]?CAT[r.c].name:'')}</small>${r.c&&CATIX.includes(r.c)?nameSym(r.name||r.raw,r.c,28):''}</label>`).join('');
- const L=allLists().filter(([id])=>listType(id)!=='todo');
- $('imp-dest').innerHTML=L.map(([id])=>`<button type="button" data-id="${esc(id)}" aria-pressed="${id===impDest}">${esc(listName(id))} ${listEmo(id)}</button>`).join('')+`<button type="button" data-id="" aria-pressed="${!impDest}">+ Ny matlista</button>`;
+ const L=buyLists();
+ $('imp-dest').innerHTML=L.map(([id])=>`<button type="button" data-id="${esc(id)}" aria-pressed="${id===impDest}">${esc(listName(id))} ${listEmo(id)}</button>`).join('')+`<button type="button" data-id="" aria-pressed="${!impDest}">+ Ny lista</button>`;
  $('imp-ok').textContent='Lägg till '+impRows.filter(r=>r.on).length;
 };
 const impParse=async()=>{
  impRows=parseImport($('imp-t').value);if(!impRows.length){toast('Hittade inga rader att importera.');return}
  impDest=matTarget();$('imp-s1').hidden=true;$('imp-s2').hidden=false;
- impRows.forEach(r=>{const eq=enQty(r.raw.replace(/^(\d+)\s*\(([^)]*)\)\s*(cans?|packages?)/i,'$1 $3')),base=(eq?eq.rest:r.raw).replace(/\s*\([^)]*\)\s*/g,' ').replace(/,.*$/,'').trim()||r.raw;const sv=parse(base)[0]||{name:base,qty:1,unit:'st'};const g=guess(sv.name);
+ impRows.forEach(r=>{const eq=enQty(r.raw.replace(/^(\d+)\s*\(([^)]*)\)\s*(cans?|packages?)/i,'$1 $3')),base=(eq?eq.rest:r.raw).replace(/\s*\([^)]*\)\s*/g,' ').replace(/,.*$/,'').trim()||r.raw;const sv=parse(base)[0]||{name:base,qty:1,unit:'st'};const dc=decide(sv.name,sv.raw,'main'),g=dc.k==='todo'?{c:'todo',e:'',col:''}:dc;
   Object.assign(r,{name:cap(sv.name),qty:eq?eq.qty:sv.qty,unit:eq?eq.unit:sv.unit,c:g.c,e:g.e,col:g.col,skip:IMP_SKIP.test(base.trim())});if(r.skip)r.on=false});
  $('imp-st').textContent=sampler?'Översätter och sorterar…':'';impDraw();
  if(!sampler)return;
@@ -2399,7 +2469,7 @@ const impParse=async()=>{
   const v=await sampler.json(`Det här är rader från en inköpslista (kan vara på engelska, med rubriker från en receptapp). Översätt varje vara till ett kort, vanligt svenskt namn som man skriver på en inköpslista (behåll namnet om det redan är svenska eller saknar bra översättning, t.ex. miso, mirin, sake), och sortera in den efter avdelning i en svensk mataffär. Räkna om mängden till det man köper i Sverige: enhet st, förp, g, kg, dl eller l (cups → dl, ounces/pounds → g eller kg, quarts → l). Skedmått, nypor och smaksättning blir qty 1 och unit st. Sätt skip till true för rader som inte är något man köper: vatten, is, \"divided\", instruktioner och rubriker.\nAvdelningar:\n${cats}\nRader (JSON): ${JSON.stringify(impRows.map(r=>r.sec?r.raw+' ['+r.sec+']':r.raw))}\nSvara bara med en JSON-array i samma ordning: [{"name":"…","qty":1,"unit":"st","skip":false,"cat":"id","emoji":"en träffande emoji","color":"#RRGGBB ljus pastell"}]`,{modelTier:'default'});
   if(Array.isArray(v))v.forEach((x,i)=>{const r=impRows[i];if(!r||!x)return;
    if(typeof x.name==='string'&&x.name.trim()&&x.name.length<60)r.name=cap(x.name.trim());
-   if(CAT[x.cat]&&!String(x.cat).startsWith('k_'))r.c=x.cat;
+   if(CAT[x.cat]&&!String(x.cat).startsWith('k_')&&kindOf({cat:r.c})==='mat')r.c=x.cat;
    if(typeof x.emoji==='string'&&x.emoji.length<=12&&!/[<>&"']/.test(x.emoji))r.e=x.emoji;
    if(/^#[0-9a-f]{6}$/i.test(x.color||''))r.col=x.color;
    if(UNITS[x.unit]&&x.unit!=='m'&&x.unit!=='m²'&&+x.qty>0){r.unit=x.unit;r.qty=Math.min(Math.round(+x.qty*100)/100,9999)}
@@ -2416,8 +2486,8 @@ $('imp-dest').onclick=e=>{const b=e.target.closest('[data-id]');if(!b)return;imp
 $('imp').onsubmit=e=>{e.preventDefault();
  if(!$('imp-s1').hidden)return impParse();
  const rows=impRows.filter(r=>r.on);if(!rows.length)return;
- const l=impDest||createList('mat');
- rows.forEach(r=>{const nm=r.name||cap(r.raw);addItem(nm,r.qty||1,r.unit||'st',{c:r.c,e:r.e,col:r.col},l);if(listType(l)==='mat'&&!byName(nm))learnFood(nm,{c:r.c,e:r.e,col:r.col})});
+ const l=impDest||createList('Att handla'+(allLists().some(([,x])=>x.name==='Att handla')?' '+dname(Date.now()).toLowerCase():''));
+ rows.forEach(r=>{const nm=r.name||cap(r.raw);addItem(nm,r.qty||1,r.unit||'st',{c:r.c,e:r.e,col:r.col},l);if(r.c!=='todo'&&!byName(nm))learnFood(nm,{c:r.c,e:r.e,col:r.col},kindOf({cat:r.c}))});
  $('impbg').classList.remove('on');setCur(l);
  const el=$('conf');el.textContent='✓ '+rows.length+' varor importerade → '+listName(l);el.classList.add('on');clearTimeout(ct);ct=setTimeout(()=>el.classList.remove('on'),2200);
 };
@@ -2448,7 +2518,7 @@ $('cards').onclick=e=>{
 };
 
 // ---------- lista ----------
-const drawSel=()=>{$('selBtn').textContent=selMode?'Klar':listType(curList)==='todo'?'Välj uppgifter att flytta':'Välj varor att flytta';const bar=$('selbar');bar.hidden=!selMode;document.body.classList.toggle('selmode',selMode);
+const drawSel=()=>{$('selBtn').textContent=selMode?'Klar':'Välj rader att flytta';const bar=$('selbar');bar.hidden=!selMode;document.body.classList.toggle('selmode',selMode);
  $('selN').textContent=selSet.size?selSet.size+' valda':splitHint?'Välj varor för en annan butik':'Välj rader';if(!selMode)splitHint=false;$('selMove').disabled=$('selDel').disabled=!selSet.size};
 const endSel=()=>{selMode=false;selSet.clear();drawSel();renderList()};
 $('shopf').onclick=e=>{const b=e.target.closest('[data-sf]');if(!b)return;shopFilter[curList]=b.dataset.sf==='*'?null:b.dataset.sf;renderList()};
@@ -2458,6 +2528,7 @@ $('selBtn').onclick=()=>{selMode=!selMode;selSet.clear();drawSel();renderList()}
 $('rows').onclick=e=>{
  const gl=e.target.closest('[data-golist]');if(gl){setCur(gl.dataset.golist);return}
  const so=e.target.closest('[data-store]');if(so){openStore(so.dataset.store);return}
+ const kb=e.target.closest('[data-kind]');if(kb){if(!selMode){setKind(kb.dataset.kid,kb.dataset.kind);showRows([kb.dataset.kid])}return}
  const t=e.target.closest('[data-t]'),ed=e.target.closest('[data-e]');
  if(selMode){if(t){const id=t.dataset.t;selSet.has(id)?selSet.delete(id):selSet.add(id);drawSel();renderList()}return}
  if(t){const it=S.items[t.dataset.t];if(it){const {db:_x,...rest}=it;write('items',t.dataset.t,it.done?{...rest,done:false}:{...rest,done:true,...(meId?{db:meId}:{})})}}
@@ -2468,26 +2539,26 @@ const moveItems=l=>{const snap={};[...selSet].forEach(id=>{const it=S.items[id];
  toast(n+(n===1?' rad flyttad':' rader flyttade')+' till '+listName(l)+'.',()=>Object.entries(snap).forEach(([id,v])=>write('items',id,v)))};
 $('selMove').onclick=()=>{if(!selSet.size)return;
  $('mv-lists').innerHTML=allLists().filter(([id])=>id!==curList).map(([id])=>`<button type="button" data-mv="${esc(id)}">${esc(listName(id))} ${listEmo(id)}</button>`).join('')||'<span class="sub">Inga andra listor än.</span>';
- const mat=listType(curList)==='mat';$('mv-shopw').hidden=!mat;
- if(mat){const sel=[...selSet].map(id=>S.items[id]).filter(Boolean),same=sel.every(i=>(i.shop||'')===(sel[0]?.shop||''))?(sel[0]?.shop||''):null;
+ const sel=[...selSet].map(id=>S.items[id]).filter(i=>i&&kindOf(i)!=='todo'),mat=sel.length>0;$('mv-shopw').hidden=!mat;
+ if(mat){const same=sel.every(i=>storeOf(i)===storeOf(sel[0]))?storeOf(sel[0]):null;
   const sg=sel.map(i=>suggestShop(i.name,curList)).find(Boolean);
-  $('mv-shops').innerHTML=allShops(curList,sel[0]?.name).map(x=>{const v=x===SHOP0?'':x;return `<button type="button" data-mvs="${esc(v)}" aria-pressed="${v===same}">${shopEmo(x)} ${esc(x)}${x===sg&&v!==same?' ·\u00a0förslag':''}</button>`}).join('');$('mv-shopn').value=''}
+  $('mv-shops').innerHTML=[...new Set([...allShops(curList,sel[0]?.name),...sel.map(storeOf)])].map(x=>{return `<button type="button" data-mvs="${esc(x)}" aria-pressed="${x===same}">${shopEmo(x)} ${esc(x)}${x===sg&&x!==same?' ·\u00a0förslag':''}</button>`}).join('');$('mv-shopn').value=''}
  $('mv-name').value='';$('mvbg').classList.add('on')};
-const shopItems=sh=>{const snap={};[...selSet].forEach(id=>{const it=S.items[id];if(!it)return;snap[id]=it;write('items',id,{...it,shop:sh})});
+const shopItems=sh=>{const snap={};[...selSet].forEach(id=>{const it=S.items[id];if(!it||kindOf(it)==='todo')return;snap[id]=it;write('items',id,{...it,shop:shopVal(it,sh)})});
  const n=Object.keys(snap).length;endSel();$('mvbg').classList.remove('on');shopFilter[curList]=null;renderList();
  toast(n+(n===1?' vara':' varor')+' till '+shopEmo(sh)+' '+(sh||SHOP0)+'.',()=>Object.entries(snap).forEach(([id,v])=>write('items',id,v)))};
 $('mv-shops').onclick=e=>{const b=e.target.closest('[data-mvs]');if(b)shopItems(b.dataset.mvs)};
 $('mv-shopok').onclick=()=>{const v=cap($('mv-shopn').value.trim());if(!v)return $('mv-shopn').focus();shopItems(v)};
 $('mv-shopn').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('mv-shopok').click()}});
 $('mv-lists').onclick=e=>{const b=e.target.closest('[data-mv]');if(b)moveItems(b.dataset.mv)};
-$('mv').onsubmit=e=>{e.preventDefault();const nm=cap($('mv-name').value.trim());if(!nm)return $('mv-name').focus();moveItems(createList(listType(curList),nm))};
+$('mv').onsubmit=e=>{e.preventDefault();const nm=cap($('mv-name').value.trim());if(!nm)return $('mv-name').focus();moveItems(createList(nm))};
 $('mv-x').onclick=()=>$('mvbg').classList.remove('on');
 $('mvbg').onclick=e=>{if(e.target.id==='mvbg')$('mvbg').classList.remove('on')};
 $('selDel').onclick=()=>{const snap={};[...selSet].forEach(id=>{if(S.items[id]){snap[id]=S.items[id];write('items',id,null)}});const n=Object.keys(snap).length;endSel();
  toast(n+(n===1?' rad borttagen.':' rader borttagna.'),()=>Object.entries(snap).forEach(([id,v])=>write('items',id,v)))};
 const listClick=e=>{const b=e.target.closest('button');if(!b)return;
- if(b.dataset.list){if(listType(b.dataset.list)==='mat'){matCur=b.dataset.list;try{localStorage.setItem('inkop.mat',matCur)}catch(e){}}return setCur(b.dataset.list)}
- if('newlist' in b.dataset)openSheet(null,'new',b.dataset.newlist||'mat');
+ if(b.dataset.list){matCur=b.dataset.list;try{localStorage.setItem('inkop.mat',matCur)}catch(e){}return setCur(b.dataset.list)}
+ if('newlist' in b.dataset)openSheet(null,'new');
 };
 $('lists').onclick=listClick;$('target').onclick=listClick;
 $('lname').onclick=()=>{if(storeView!=null)return;lpOpen=!lpOpen;renderLists()};
@@ -2507,7 +2578,7 @@ $('laddlink').onclick=()=>{document.body.classList.add('laddopen');$('ladd').foc
 const paintBody=()=>{const v=document.body.dataset.v,n=v==='list'&&storeView==null?listCol(curList):v==='meny'&&typeof menuOpenId!=='undefined'&&menuOpenId&&S.menus[menuOpenId]?menuCol(menuOpenId):0;
  document.body.style.setProperty('--pc',`var(--c${n})`);document.body.style.setProperty('--pi',`var(--i${n})`);
  for(const id of['lfast','lhd','laddw','lbody','mfast'])if($(id))$(id).style.cssText=kst(n)};
-const drawOfta=()=>{const el=$('lofta');if(!el)return;if(listType(curList)!=='mat'||$('ladd').value.trim()){el.innerHTML='';return}
+const drawOfta=()=>{const el=$('lofta');if(!el)return;if(listLean(curList)==='todo'||$('ladd').value.trim()){el.innerHTML='';return}
  const have=new Set(items(curList).filter(i=>!i.done).map(i=>norm(i.name))),x=smartList(40).filter(o=>!have.has(norm(o.n))&&CAT[o.c]&&!String(o.c).startsWith('k_')).slice(0,8);
  el.innerHTML=x.length?`<p class="lab">Köper ofta</p><div>${x.map(o=>`<button type="button" data-of="${esc(o.n)}">${nameSym(o.n,o.c,36)}<span>${esc(o.n)}</span></button>`).join('')}</div>`:''};
 const openAdd=()=>{document.body.classList.add('adding','laddopen');$('addln').textContent=listName(curList);drawOfta();setTimeout(()=>$('ladd').focus(),30)};
@@ -2531,7 +2602,7 @@ $('ladd').addEventListener('focus',()=>document.body.classList.add('ltyping'));$
 $('lacts').onclick=e=>{
  if(e.target.id==='fin')finish();
  if(e.target.id==='clr'){const snap={};items().filter(i=>i.done).forEach(i=>{snap[i.id]=S.items[i.id];write('items',i.id,null)});
-  toast('Plockade varor borttagna.',()=>Object.entries(snap).forEach(([id,v])=>write('items',id,v)))}
+  toast('Avbockade rader borttagna.',()=>Object.entries(snap).forEach(([id,v])=>write('items',id,v)))}
 };
 $('tpls').onclick=e=>{
  const b=e.target.closest('button');if(!b)return;const d=b.dataset;
@@ -2547,53 +2618,62 @@ let cur=null,q=1,unit='st',tplMode=false;
 
 const drawQty=()=>{
  $('sh-q').textContent=fmt(q,unit);
- $('sh-units').innerHTML=unitKeys(cur&&S.items[cur]?listType(itemList(S.items[cur])):listType(curList)).map(u=>`<button type="button" data-u="${u}" aria-pressed="${u===unit}">${u}</button>`).join('');
+ $('sh-units').innerHTML=unitKeys(shKind).map(u=>`<button type="button" data-u="${u}" aria-pressed="${u===unit}">${u}</button>`).join('');
  $('sh-pre').innerHTML=PRE[unit].map(v=>`<button type="button" data-pv="${v}">${esc(fmt(v,unit))}</button>`).join('');
 };
-let listMode=false,newType=null;
+let listMode=false;
 const LEMOS=['🛒','🛍️','✅','🥕','🍝','🍷','🎉','🎄','🐣','🔥','🏖️','⛺','🏡','🧹','🔨','🌱','💊','👶','🐶','🐱','🎁','📚','✈️','🚗','🍣','🌮','🥐','☕','🧺','💼','❤️','⭐'];
 let newEmo=null;
 let newSymMan=false;
-const autoSym=()=>OK.gissa($('sh-name').value)||TSYM[newType||listType(cur)]||'kasse';
+const autoSym=()=>OK.gissa($('sh-name').value)||TSYM[listType(cur)]||'kasse';
 const drawEmos=()=>{const curS=newSymMan&&symOK(newEmo)?newEmo:autoSym();newEmo=curS;$('sh-emow').style.cssText=kst(cur==='__new'?nyFarg(allLists().map(([x])=>listCol(x))):listCol(cur));
  $('sh-emo').innerHTML=symOrder().map(n=>`<button type="button" data-emo="${n}" aria-pressed="${n===curS}" aria-label="${esc(OK.SYM[n].n)}">${OK.sym(n)}</button>`).join('')};
 $('sh-name').addEventListener('input',()=>{if(listMode&&!newSymMan)drawEmos()});
 $('sh-emo').onclick=e=>{const b=e.target.closest('[data-emo]');if(!b)return;newEmo=b.dataset.emo;newSymMan=true;drawEmos()};
-const drawTypes=()=>{$('sh-type').innerHTML=Object.entries(TYPES).map(([k,t])=>`<button type="button" data-ty="${k}" aria-pressed="${k===newType}">${esc(t.name)}</button>`).join('')};
-$('sh-type').onclick=e=>{const b=e.target.closest('[data-ty]');if(!b)return;const old=TYPES[newType].def;newType=b.dataset.ty;if(!$('sh-name').value.trim()||$('sh-name').value===old)$('sh-name').value=TYPES[newType].def;drawTypes();drawEmos()};
 let fromHome=false;
 const placeName=first=>{const w=$('sh-namew');if(first)$('sh-fr').after(w);else $('sh-shopw').before(w);$('sh-imp').hidden=true};
 // rutorna följer den synliga delen av skärmen, så att tangentbordet inte döljer dem
 const fitVV=()=>{const v=window.visualViewport;if(!v)return;const r=document.documentElement.style;r.setProperty('--vvh',v.height+'px');r.setProperty('--vvt',v.offsetTop+'px')};
 if(window.visualViewport){visualViewport.addEventListener('resize',fitVV);visualViewport.addEventListener('scroll',fitVV);fitVV()}
 document.addEventListener('focusin',e=>{const t=e.target;if(t.matches&&t.matches('input,textarea,select')&&t.closest('.sheet'))setTimeout(()=>{fitVV();t.scrollIntoView({block:'nearest'})},350)});
-const openSheet=(id,kind,ty)=>{clrBack();fromHome=false;placeName(kind==='new'||kind==='list');
- if(kind==='new'){$('sh-fr').hidden=true;newType=ty||'mat';listMode=true;tplMode=false;cur='__new';$('sh-t').textContent='Ny lista';$('sh-name').value=TYPES[newType].def;
-  $('sh-qty').hidden=$('sh-catw').hidden=$('sh-del').hidden=true;$('sh-typew').hidden=false;$('sh-imp').hidden=false;$('sh-shopw').hidden=true;newEmo=null;newSymMan=false;$('sh-emow').hidden=false;drawTypes();drawEmos();$('sheetbg').classList.add('on');setTimeout(()=>$('sh-name').select(),30);return}
- $('sh-typew').hidden=true;newType=null;
- listMode=kind==='list';const isTpl=!!kind;tplMode=isTpl&&!listMode;cur=id;
+const openSheet=(id,kind)=>{$('sh-name').placeholder='';$('sh-kindw').hidden=true;clrBack();fromHome=false;placeName(kind==='new'||kind==='list');
+ if(kind==='new'){$('sh-fr').hidden=true;listMode=true;tplMode=false;cur='__new';$('sh-t').textContent='Ny lista';$('sh-name').value='';$('sh-name').placeholder='Till exempel Handla till helgen';$('sh-frzw').hidden=true;
+  $('sh-qty').hidden=$('sh-catw').hidden=$('sh-del').hidden=true;$('sh-imp').hidden=false;$('sh-shopw').hidden=true;newEmo=null;newSymMan=false;$('sh-emow').hidden=false;drawEmos();$('sheetbg').classList.add('on');setTimeout(()=>$('sh-name').focus(),30);return}
+ listMode=kind==='list';const isTpl=!!kind;tplMode=isTpl&&!listMode;cur=id;shCatWas=null;
  const o=listMode?{name:listName(id)}:tplMode?S.templates[id]:S.items[id];if(!o)return;
- $('sh-t').textContent=listMode?TYPES[listType(id)].name:tplMode?'Byt namn på mall':o.name;
+ $('sh-t').textContent=listMode?'Byt namn':tplMode?'Byt namn på mall':isAsk(o)&&o.ask.raw||o.name;
  $('sh-name').value=o.name;
  {const fr=!isTpl?(o.fr||[]).filter(f=>norm(f)!==norm(o.name)):[];$('sh-fr').hidden=!fr.length;$('sh-fr').textContent=fr.length?'Till '+fr.join(', '):''}
- {const fb=!isTpl&&!listMode&&listType(itemList(o))==='mat'&&frzBase(o.name);$('sh-frzw').hidden=!fb;shFz=null;if(fb)drawShFz(fb.frozen)}
- $('sh-emow').hidden=!listMode;$('sh-shopw').hidden=true;if(!isTpl&&listType(itemList(o))==='mat'){shShop=o.shop||'';$('sh-shopw').hidden=false;drawShShop()}
+ shFz=null;$('sh-frzw').hidden=true;
+ $('sh-emow').hidden=!listMode;$('sh-shopw').hidden=true;
 if(listMode){const L0=S.lists[id];newSymMan=!!(L0&&L0.e);newEmo=L0&&symOK(L0.s)?L0.s:null;drawEmos()}
  $('sh-qty').hidden=$('sh-catw').hidden=isTpl;$('sh-del').hidden=tplMode;
  $('sh-del').textContent=listMode?'Arkivera listan':'Ta bort';
- if(!isTpl){const t=listType(itemList(o));
-  $('sh-cat').innerHTML=(t==='kop'?KCATS:CATS).map(c=>`<option value="${c.id}">${esc((c.emo?c.emo+' ':'')+c.name)}</option>`).join('');
-  $('sh-cat').previousElementSibling.textContent=t==='kop'?'Butik':'Avdelning';
-  $('sh-catw').hidden=$('sh-qty').hidden=t==='todo';
-  $('sh-cat').value=CAT[o.cat]&&(t==='kop')===String(o.cat).startsWith('k_')?o.cat:t==='kop'?'k_ovr':'ovrigt';q=o.qty||1;unit=UNITS[o.unit]?o.unit:'st';drawQty()}
+ if(!isTpl){shShop=storeOf(o)||SHOP0;$('sh-cat').innerHTML=catOpts(kindOf(o)==='todo'?'ovrigt':CAT[o.cat]?o.cat:'ovrigt');q=o.qty||1;unit=UNITS[o.unit]?o.unit:'st';shKind=isAsk(o)?null:kindOf(o);drawShKind()}
  $('sheetbg').classList.add('on');
  if(isTpl)setTimeout(()=>$('sh-name').focus(),30);else setTimeout(()=>$('sh-p').focus(),30);
 };
 let shShop='',shFz=null;
+// shKind: 'mat', 'kop', 'todo' eller null (raden saknar svar)
+var shKind=null;
+const drawShKind=()=>{const o=S.items[cur];if(!o)return;const kopa=shKind==='mat'||shKind==='kop';$('sh-kindw').hidden=false;
+ $('sh-kind').querySelectorAll('[data-sk]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.sk==='todo'?shKind==='todo':kopa));
+ $('sh-qty').hidden=$('sh-catw').hidden=$('sh-shopw').hidden=!kopa;
+ const fb=shKind==='mat'&&frzBase(o.name);$('sh-frzw').hidden=!fb;if(fb)drawShFz(fb.frozen);
+ if(kopa){drawQty();drawShShop()}};
+$('sh-kind').onclick=e=>{const b=e.target.closest('[data-sk]'),o=S.items[cur];if(!b||!o)return;
+ if(b.dataset.sk==='todo')shKind='todo';
+ else if(shKind!=='mat'&&shKind!=='kop'){const p=kindOf(o)==='todo'?parseOne(o.name):{name:o.name,qty:o.qty||1,unit:o.unit||'st'},g=o.ask&&o.ask.c?o.ask:kindOf(o)==='todo'||isAsk(o)?buyGuess(p.name,listLean(itemList(o))):{c:o.cat};
+  if(kindOf(o)==='todo'&&norm($('sh-name').value)===norm(o.name))$('sh-name').value=cap(p.name);
+  q=p.qty;unit=p.unit;$('sh-cat').value=CAT[g.c]?g.c:'ovrigt';shKind=kindOf({cat:$('sh-cat').value});shShop=dfltShop({cat:$('sh-cat').value})}
+ drawShKind()};
+// byter man avdelning följer butiken med, om den inte är vald för hand
+$('sh-cat').onchange=()=>{const o=S.items[cur];if(!o)return;const f=shCatWas||o.cat,c=$('sh-cat').value;if(shShop===dfltShop({cat:f}))shShop=dfltShop({cat:c});shCatWas=c;shKind=kindOf({cat:c});drawShKind()};
+var shCatWas=null;
 const drawShFz=fz=>$('sh-frz').querySelectorAll('[data-fz]').forEach(b=>b.setAttribute('aria-pressed',(b.dataset.fz==='1')===fz));
 $('sh-frz').onclick=e=>{const b=e.target.closest('[data-fz]');if(!b)return;const fb=frzBase($('sh-name').value)||frzBase(S.items[cur]?.name);if(!fb)return;
- const fz=b.dataset.fz==='1',L=frzLook(fb.b,fz);shFz={b:fb.b,fz,L};$('sh-name').value=L.n;if(CAT[L.c])$('sh-cat').value=L.c;drawShFz(fz)};
-const drawShShop=()=>{const o=S.items[cur];if(!o)return;$('sh-shop').innerHTML=allShops(itemList(o),o.name).map(x=>{const v=x===SHOP0?'':x;return `<button type="button" data-shs="${esc(v)}" aria-pressed="${v===shShop}">${shopEmo(x)} ${esc(x)}</button>`}).join('')+`<input id="sh-shopn" placeholder="Annan butik…" autocomplete="off" style="flex:1;min-width:120px;font:inherit;font-size:16px;border:0;border-radius:6px;background:var(--field);padding:0 12px;min-height:44px;color:inherit">`};
+ const fz=b.dataset.fz==='1',L=frzLook(fb.b,fz);shFz={b:fb.b,fz,L};$('sh-name').value=L.n;if(CAT[L.c]){$('sh-cat').value=L.c;shCatWas=L.c}drawShFz(fz)};
+const drawShShop=()=>{const o=S.items[cur];if(!o)return;$('sh-shop').innerHTML=[...new Set([...allShops(itemList(o),o.name),shShop])].map(x=>{return `<button type="button" data-shs="${esc(x)}" aria-pressed="${x===shShop}">${shopEmo(x)} ${esc(x)}</button>`}).join('')+`<input id="sh-shopn" placeholder="Annan butik…" autocomplete="off" style="flex:1;min-width:120px;font:inherit;font-size:16px;border:0;border-radius:6px;background:var(--field);padding:0 12px;min-height:44px;color:inherit">`};
 $('sh-shop').onclick=e=>{const b=e.target.closest('[data-shs]');if(!b)return;shShop=b.dataset.shs;drawShShop()};
 const closeSheet=()=>{$('sheetbg').classList.remove('on');cur=null};
 $('sh-m').onclick=()=>{q=Math.max(UNITS[unit].min,Math.round((q-UNITS[unit].s)*100)/100);drawQty()};
@@ -2610,7 +2690,7 @@ const delList=id=>{const its=items(id),snap={};its.forEach(i=>snap[i.id]=S.items
   return toast(id==='main'?'Listan tömd.':'Listan "'+(prevL?.name||'')+'" borttagen.',()=>{if(prevL)write('lists',id,prevL);Object.entries(snap).forEach(([k,v])=>write('items',k,v));setCur(id)})};
 let ashL=null;
 let ashFrom=false;const openAct=(id,fromList)=>{ashL=id;ashFrom=!!fromList;$('ash-t').innerHTML=esc(listName(id))+`<small>${esc(shareText(id).replace(/^\S+ /,''))}</small>`;$('ash').style.cssText=kst(listCol(id));
-  $('ash').querySelector('[data-a=share]').hidden=!shareOn()||!fromList;$('ash').querySelector('[data-a=imp]').hidden=!fromList;{const n=items(id).length,mat=listType(id)==='mat';$('ash').querySelector('[data-a=sel]').hidden=!fromList||!n;$('ash').querySelector('[data-a=sel] span').textContent=listType(id)==='todo'?'Välj uppgifter att flytta':'Välj varor att flytta';$('ash').querySelector('[data-a=split]').hidden=!fromList||!n||!mat||listShops(id).size>1}
+  $('ash').querySelector('[data-a=share]').hidden=!shareOn()||!fromList;$('ash').querySelector('[data-a=imp]').hidden=!fromList;{const n=items(id).length,mat=items(id).some(i=>kindOf(i)!=='todo');$('ash').querySelector('[data-a=sel]').hidden=!fromList||!n;$('ash').querySelector('[data-a=sel] span').textContent='Välj rader att flytta';$('ash').querySelector('[data-a=split]').hidden=!fromList||!n||!mat||listShops(id).size>1}
  $('ash').querySelector('[data-a=share] small').textContent=shareText(id).replace(/^\S+ /,'');
   $('ash-bg').classList.add('on')};
 // tillbaka till listans meny från rutor som öppnats därifrån (osparat släpps, som Avbryt)
@@ -2637,21 +2717,28 @@ $('sh-del').onclick=()=>{
   return toast(id==='main'?'Listan tömd.':'Listan "'+(prevL?.name||'')+'" borttagen.',()=>{if(prevL)write('lists',id,prevL);Object.entries(snap).forEach(([k,v])=>write('items',k,v));setCur(id)})}
  const id=cur,prev=S.items[id];closeSheet();write('items',id,null);toast(prev.name+' borttagen.',()=>write('items',id,prev))};
 $('sheet').onsubmit=e=>{
- e.preventDefault();const name=cap($('sh-name').value.trim());if(!name||!cur)return closeSheet();
- if(listMode&&cur==='__new'){const id=createList(newType,name,newEmo);
+ e.preventDefault();const name=cap($('sh-name').value.trim());if(!name&&cur==='__new')return $('sh-name').focus();if(!name||!cur)return closeSheet();
+ if(listMode&&cur==='__new'){const id=createList(name,newEmo);
   if(qMoveNew&&lastAdded){qMoveNew=false;closeSheet();qMove(id);return}
   if(fromHome){fromHome=false;closeSheet();setTarget(id);const txt=$('free').value.trim();if(txt)addTo({id},$('free').value);else $('free').focus();return}
   setCur(id);closeSheet();return go('list')}
  if(listMode){const L0=S.lists[cur]||{at:cur==='main'?0:Date.now(),type:'mat'};write('lists',cur,{...L0,name,s:newSymMan?newEmo:(OK.gissa(name)||TSYM[L0.type||'mat']),e:newSymMan?1:0,...(L0.c==null?{c:listCol(cur)}:{})})}
  else if(tplMode)write('templates',cur,{...S.templates[cur],name});
- else{const o=S.items[cur],c=$('sh-cat').value;
-  const col=c!==o.cat?CAT[c].col:o.col,emoji=c!==o.cat&&o.emoji===CAT[o.cat]?.emo?CAT[c].emo:o.emoji;
+ else if(shKind==='todo'||!shKind){const o=S.items[cur],var0=kindOf(o)==='todo';
+  if(!shKind)write('items',cur,norm(name)===norm(o.name)?o:{...o,name,ask:{...o.ask,raw:name}});
+  else if(var0)write('items',cur,{...o,name});
+  else{const raw=norm(name)===norm(o.name)?o.ask&&o.ask.raw||name:name;toTodo(cur,raw);memTodo(raw,true)}}
+ else{const o=S.items[cur],c=$('sh-cat').value,bytt=kindOf(o)==='todo'||isAsk(o);
+  const g0=bytt?(o.ask&&o.ask.c===c?o.ask:buyGuess(name)):null,look=g0&&g0.c===c?g0:{e:CAT[c].emo,col:CAT[c].col};
+  const col=bytt?look.col:c!==o.cat?CAT[c].col:o.col,emoji=bytt?look.e:c!==o.cat&&o.emoji===CAT[o.cat]?.emo?CAT[c].emo:o.emoji;
   const nsh=($('sh-shopn')&&$('sh-shopn').value.trim())?cap($('sh-shopn').value.trim()):shShop;
   const fzs=shFz&&norm(name)===norm(shFz.L.n)?shFz:null;if(fzs)frzRemember(fzs.b,fzs.fz);
   const colN=fzs&&c===fzs.L.c?fzs.L.col:col,emojiN=fzs?fzs.L.e:emoji;
-  write('items',cur,{...o,name,cat:c,qty:q,unit,col:colN,emoji:emojiN,...(listType(itemList(o))==='mat'?{shop:nsh}:{})});
-  // egen matvara: kom ihåg den nya avdelningen
-  if(c!==o.cat&&listType(itemList(o))!=='todo')rememberCat(name,listType(itemList(o)),c,emojiN,colN,cur)}
+  const{ask,...rest}=o;write('items',cur,{...rest,name,cat:c,qty:q,unit,col:colN,emoji:emojiN,shop:shopVal({cat:c},nsh)});
+  if(bytt){memTodo(o.name,false);if(ask&&ask.raw)memTodo(ask.raw,false)}
+  // egen vara: kom ihåg den nya avdelningen
+  if(c!==o.cat&&!(bytt&&c==='ovrigt'))rememberCat(name,c,emojiN,colN,cur);
+  else if(bytt){const w=ownAny(name);if(!(w&&w[1].fix))write('foods',w?w[0]:uid(),{...(w?w[1]:{at:Date.now()}),name,cat:c,emoji:emojiN,col:colN,t:'mat',buy:1});aiClassify(cur)}}
  closeSheet();
 };
 

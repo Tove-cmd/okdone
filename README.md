@@ -1,6 +1,6 @@
 # OK, done – webbapp för familjens listor
 
-Delade listor (mat, att köpa, att göra) som funkar i mobilen som en vanlig app via "Lägg till på hemskärmen".
+Delade listor (en sorts lista: varje rad avgör själv om den är mat, något annat att köpa eller att göra) som funkar i mobilen som en vanlig app via "Lägg till på hemskärmen".
 Ingen behöver installera något eller ha ett konto: man går med via en inbjudningslänk.
 
 ## Så här sätter du upp den (en gång, cirka 15 minuter)
