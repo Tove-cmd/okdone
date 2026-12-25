@@ -678,6 +678,8 @@ body.madding nav.tabs{display:none}
 .shback{display:none!important;position:absolute;left:8px;top:12px;z-index:1;color:var(--i)}
 .kanbacka .shback{display:inline-flex!important}
 .kanbacka .sheet>h5{padding-left:64px}
+.sug .rawrow{gap:12px}.sug .rawrow .rplus{flex:none;width:30px;height:30px;display:grid;place-items:center;font-size:24px;font-weight:500;background:var(--ink);color:var(--bg)}
+.sug .rawrow b{font-weight:700}
 </style>
 
 </head>
@@ -1425,7 +1427,9 @@ const DEF_NAME='Att handla';
 const UKEY='okd.used';let used={};try{used=JSON.parse(localStorage.getItem(UKEY)||'{}')||{}}catch(e){}
 const touchList=id=>{if(!id)return;used[id]=Date.now();try{localStorage.setItem(UKEY,JSON.stringify(used))}catch(e){}
  try{if(homeTarget!==id){homeTarget=id;localStorage.setItem('okd.target',id);drawFtg()}renderOverview()}catch(e){}};
-const allLists=()=>{const m={...S.lists};if(!m.main)m.main={name:DEF_NAME,at:0,type:'mat'};return Object.entries(m).sort((a,b)=>(used[b[0]]||0)-(used[a[0]]||0)||(a[1].at||0)-(b[1].at||0))};
+// grundlistan 'main' kan arkiveras: den får x:1 och döljs tills något läggs i den igen
+const mainGone=()=>!!(S.lists.main&&S.lists.main.x)&&!Object.values(S.items).some(v=>itemList(v)==='main');
+const allLists=()=>{const m={...S.lists};if(!m.main)m.main={name:DEF_NAME,at:0,type:'mat'};else if(mainGone())delete m.main;return Object.entries(m).sort((a,b)=>(used[b[0]]||0)-(used[a[0]]||0)||(a[1].at||0)-(b[1].at||0))};
 const listName=id=>(S.lists[id]||(id==='main'?{name:DEF_NAME}:{name:'Lista'})).name;
 const fixCur=()=>{if(!allLists().some(([id])=>id===curList))curList='main'};
 const setCur=(id,quiet)=>{if(!quiet)touchList(id);storeView=null;if(curList!==id){lLast=null;if(typeof endSel==='function'&&selMode){selMode=false;selSet.clear();drawSel()}}curList=id;try{localStorage.setItem('inkop.cur',id)}catch(e){}lastAdded=null;render()};
@@ -1669,6 +1673,7 @@ const finish=()=>{
  });
 };
 
+const leaveList=id=>{const rest=allLists().filter(([x])=>x!==id);if(rest.length)setCur(rest[0][0],1);else render();go('home')};
 const archiveList=id=>{
  const its=items(id),prevL=S.lists[id],nm=listName(id),now=Date.now(),snap={};its.forEach(i=>snap[i.id]=S.items[i.id]);
  let tid=null,prevT=null;
@@ -1677,9 +1682,9 @@ const archiveList=id=>{
   prevT=same?{...same[1]}:null;tid=same?same[0]:uid();
   write('templates',tid,same?{...same[1],items:list,used:(same[1].used||1)+1,at:now}:{type:listType(id),name:listName(id)+' · '+dname(now),items:list,key,at:now,used:1,fav:false,s:listSym(id),c:listCol(id)})}
  Object.keys(snap).forEach(k=>write('items',k,null));
- if(id!=='main')write('lists',id,null);
- if(curList===id)setCur('main',1);else render();
- toast(its.length?'"'+nm+'" arkiverad. Den finns i Historik.':'"'+nm+'" arkiverad.',()=>{if(prevL)write('lists',id,prevL);Object.entries(snap).forEach(([k,v])=>write('items',k,v));if(tid)write('templates',tid,prevT);setCur(id)})};
+ if(id!=='main')write('lists',id,null);else write('lists','main',{...(prevL||{name:DEF_NAME,at:0,type:'mat'}),x:1});
+ if(curList===id)leaveList(id);else render();
+ toast(its.length?'"'+nm+'" arkiverad. Den finns i Historik.':'"'+nm+'" arkiverad.',()=>{if(prevL)write('lists',id,prevL);else if(id==='main')write('lists','main',{name:DEF_NAME,at:0,type:'mat'});Object.entries(snap).forEach(([k,v])=>write('items',k,v));if(tid)write('templates',tid,prevT);setCur(id)})};
 const useTemplate=id=>{
  const t=S.templates[id];if(!t)return;
  const before={...S.items};
@@ -1935,6 +1940,7 @@ const ensureLook=()=>{const used=[];for(const[id]of allLists()){const l=S.lists[
  const mu=[];for(const m of menuList()){if(m.c!=null&&symOK(m.s)){mu.push(m.c);continue}if(repaired.has('look'+m.id)){mu.push(menuCol(m.id));continue}repaired.add('look'+m.id);
   const{id,...d}=m,c=d.c!=null?d.c:nyFarg(mu.length?mu:[2]);mu.push(c);write('menus',id,{...d,c,s:symOK(d.s)?d.s:(OK.gissa(d.name||'')||'gryta'),e:d.e||0})}};
 const repairCats=()=>{if(mode!=='db'&&mode!=='local')return;if(window.OKS)ensureLook();
+ {const m=S.lists.main;if(m&&m.x&&!mainGone()){const{x,...r}=m;write('lists','main',r)}}
  // felaktiga namn som hamnat i hushållets data rättas en gång (namn → rätt namn)
  for(const[id,f]of Object.entries(S.foods))if(f.name&&RENAME[norm(f.name)]&&!repaired.has('rn'+id)){repaired.add('rn'+id);const to=RENAME[norm(f.name)],dup=Object.entries(S.foods).some(([k,g])=>k!==id&&g.name&&norm(g.name)===norm(to));write('foods',id,dup?null:{...f,name:to})}
  for(const[id,it]of Object.entries(S.items))if(it.name&&RENAME[norm(it.name)]&&!repaired.has('rn'+id)){repaired.add('rn'+id);write('items',id,{...it,name:RENAME[norm(it.name)]})}
@@ -2012,8 +2018,12 @@ const addIngs=(id,str,src)=>{const d=S.dishes[id];if(!d)return[];const its=(d.it
 // förslag medan man skriver, som i listorna
 let iSug={id:null,list:[],sel:-1,last:null};
 const ingForm=id=>document.querySelector(`[data-ingf="${CSS.escape(id)}"]`);
+// sista raden bland förslagen: lägg till precis det man skrivit, med ett tryck
+const rawRow=(raw,list)=>{const t=String(raw||'').trim();if(!t||list.some(x=>x.set))return'';const seg=(t.split(/,(?!\d)|;/).pop()||'').trim(),nm=norm(parseOne(seg).name||seg);
+ if(list.some(x=>x.nd&&norm(x.nd.n)===nm))return'';return`<button type="button" role="option" class="rawrow" data-raw aria-selected="false"><span class="rplus" aria-hidden="true">+</span><span>Lägg till <b>”${esc(cap(t))}”</b></span></button>`};
 const drawISug=()=>{document.querySelectorAll('[data-ingf] .sug').forEach(B=>{const on=B.parentElement.dataset.ingf===iSug.id&&iSug.list.length>0;B.classList.toggle('on',on);B.previousElementSibling.setAttribute('aria-expanded',on);
- B.innerHTML=on?iSug.list.map((s,i)=>`<button type="button" role="option" data-isug="${i}" aria-selected="${i===iSug.sel}">${sugDot(s.nd)}<span>${esc(s.nd.n)}</span><small>${s.set?'Sätt mängd till '+esc(fmt(s.qty,s.unit)):(s.qty!==1||s.unit!=='st'?esc(fmt(s.qty,s.unit))+' · ':'')+esc(CAT[s.nd.c]?.name||'')}</small></button>`).join(''):''})};
+ const mine=B.parentElement.dataset.ingf===iSug.id,rr=mine?rawRow(B.previousElementSibling.value,iSug.list):'';if(rr&&!on){B.classList.add('on');B.previousElementSibling.setAttribute('aria-expanded',true)}
+ B.innerHTML=(on?iSug.list.map((s,i)=>`<button type="button" role="option" data-isug="${i}" aria-selected="${i===iSug.sel}">${sugDot(s.nd)}<span>${esc(s.nd.n)}</span><small>${s.set?'Sätt mängd till '+esc(fmt(s.qty,s.unit)):(s.qty!==1||s.unit!=='st'?esc(fmt(s.qty,s.unit))+' · ':'')+esc(CAT[s.nd.c]?.name||'')}</small></button>`).join(''):'')+rr})};
 const ingDone=(id,names,set)=>{if(names&&names.length===1&&!set){const g=(S.dishes[id]?.items||[]).find(x=>norm(x.name)===norm(names[0]));iEdit=g&&(g.unit||'st')==='st'&&(g.qty||1)===1?{id,name:g.name}:null}else if(set)iEdit=null;if(iEdit)renderMenu();iSug={id,list:[],sel:-1,last:names&&names.length?{id,name:names[names.length-1]}:iSug.last};const f=ingForm(id);if(f){f.querySelector('input').value='';f.querySelector('input').focus()}drawISug();
  const d=S.dishes[id];if(names&&names.length&&d){const g=(d.items||[]).find(x=>norm(x.name)===norm(names[names.length-1]));aiNote('✓ '+(names.length>1?names.length+' varor':names[0]+(g&&!((g.unit||'st')==='st'&&(g.qty||1)===1)?', '+fmt(g.qty,g.unit):''))+' → '+d.name)}};
 const setIngQty=(id,name,q,u)=>{const d=S.dishes[id];if(!d)return;write('dishes',id,{...d,items:(d.items||[]).map(x=>norm(x.name)===norm(name)?{...x,qty:q,unit:u}:x)})};
@@ -2169,6 +2179,7 @@ $('dishes').onclick=e=>{const b=e.target.closest('button');if(!b)return;
   else if(b.dataset.iqstep){q=Math.max(UNITS[u].min,Math.round((q+ +b.dataset.iqstep*UNITS[u].s)*100)/100)}
   else if(b.dataset.iqunit){u=b.dataset.iqunit;q=UNITS[u].d}
   setIngQty(id,g.name,q,u);if(!iEdit){const f=ingForm(id);f&&f.querySelector('input').focus()}return}
+ if(b.dataset.raw!=null&&b.closest('[data-ingf]')){const f=b.closest('[data-ingf]');iSug.list=[];iSug.sel=-1;drawISug();return f.requestSubmit()}
  if(b.dataset.isug!=null){const f=b.closest('[data-ingf]');if(f)ingPick(f.dataset.ingf,+b.dataset.isug);return}
  if(b.dataset.dfold){const id=b.dataset.dfold;folded.has(id)?folded.delete(id):folded.add(id);saveFold();renderMenu();return}
  if(b.dataset.dedit)return openDish(b.dataset.dedit);
@@ -2226,8 +2237,8 @@ const updateSug=()=>{
 };
 const drawSug=()=>{
  const box=$('sug'),q=norm(parseOne(($('free').value.split(/,(?!\d)|;/).pop())||'').name);
- box.classList.toggle('on',sugs.length>0);$('free').setAttribute('aria-expanded',sugs.length>0);
- box.innerHTML=sugs.map((s,i)=>`<button type="button" role="option" id="sg${i}" data-sg="${i}" aria-selected="${i===sel}">${sugDot(s.nd)}<span>${hl(s.nd.n,q)}</span><small>${s.set?'Sätt mängd till '+esc(fmt(s.qty,s.unit)):(s.qty!==1||s.unit!=='st'?esc(fmt(s.qty,s.unit))+' · ':'')+esc(CAT[s.nd.c]?.name||'')}</small></button>`).join('');
+ const rr=rawRow($('free').value,sugs);box.classList.toggle('on',sugs.length>0||!!rr);$('free').setAttribute('aria-expanded',sugs.length>0||!!rr);
+ box.innerHTML=sugs.map((s,i)=>`<button type="button" role="option" id="sg${i}" data-sg="${i}" aria-selected="${i===sel}">${sugDot(s.nd)}<span>${hl(s.nd.n,q)}</span><small>${s.set?'Sätt mängd till '+esc(fmt(s.qty,s.unit)):(s.qty!==1||s.unit!=='st'?esc(fmt(s.qty,s.unit))+' · ':'')+esc(CAT[s.nd.c]?.name||'')}</small></button>`).join('')+rr;
 };
 let lastAdded=null,qOpen=false,qPick=false,addSnap=null,qMsg='',qMsgT;
 // en mängd på en rad utan svar betyder att den ska köpas
@@ -2314,7 +2325,7 @@ $('free').addEventListener('keydown',e=>{
  else if(e.key==='Escape'){sugs=[];drawSug()}
 });
 $('sug').addEventListener('pointerdown',e=>e.preventDefault());
-$('sug').onclick=e=>{const b=e.target.closest('[data-sg]');if(b)pickSug(+b.dataset.sg)};
+$('sug').onclick=e=>{if(e.target.closest('[data-raw]')){sugs=[];sel=-1;drawSug();return $('addf').requestSubmit()}const b=e.target.closest('[data-sg]');if(b)pickSug(+b.dataset.sg)};
 $('free').addEventListener('blur',()=>setTimeout(()=>{sugs=[];drawSug();const a=document.activeElement;
  if(qHost==='home'&&lastAdded&&!qOpen&&!qPick&&!qMoveNew&&qEdit!=='q'&&a!==$('free')&&!$('qbar').contains(a)){lastAdded=null;drawQbar();if(typeof drawDest==='function')drawDest()}},200));
 $('addf').onsubmit=e=>{
@@ -2389,8 +2400,8 @@ const showRows=ids=>{const rows=ids.map(k=>$('rows').querySelector(`[data-t="${C
  pane.scrollBy({top:rb.top-topOk-8,behavior:'smooth'})};
 const makeAdder=(fid,iid,sid,getList)=>{
  let lsugs=[],lsel=-1;const F=$(fid),I=$(iid),B=$(sid),T=fid==='laddf'?$('ltolk'):null;
- const drawL=()=>{B.classList.toggle('on',lsugs.length>0);
-  B.innerHTML=lsugs.map((s,i)=>`<button type="button" role="option" data-li="${i}" aria-selected="${i===lsel}">${sugDot(s.nd)}<span>${esc(s.nd.n)}</span><small>${s.set?'Sätt mängd till '+esc(fmt(s.qty,s.unit)):(s.qty!==1||s.unit!=='st'?esc(fmt(s.qty,s.unit))+' · ':'')+esc(CAT[s.nd.c]?.name||'')}</small></button>`).join('')};
+ const drawL=()=>{const rr=rawRow(I.value,lsugs);B.classList.toggle('on',lsugs.length>0||!!rr);
+  B.innerHTML=lsugs.map((s,i)=>`<button type="button" role="option" data-li="${i}" aria-selected="${i===lsel}">${sugDot(s.nd)}<span>${esc(s.nd.n)}</span><small>${s.set?'Sätt mängd till '+esc(fmt(s.qty,s.unit)):(s.qty!==1||s.unit!=='st'?esc(fmt(s.qty,s.unit))+' · ':'')+esc(CAT[s.nd.c]?.name||'')}</small></button>`).join('')+rr};
  I.addEventListener('input',()=>{
   const raw=I.value,lx=getList(),pq=pureQty(raw),la=lLast&&S.items[lLast];
   if(T){let h='';if(raw.trim()){if(pq&&la)h=`<b>${esc(la.name)}</b> · ${esc(fmt(pq.qty,pq.unit))}`;else{const its=parse(raw).filter(x=>!x.todo&&decide(x.name,x.raw,lx).k!=='todo'),segs=its.map(x=>x.raw.split(',')[0].trim());if(its.length&&segs.some(sg=>pureQty(sg)||parseOne(sg).name!==sg))h=its.map(i=>`<b>${esc(cap(i.name))}</b> · ${esc(fmt(i.qty,i.unit))}`).join(', ')}}T.innerHTML=h;T.hidden=!h}
@@ -2412,7 +2423,7 @@ const makeAdder=(fid,iid,sid,getList)=>{
   if(s.nd.frz)frzRemember(s.nd.frz,s.nd.c==='frys');
   parse((s.pre||[]).join(',')).forEach(x=>x.name&&addItem(x.name,x.qty,x.unit,null,l,x));
   const pre0={...S.items};const nid=addItem(s.nd.n,s.qty,s.unit,s.nd,l);lDone(nid,false,Object.keys(S.items).filter(k=>S.items[k]!==pre0[k]),pre0)};
- B.onclick=e=>{const b=e.target.closest('[data-li]');if(b)lPick(+b.dataset.li)};
+ B.onclick=e=>{if(e.target.closest('[data-raw]')){lsugs=[];lsel=-1;drawL();return I.form.requestSubmit()}const b=e.target.closest('[data-li]');if(b)lPick(+b.dataset.li)};
  F.onsubmit=e=>{e.preventDefault();if(lsel>=0)return lPick(lsel);
   const raw=I.value,l=getList();if(!raw.trim())return;
   const pq=pureQty(raw);if(pq&&lLast&&S.items[lLast]){setQty(lLast,pq.qty,pq.unit);return lDone(lLast,true,[lLast])}
@@ -2685,9 +2696,9 @@ $('sheetbg').onclick=e=>{if(e.target.id==='sheetbg')closeSheet()};
 addEventListener('keydown',e=>{if(e.key==='Escape'){const open=document.querySelector('.sheet-bg.on');closeSheet();qpClose();if(open)open.classList.remove('on');else{if(typeof closeAdd==='function')closeAdd();if(typeof closeMadd==='function')closeMadd()}}});
 const delList=id=>{const its=items(id),snap={};its.forEach(i=>snap[i.id]=S.items[i.id]);const prevL=S.lists[id];
   its.forEach(i=>write('items',i.id,null));
-  if(id!=='main')write('lists',id,null);
-  if(curList===id)setCur('main',1);else render();
-  return toast(id==='main'?'Listan tömd.':'Listan "'+(prevL?.name||'')+'" borttagen.',()=>{if(prevL)write('lists',id,prevL);Object.entries(snap).forEach(([k,v])=>write('items',k,v));setCur(id)})};
+  if(id!=='main')write('lists',id,null);else write('lists','main',{...(prevL||{name:DEF_NAME,at:0,type:'mat'}),x:1});
+  if(curList===id)leaveList(id);else render();
+  return toast('Listan "'+(prevL?.name||listName(id))+'" borttagen.',()=>{if(prevL)write('lists',id,prevL);else if(id==='main')write('lists','main',{name:DEF_NAME,at:0,type:'mat'});Object.entries(snap).forEach(([k,v])=>write('items',k,v));setCur(id)})};
 let ashL=null;
 let ashFrom=false;const openAct=(id,fromList)=>{ashL=id;ashFrom=!!fromList;$('ash-t').innerHTML=esc(listName(id))+`<small>${esc(shareText(id).replace(/^\S+ /,''))}</small>`;$('ash').style.cssText=kst(listCol(id));
   $('ash').querySelector('[data-a=share]').hidden=!shareOn()||!fromList;$('ash').querySelector('[data-a=imp]').hidden=!fromList;{const n=items(id).length,mat=items(id).some(i=>kindOf(i)!=='todo');$('ash').querySelector('[data-a=sel]').hidden=!fromList||!n;$('ash').querySelector('[data-a=sel] span').textContent='Välj rader att flytta';$('ash').querySelector('[data-a=split]').hidden=!fromList||!n||!mat||listShops(id).size>1}
