@@ -698,13 +698,22 @@ body.madding nav.tabs{display:none}
 .toppen .qbar{padding-left:0;margin:10px 0 0}
 .toppen .w:has(> #qbar:not([hidden])) #ftg{display:none}
 .toppen .qbar .qc button:not([aria-pressed=true]){background:transparent!important;color:var(--i)!important;box-shadow:inset 0 0 0 1.5px var(--i)}
+/* TEST (Tove 26 dec): vitt block överst på första sidan med blå text. Backa = ta bort klassen vit på #hemtopp */
+.toppen.vit{--c:light-dark(#fff,var(--bg));--i:light-dark(var(--c0),var(--c2));border-bottom:1px solid var(--line)}
+.home .toppen.vit .bigf input{box-shadow:inset 0 0 0 2px var(--i)!important;background:light-dark(#fff,#fff)}
+.home .toppen.vit .bigf input:focus{outline:none;box-shadow:inset 0 0 0 3px var(--i)!important}
+.toppen.vit .qbar .qok{background:var(--i);color:var(--c)}
+.toppen.vit .qbar .qok,.toppen.vit .qbar input[type=checkbox]{accent-color:var(--i)}
+#ftg-b svg{width:16px;height:16px;stroke-width:2.4}
+.home .toppen.vit .bigf,.home .toppen.vit .bigf:focus-within{box-shadow:none!important}
+.home .toppen.vit .bigf input:focus,.home .toppen.vit .bigf input:focus-visible{outline:none!important}
 </style>
 
 </head>
 <body data-v="home">
 <div class="app">
   <section class="pane home" aria-label="Listor">
-    <div class="toppen k0"><div class="w">
+    <div class="toppen k0 vit" id="hemtopp"><div class="w">
     <div class="mark">OK, done</div>
     <h1 class="askh" id="askh">Vad behöver du?</h1>
     <form class="bigf" id="addf" autocomplete="off">
