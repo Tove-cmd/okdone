@@ -686,6 +686,18 @@ body.madding nav.tabs{display:none}
 .fargval{display:flex;gap:8px;margin:0 0 16px}
 .fargval button{flex:1;height:44px;min-height:0;padding:0;background:var(--c);border:3px solid transparent;border-radius:0}
 .fargval button[aria-pressed=true]{border-color:var(--ink);box-shadow:inset 0 0 0 2px var(--bg)}
+/* kvittot under fältet på första sidan står på blått: länkar och knappar i fältets färg */
+.toppen .qbar,.toppen .qbar .qr2,.toppen .qbar :is(button,.qlink,.qgo,.qx,.qdots,.qpm,.qamt,.qr2 b,a){color:var(--i)}
+.toppen .qbar :is(.qpm,.qamt,.qr2 button){opacity:.9}
+.toppen .qbar .qamt{text-decoration-color:currentColor}
+.toppen .qbar .qpm:disabled{opacity:.4}
+.toppen .qbar .qc>span,.toppen .qbar .lab{color:var(--i);opacity:.8}
+.toppen .qbar button[aria-pressed=true]{background:var(--i)!important;color:var(--c)!important}
+/* blå blocket: listnamn + pil på en rad under fältet, kvittot i linje med vänsterkanten, ingen dubbel lista */
+.toppen #ftg{margin:10px 0 0}.toppen #ftg-l{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.toppen .qbar{padding-left:0;margin:10px 0 0}
+.toppen .w:has(> #qbar:not([hidden])) #ftg{display:none}
+.toppen .qbar .qc button:not([aria-pressed=true]){background:transparent!important;color:var(--i)!important;box-shadow:inset 0 0 0 1.5px var(--i)}
 </style>
 
 </head>
@@ -2280,7 +2292,7 @@ const setTarget=id=>{if(id)touchList(id);homeTarget=id;try{id?localStorage.setIt
 let ftgOpen=false;
 const drawFtg=()=>{const ok=validT(homeTarget),r=$('ftg');if(!r)return;
  r.classList.toggle('none',!ok);
- $('ftg-l').innerHTML=ok?`Hamnar i <b class="tnm">${esc(listName(homeTarget))}</b>`:'<b>Välj lista</b>';$('ftg-b').setAttribute('aria-expanded',ftgOpen);
+ $('ftg-l').innerHTML=ok?`<b class="tnm">${esc(listName(homeTarget))}</b>`:'<b>Välj lista</b>';$('ftg-b').setAttribute('aria-expanded',ftgOpen);
  const pk=$('ftgp');pk.hidden=!ftgOpen;
  if(ftgOpen)pk.innerHTML=allLists().map(([id])=>`<button type="button" data-tg="${esc(id)}">${esc(listName(id))} ${listEmo(id)}${id===homeTarget?'<span class="ck">✓</span>':''}</button>`).join('')+'<button type="button" class="new" data-dnew>+ Ny lista…</button>'};
 const drawDest=()=>{dests=[];$('dest').hidden=true;drawFtg()};
