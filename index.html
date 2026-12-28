@@ -707,6 +707,26 @@ body.madding nav.tabs{display:none}
 #ftg-b svg{width:16px;height:16px;stroke-width:2.4}
 .home .toppen.vit .bigf,.home .toppen.vit .bigf:focus-within{box-shadow:none!important}
 .home .toppen.vit .bigf input:focus,.home .toppen.vit .bigf input:focus-visible{outline:none!important}
+/* TEST 28 dec: skrivfält överst i listan i stället för Lägg till-rutan. Backa: ta bort klassen radfalt (konstanten RADFALT i skriptet) */
+body.radfalt.adding .laddw{display:block;position:sticky;inset:0 auto auto auto;z-index:6;overflow:visible;background:var(--c);color:var(--i);margin:0 0 4px;padding:0}
+body.radfalt.adding .laddw>*{max-width:none;background:transparent}
+body.radfalt.adding .laddw .addhd,body.radfalt.adding .laddw .ofta{display:none!important}
+body.radfalt.adding .laddw .ladd{padding:calc(10px + env(safe-area-inset-top,0px)) 20px 12px!important;background:var(--c)!important}
+body.radfalt.adding .laddw .ladd input{width:calc(100% - 86px);min-height:52px}
+body.radfalt.adding .laddw .addklar{position:absolute;top:calc(10px + env(safe-area-inset-top,0px));right:20px;padding:0;flex:none;width:78px}
+body.radfalt.adding .laddw .addklar .btn{width:78px;min-height:52px;padding:0;background:var(--i);color:var(--c)}
+body.radfalt.adding .laddw .sug{max-height:208px;overflow-y:auto;margin:12px -20px -12px;border-bottom:1px solid var(--line)}
+body.radfalt.adding .laddw .sug:not(.on){display:none}
+body.radfalt.adding .laddw .tolk{color:var(--i);padding-top:6px}
+body.radfalt.adding .laddw .qbar{background:var(--bg);margin:0!important;padding:8px 20px!important}
+body.radfalt.adding #lfast{visibility:hidden}
+/* långt tryck på radens text = byt namn på raden */
+#rows .row{position:relative}
+#rows .row .tap .nm{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#rows .row .tap{-webkit-touch-callout:none}
+#rows .row.redig .tap .nm{visibility:hidden}
+#rows .nmed{position:absolute;z-index:3}
+#rows .nmed input{width:100%;min-height:48px;padding:0 8px;font-size:18px;border:0;background:#fff;color:#141414;outline:3px solid var(--c,#141414);outline-offset:-3px}
 </style>
 
 </head>
@@ -1884,7 +1904,7 @@ const listChips=mat=>{const L=mat?buyLists():allLists(),sel=mat?matTarget():curL
  return (mat?'<span>Lägger till i</span>':'')+L.map(([id,l])=>{const n=items(id).filter(i=>!i.done).length;
   return `<button type="button" data-list="${esc(id)}" aria-pressed="${id===sel}">${esc(l.name)}${mat?'':' '+listEmo(id)}${n?`<small>${n}</small>`:''}</button>`}).join('')+`<button type="button" class="new" data-newlist="${mat?'mat':''}">+ Ny lista</button>`};
 let lpOpen=false;
-const renderLists=()=>{fixCur();const lt=listLean(curList);$('ladd').placeholder=lt==='todo'?'Till exempel Ring rörmokaren':lt==='kop'?'Till exempel 2 burkar färg':'Till exempel 2 l mjölk';$('lists').innerHTML=listChips(false);$('target').innerHTML=listChips(true);$('lname').innerHTML=`${esc(listName(curList))}<svg class="i lch" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg>`;$('lrub').className=lng(listName(curList)).trim();$('lmini').textContent=listName(curList);$('lsym').innerHTML=symSvg(listSym(curList));$('lsym').setAttribute('aria-label','Byt symbol, nu '+(OK.SYM[listSym(curList)]||{}).n);paintBody();$('lname').setAttribute('aria-expanded',lpOpen);$('lpick').hidden=!lpOpen;if(lpOpen)$('lpick').innerHTML=allLists().map(([id])=>`<button type="button" data-lp="${esc(id)}" aria-pressed="${id===curList}">${esc(listName(id))} ${listEmo(id)}<small>${items(id).filter(i=>!i.done).length||''}</small>${id===curList?'<span class="ck">✓</span>':''}</button>`).join('')+'<button type="button" class="new" data-lpnew>+ Ny lista…</button>';const sb2=$('lshare');sb2.hidden=!shareOn()||storeView!=null;$('lshtxt').textContent=sb2.hidden?'':shareText(curList).replace(/^\S+\s/,'')};
+const renderLists=()=>{fixCur();const lt=listLean(curList);$('ladd').placeholder=document.body.classList.contains('radfalt')?'Lägg till i '+listName(curList):lt==='todo'?'Till exempel Ring rörmokaren':lt==='kop'?'Till exempel 2 burkar färg':'Till exempel 2 l mjölk';$('lists').innerHTML=listChips(false);$('target').innerHTML=listChips(true);$('lname').innerHTML=`${esc(listName(curList))}<svg class="i lch" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg>`;$('lrub').className=lng(listName(curList)).trim();$('lmini').textContent=listName(curList);$('lsym').innerHTML=symSvg(listSym(curList));$('lsym').setAttribute('aria-label','Byt symbol, nu '+(OK.SYM[listSym(curList)]||{}).n);paintBody();$('lname').setAttribute('aria-expanded',lpOpen);$('lpick').hidden=!lpOpen;if(lpOpen)$('lpick').innerHTML=allLists().map(([id])=>`<button type="button" data-lp="${esc(id)}" aria-pressed="${id===curList}">${esc(listName(id))} ${listEmo(id)}<small>${items(id).filter(i=>!i.done).length||''}</small>${id===curList?'<span class="ck">✓</span>':''}</button>`).join('')+'<button type="button" class="new" data-lpnew>+ Ny lista…</button>';const sb2=$('lshare');sb2.hidden=!shareOn()||storeView!=null;$('lshtxt').textContent=sb2.hidden?'':shareText(curList).replace(/^\S+\s/,'')};
 
 // ---------- startsidans översikt ----------
 const names={};let namesBusy=false;
@@ -2588,6 +2608,33 @@ $('rows').onclick=e=>{
  if(t){const it=S.items[t.dataset.t];if(it){const {db:_x,...rest}=it;write('items',t.dataset.t,it.done?{...rest,done:false}:{...rest,done:true,...(meId?{db:meId}:{})})}}
  if(ed)openSheet(ed.dataset.e);
 };
+// håll fingret på radens text: namnet blir redigerbart direkt på raden (Tove 28 dec). Bock/tryck utanför sparar, tomt = gamla namnet
+{let lpT=0,lpX=0,lpY=0,lpEat=0,lpIn=null;const rows=$('rows');
+ const stop=()=>{clearTimeout(lpT);lpT=0};
+ rows.addEventListener('pointerdown',e=>{lpEat=0;if(selMode||e.button>0)return;const nm=e.target.closest('.row .nm'),t=nm&&nm.closest('[data-t]');if(!t||!S.items[t.dataset.t])return;
+  lpX=e.clientX;lpY=e.clientY;stop();lpT=setTimeout(()=>{lpT=0;lpEat=Date.now();lpIn=nmEdit(t.dataset.t,nm)},550)});
+ rows.addEventListener('pointermove',e=>{if(lpT&&Math.hypot(e.clientX-lpX,e.clientY-lpY)>10)stop()});
+ // iPhone öppnar tangentbordet bara när fokus sätts när fingret släpps
+ rows.addEventListener('pointerup',()=>{stop();if(lpIn){lpIn.focus();lpIn=null}});
+ ['pointercancel','pointerleave'].forEach(k=>rows.addEventListener(k,stop));
+ addEventListener('scroll',stop,true);
+ rows.addEventListener('contextmenu',e=>{if(e.target.closest('.row .tap'))e.preventDefault()});
+ // klicket som följer på det långa trycket ska inte bocka av raden
+ rows.addEventListener('click',e=>{if(lpEat&&Date.now()-lpEat<1500&&!e.target.closest('.nmed')){lpEat=0;e.stopImmediatePropagation();e.preventDefault();if(lpIn){lpIn.focus();lpIn=null}}},true)}
+const nmEdit=(id,nm)=>{const o=S.items[id];if(!o)return;const row=nm.closest('.row'),rb=row.getBoundingClientRect(),nb=nm.getBoundingClientRect();
+ if(row.querySelector('.nmed'))return;
+ const f=document.createElement('form');f.className='nmed';f.autocomplete='off';
+ f.style.cssText=`left:${nb.left-rb.left-8}px;top:${Math.max(0,nb.top-rb.top+nb.height/2-24)}px;width:${Math.max(160,(row.querySelector('.qb')?.getBoundingClientRect().left||rb.right)-nb.left)}px`;
+ const old=isAsk(o)&&o.ask.raw||o.name;f.innerHTML=`<input enterkeyhint="done" aria-label="Ändra namn" autocapitalize="sentences">`;const I=f.firstChild;I.value=old;
+ row.classList.add('redig');row.appendChild(f);
+ let done=false,fok=false;I.addEventListener('focus',()=>{fok=true;I.setSelectionRange(old.length,old.length)});const end=save=>{if(done)return;done=true;const v=cap(I.value.trim());f.remove();row.classList.remove('redig');
+  const cur=S.items[id];if(save&&v&&cur&&v!==old){write('items',id,{...cur,name:v,...(cur.ask?{ask:{...cur.ask,raw:v}}:{})});toast('Ändrat till '+v+'.',()=>write('items',id,cur))}};
+ f.onsubmit=e=>{e.preventDefault();end(true);I.blur()};
+ I.addEventListener('blur',()=>end(true));
+ // tryck utanför innan fältet fått fokus sparar också
+ setTimeout(()=>{const away=e=>{if(!f.contains(e.target)){document.removeEventListener('pointerdown',away,true);if(!fok)end(true)}};document.addEventListener('pointerdown',away,true)},0);
+ I.addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();end(false)}});
+ f.addEventListener('click',e=>e.stopPropagation());return I};
 const moveItems=l=>{const snap={};[...selSet].forEach(id=>{const it=S.items[id];if(!it)return;snap[id]=it;write('items',id,moved(it,l))});
  const n=Object.keys(snap).length;endSel();$('mvbg').classList.remove('on');
  toast(n+(n===1?' rad flyttad':' rader flyttade')+' till '+listName(l)+'.',()=>Object.entries(snap).forEach(([id,v])=>write('items',id,v)))};
@@ -2636,7 +2683,11 @@ const drawOfta=()=>{const el=$('lofta');if(!el)return;el.innerHTML='';el.hidden=
 if(listLean(curList)==='todo'||$('ladd').value.trim()){el.innerHTML='';return}
  const have=new Set(items(curList).filter(i=>!i.done).map(i=>norm(i.name))),x=smartList(40).filter(o=>!have.has(norm(o.n))&&CAT[o.c]&&!String(o.c).startsWith('k_')).slice(0,8);
  el.innerHTML=x.length?`<p class="lab">Köper ofta</p><div>${x.map(o=>`<button type="button" data-of="${esc(o.n)}">${nameSym(o.n,o.c,36)}<span>${esc(o.n)}</span></button>`).join('')}</div>`:''};
-const openAdd=()=>{document.body.classList.add('adding','laddopen');$('addln').textContent=listName(curList);drawOfta();setTimeout(()=>$('ladd').focus(),30)};
+// TEST 28 dec: plus öppnar ett skrivfält överst i listan, listan syns under. false = gamla Lägg till-rutan
+const RADFALT=true;if(RADFALT)document.body.classList.add('radfalt');
+const openAdd=()=>{document.body.classList.add('adding','laddopen');$('addln').textContent=listName(curList);drawOfta();
+ if(RADFALT){$('ladd').placeholder='Lägg till i '+listName(curList);const w=$('laddw'),pn=w.closest('.pane'),t=w.getBoundingClientRect().top-pn.getBoundingClientRect().top;if(t>0)pn.scrollBy(0,t)}
+ setTimeout(()=>$('ladd').focus(),30)};
 const closeAdd=()=>{if(!document.body.classList.contains('adding'))return;document.body.classList.remove('adding','laddopen');$('ladd').value='';$('ladd').dispatchEvent(new Event('input'));if(qHost==='list'&&lastAdded){const id=lastAdded;lastAdded=null;drawQbar();const r=$('rows').querySelector(`[data-t="${CSS.escape(id)}"]`);if(r)r.closest('.row').scrollIntoView({block:'center'})}$('ladd').blur()};
 $('addx').onclick=closeAdd;
 // Klar lägger till det som står i fältet, precis som det är skrivet, och stänger sedan
