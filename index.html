@@ -2147,7 +2147,7 @@ $('symbg').onclick=e=>{if(e.target===$('symbg'))$('symbg').classList.remove('on'
 $('lsym').onclick=()=>openSym('list',curList);
 const openMadd=()=>{document.body.classList.add('madding');setTimeout(()=>$('madd').focus(),30)};
 const closeMadd=()=>{document.body.classList.remove('madding');$('madd').value='';$('madd').blur()};
-$('maddx').onclick=closeMadd;$('maddok').onclick=closeMadd;$('maddw').addEventListener('click',e=>{if(e.target===$('maddw'))closeMadd()});
+$('maddx').onclick=closeMadd;$('maddok').onclick=()=>$('maddf').requestSubmit();$('maddw').addEventListener('click',e=>{if(e.target===$('maddw'))closeMadd()});
 const menuPlus=()=>{if(!menuOpenId){const ms=menuList();if(!ms.length)return openMenuSheet(null);openMenu(curMenu&&S.menus[curMenu]?curMenu:ms[ms.length-1].id)}openMadd()};
 $('msh-x').onclick=()=>$('msh-bg').classList.remove('on');
 $('msh-bg').onclick=e=>{if(e.target.id==='msh-bg')$('msh-bg').classList.remove('on')};
@@ -2466,6 +2466,7 @@ const makeAdder=(fid,iid,sid,getList)=>{
   parse((s.pre||[]).join(',')).forEach(x=>x.name&&addItem(x.name,x.qty,x.unit,null,l,x));
   const pre0={...S.items};const nid=addItem(s.nd.n,s.qty,s.unit,s.nd,l);lDone(nid,false,Object.keys(S.items).filter(k=>S.items[k]!==pre0[k]),pre0)};
  B.onclick=e=>{if(e.target.closest('[data-raw]')){lsugs=[];lsel=-1;drawL();return I.form.requestSubmit()}const b=e.target.closest('[data-li]');if(b)lPick(+b.dataset.li)};
+ F._raw=()=>{lsugs=[];lsel=-1;drawL();F.requestSubmit()};
  F.onsubmit=e=>{e.preventDefault();if(lsel>=0)return lPick(lsel);
   const raw=I.value,l=getList();if(!raw.trim())return;
   const pq=pureQty(raw);if(pq&&lLast&&S.items[lLast]){setQty(lLast,pq.qty,pq.unit);return lDone(lLast,true,[lLast])}
@@ -2631,12 +2632,15 @@ $('laddlink').onclick=()=>{document.body.classList.add('laddopen');$('ladd').foc
 const paintBody=()=>{const v=document.body.dataset.v,n=v==='list'&&storeView==null?listCol(curList):v==='meny'&&typeof menuOpenId!=='undefined'&&menuOpenId&&S.menus[menuOpenId]?menuCol(menuOpenId):0;
  document.body.style.setProperty('--pc',`var(--c${n})`);document.body.style.setProperty('--pi',`var(--i${n})`);
  for(const id of['lfast','lhd','laddw','lbody','mfast'])if($(id))$(id).style.cssText=kst(n)};
-const drawOfta=()=>{const el=$('lofta');if(!el)return;if(listLean(curList)==='todo'||$('ladd').value.trim()){el.innerHTML='';return}
+const drawOfta=()=>{const el=$('lofta');if(!el)return;el.innerHTML='';el.hidden=true;return;// Köper ofta borttaget (Tove 28 dec)
+if(listLean(curList)==='todo'||$('ladd').value.trim()){el.innerHTML='';return}
  const have=new Set(items(curList).filter(i=>!i.done).map(i=>norm(i.name))),x=smartList(40).filter(o=>!have.has(norm(o.n))&&CAT[o.c]&&!String(o.c).startsWith('k_')).slice(0,8);
  el.innerHTML=x.length?`<p class="lab">Köper ofta</p><div>${x.map(o=>`<button type="button" data-of="${esc(o.n)}">${nameSym(o.n,o.c,36)}<span>${esc(o.n)}</span></button>`).join('')}</div>`:''};
 const openAdd=()=>{document.body.classList.add('adding','laddopen');$('addln').textContent=listName(curList);drawOfta();setTimeout(()=>$('ladd').focus(),30)};
 const closeAdd=()=>{if(!document.body.classList.contains('adding'))return;document.body.classList.remove('adding','laddopen');$('ladd').value='';$('ladd').dispatchEvent(new Event('input'));if(qHost==='list'&&lastAdded){const id=lastAdded;lastAdded=null;drawQbar();const r=$('rows').querySelector(`[data-t="${CSS.escape(id)}"]`);if(r)r.closest('.row').scrollIntoView({block:'center'})}$('ladd').blur()};
-$('addx').onclick=closeAdd;$('addok').onclick=closeAdd;
+$('addx').onclick=closeAdd;
+// Klar lägger till det som står i fältet, precis som det är skrivet, och stänger sedan
+$('addok').onclick=()=>{const f=$('laddf');if($('ladd').value.trim()&&f._raw)f._raw();closeAdd()};
 $('laddw').addEventListener('click',e=>{if(e.target===$('laddw'))closeAdd()});
 $('lofta').addEventListener('pointerdown',e=>{if(e.target.closest('[data-of]'))e.preventDefault()});
 $('lofta').onclick=e=>{const b=e.target.closest('[data-of]');if(!b)return;$('ladd').value=b.dataset.of;$('laddf').requestSubmit()};
