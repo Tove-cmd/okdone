@@ -2693,7 +2693,7 @@ const placeName=first=>{const w=$('sh-namew');if(first)$('sh-fr').after(w);else 
 const fitVV=()=>{const v=window.visualViewport;if(!v)return;const r=document.documentElement.style;r.setProperty('--vvh',v.height+'px');r.setProperty('--vvt',v.offsetTop+'px')};
 if(window.visualViewport){visualViewport.addEventListener('resize',fitVV);visualViewport.addEventListener('scroll',fitVV);fitVV()}
 document.addEventListener('focusin',e=>{const t=e.target;if(t.matches&&t.matches('input,textarea,select')&&t.closest('.sheet'))setTimeout(()=>{fitVV();t.scrollIntoView({block:'nearest'})},350)});
-const openSheet=(id,kind)=>{$('sheet').style.cssText='';$('sh-name').placeholder='';$('sh-kindw').hidden=true;clrBack();fromHome=false;placeName(kind==='new'||kind==='list');
+const openSheet=(id,kind)=>{$('sheet').style.cssText='';$('sh-name').placeholder='';$('sh-kindw').hidden=true;clrBack();fromHome=false;placeName(true);
  if(kind==='new'){$('sh-fr').hidden=true;listMode=true;tplMode=false;cur='__new';$('sh-t').textContent='Ny lista';$('sh-name').value='';$('sh-name').placeholder='Till exempel Handla till helgen';$('sh-frzw').hidden=true;
   $('sh-qty').hidden=$('sh-catw').hidden=$('sh-del').hidden=true;$('sh-imp').hidden=false;$('sh-shopw').hidden=true;newEmo=null;newSymMan=false;newCol=null;$('sh-emow').hidden=false;drawEmos();$('sheetbg').classList.add('on');setTimeout(()=>$('sh-name').focus(),30);return}
  listMode=kind==='list';const isTpl=!!kind;tplMode=isTpl&&!listMode;cur=id;shCatWas=null;
