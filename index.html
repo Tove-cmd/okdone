@@ -1488,9 +1488,12 @@ const touchList=id=>{if(!id)return;used[id]=Date.now();try{localStorage.setItem(
  try{if(homeTarget!==id){homeTarget=id;localStorage.setItem('okd.target',id);drawFtg()}renderOverview()}catch(e){}};
 // grundlistan 'main' kan arkiveras: den får x:1 och döljs tills något läggs i den igen
 const mainGone=()=>!!(S.lists.main&&S.lists.main.x)&&!Object.values(S.items).some(v=>itemList(v)==='main');
+// Arkivera gäller bara den som trycker: list.ark = de som har arkiverat listan. Den döljs för dem, alla andra har den kvar.
+const arkOf=id=>{const l=S.lists[id];return l&&Array.isArray(l.ark)?l.ark:[]};
+const arkMe=id=>!!window.OKD_ME&&arkOf(id).includes(window.OKD_ME);
 // den som inte får se grundlistan (ny i hushållet) ska varken se en tom kopia av den eller råka lägga varor i den
-const mainHid=()=>mode==='db'&&shareOn()&&!S.lists.main&&!Object.values(S.items).some(v=>itemList(v)==='main');
-const allLists=()=>{const m={...S.lists};if(!m.main&&mainHid()){}else if(!m.main)m.main={name:DEF_NAME,at:0,type:'mat'};else if(mainGone())delete m.main;return Object.entries(m).sort((a,b)=>(used[b[0]]||0)-(used[a[0]]||0)||(a[1].at||0)-(b[1].at||0))};
+const mainHid=()=>mode==='db'&&shareOn()&&(arkMe('main')||!S.lists.main&&!Object.values(S.items).some(v=>itemList(v)==='main'));
+const allLists=()=>{const m={...S.lists};if(!m.main&&mainHid()){}else if(!m.main)m.main={name:DEF_NAME,at:0,type:'mat'};else if(mainGone())delete m.main;for(const id in m)if(arkMe(id))delete m[id];return Object.entries(m).sort((a,b)=>(used[b[0]]||0)-(used[a[0]]||0)||(a[1].at||0)-(b[1].at||0))};
 const listName=id=>(S.lists[id]||(id==='main'?{name:DEF_NAME}:{name:'Lista'})).name;
 const fixCur=()=>{if(!allLists().some(([id])=>id===curList))curList=(allLists()[0]||['main'])[0]};
 const setCur=(id,quiet)=>{if(!quiet)touchList(id);storeView=null;if(curList!==id){lLast=null;if(typeof endSel==='function'&&selMode){selMode=false;selSet.clear();drawSel()}}curList=id;try{localStorage.setItem('inkop.cur',id)}catch(e){}lastAdded=null;render()};
@@ -1528,7 +1531,7 @@ const createList=(name,emo,col)=>{const type='mat';const id=uid();if(!S.lists.ma
 const saveLocal=()=>{if(mode!=='local')return;try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}};
 const queue={};
 const write=(col,id,data)=>{
- if(col==='items'&&data&&itemList(data)==='main'&&mainHid()){const l=createList(DEF_NAME);data={...data,list:l};if(curList==='main')setCur(l)}
+ if(col==='items'&&data&&!S.items[id]&&itemList(data)==='main'&&mainHid()){const l=createList(DEF_NAME);data={...data,list:l};if(curList==='main')setCur(l)}
  const old=S[col][id];if(data)S[col][id]=data;else delete S[col][id];
  render();
  if(mode==='db'){
@@ -1545,7 +1548,7 @@ const waitQ=[];const flushWait=()=>waitQ.splice(0).forEach(([c,i,d])=>write(c,i,
 const setSync=(cls,txt)=>{const s=$('sync');s.className='sync '+cls;s.lastElementChild.textContent=txt};
 
 // ---------- åtgärder ----------
-const items=(l=curList)=>Object.entries(S.items).filter(([,v])=>itemList(v)===l).map(([id,v])=>({id,...v}));
+const items=(l=curList)=>arkMe(l)?[]:Object.entries(S.items).filter(([,v])=>itemList(v)===l).map(([id,v])=>({id,...v}));
 const findItem=(n,l=curList)=>items(l).find(i=>norm(i.name)===norm(n));
 // egna matvaror som inte finns i databasen sparas automatiskt (delas med alla)
 const ownOf=(name,type)=>Object.entries(S.foods).find(([,f])=>norm(f.name)===norm(name)&&(f.t||'mat')===type);
@@ -1716,42 +1719,36 @@ const days=['söndag','måndag','tisdag','onsdag','torsdag','fredag','lördag'];
 const mon=['jan','feb','mar','apr','maj','jun','jul','aug','sep','okt','nov','dec'];
 const dname=t=>{const d=new Date(t);return cap(days[d.getDay()])+' '+d.getDate()+' '+mon[d.getMonth()]};
 
-// Handlingen klar rör bara det som ska köpas. Att göra-rader och rader utan svar ligger kvar i listan.
-const doneBuy=i=>kindOf(i)!=='todo'&&!isAsk(i);
-// det som sparas i Arkiv syns för samma personer som listan det kom från
-const tplSh=id=>shareOn()?{sh:shOf(id)||Object.keys(HM())}:{};
-const sameTpl=(key,o)=>Object.entries(S.templates).find(([,t])=>t.key===key&&(!o.sh||[...(t.sh||Object.keys(HM()))].sort().join()===[...o.sh].sort().join()));
-const finish=()=>{
- const its=items().filter(doneBuy),kvar=items().length-its.length;if(!its.length)return;
- const list=its.map(({name,emoji,cat,col,qty,unit,eko})=>({name,emoji,cat,col,qty:qty||1,unit:unit||'st',...(eko?{eko:true}:{})}));
- const key=list.map(i=>norm(i.name)).sort().join('|');
- const tsh=tplSh(curList),same=sameTpl(key,tsh);
- const prevT=same?{...same[1]}:null,tid=same?same[0]:uid(),now=Date.now();
- const t=same?{...same[1],items:list,used:(same[1].used||1)+1,at:now}:{type:listType(curList),name:(listName(curList)!==DEF_NAME?listName(curList)+' · ':'')+dname(now),items:list,key,at:now,used:1,fav:false,s:listSym(curList),c:listCol(curList),...tsh};
- write('templates',tid,t);
- const snap={};its.forEach(i=>snap[i.id]=S.items[i.id]);
- Object.keys(snap).forEach(id=>write('items',id,null));
- const old=Object.entries(S.templates).filter(([,x])=>!x.fav).sort((a,b)=>b[1].at-a[1].at).slice(40);
- old.forEach(([id])=>write('templates',id,null));
- toast(same?'Klart! Mallen "'+t.name+'" uppdaterad.':'Klart! '+(kvar?'Det ni handlat är sparat i Arkiv, resten ligger kvar.':'Listan sparad i Arkiv.'),()=>{
-  Object.entries(snap).forEach(([id,v])=>write('items',id,v));write('templates',tid,prevT);
- });
-};
-
+// det som sparas i Arkiv är en egen kopia för den som arkiverar
+const tplSh=id=>shareOn()?{sh:[window.OKD_ME,...(shOf(id)||[]).filter(sameAsMe)]}:{};
+const sameTpl=(key,o)=>key&&Object.entries(S.templates).find(([,t])=>t.key===key&&(!o.sh||[...(t.sh||Object.keys(HM()))].sort().join()===[...o.sh].sort().join()));
+// de som fortfarande har listan framme, utöver en själv (även id som inte känns igen räknas, så att inget tas bort för någon)
+const arkLeft=id=>shareOn()?(shOf(id)||Object.keys(HM())).filter(u=>u!==window.OKD_ME&&!arkOf(id).includes(u)):[];
+const arkOthers=id=>arkLeft(id).some(u=>HM()[u]&&!sameAsMe(u));
 const leaveList=id=>{const rest=allLists().filter(([x])=>x!==id);if(rest.length)setCur(rest[0][0],1);else render();go('home')};
+// Har någon annan kvar listan döljs den bara här. Är man ensam eller sist kvar tas listan och varorna bort. Kopian i Arkiv sparas i båda fallen.
 const archiveList=id=>{
- const its=items(id),prevL=S.lists[id],nm=listName(id),now=Date.now(),snap={};its.forEach(i=>snap[i.id]=S.items[i.id]);
- let tid=null,prevT=null;
- if(its.length){const list=its.map(({name,emoji,cat,col,qty,unit,eko})=>({name,emoji,cat,col,qty:qty||1,unit:unit||'st',...(eko?{eko:true}:{})}));
+ const its=items(id),prevL=S.lists[id],nm=listName(id),now=Date.now(),me=window.OKD_ME,left=arkLeft(id).length>0,oth=arkOthers(id),snap={};
+ let tid=null,prevT=null,unlog=null;
+ if(its.length||left){const list=its.map(({name,emoji,cat,col,qty,unit,eko})=>({name,emoji,cat,col,qty:qty||1,unit:unit||'st',...(eko?{eko:true}:{})}));
   const key=list.map(i=>norm(i.name)).sort().join('|'),tsh=tplSh(id),same=sameTpl(key,tsh);
   prevT=same?{...same[1]}:null;tid=same?same[0]:uid();
-  write('templates',tid,same?{...same[1],items:list,used:(same[1].used||1)+1,at:now}:{type:listType(id),name:listName(id)+' · '+dname(now),items:list,key,at:now,used:1,fav:false,s:listSym(id),c:listCol(id),...tsh})}
- Object.keys(snap).forEach(k=>write('items',k,null));
- if(id!=='main')write('lists',id,null);else write('lists','main',{...(prevL||{name:DEF_NAME,at:0,type:'mat'}),x:1});
+  write('templates',tid,{...(same?{...same[1],items:list,used:(same[1].used||1)+1,at:now}:{type:listType(id),name:nm+' · '+dname(now),items:list,key,at:now,used:1,fav:false,s:listSym(id),c:listCol(id),...tsh}),l:id})}
+ if(left){if(oth&&typeof logEv==='function')unlog=logEv(id,'arch');
+  const L=S.lists[id]||{name:nm,at:0,type:'mat'};write('lists',id,{...L,ark:[...new Set([...arkOf(id),me])]})}
+ else{its.forEach(i=>snap[i.id]=S.items[i.id]);Object.keys(snap).forEach(k=>write('items',k,null));
+  if(id!=='main')write('lists',id,null);else write('lists','main',{...(prevL||{name:DEF_NAME,at:0,type:'mat'}),x:1,...(arkOf(id).length?{ark:[...arkOf(id),me]}:{})})}
  if(curList===id)leaveList(id);else render();
- toast(its.length?'"'+nm+'" arkiverad. Den finns i Arkiv.':'"'+nm+'" arkiverad.',()=>{if(prevL)write('lists',id,prevL);else if(id==='main')write('lists','main',{name:DEF_NAME,at:0,type:'mat'});Object.entries(snap).forEach(([k,v])=>write('items',k,v));if(tid)write('templates',tid,prevT);setCur(id)})};
+ toast(oth?'"'+nm+'" arkiverad för dig. De andra har kvar den.':its.length?'"'+nm+'" arkiverad. Den finns i Arkiv.':'"'+nm+'" arkiverad.',()=>{
+  if(left){unark(id);if(typeof unlog==='function')unlog()}
+  else{if(prevL)write('lists',id,prevL);else if(id==='main')write('lists','main',{name:DEF_NAME,at:0,type:'mat'});Object.entries(snap).forEach(([k,v])=>write('items',k,v))}
+  if(tid)write('templates',tid,prevT);setCur(id)})};
+const unark=id=>{const l=S.lists[id];if(l)write('lists',id,{...l,ark:arkOf(id).filter(u=>u!==window.OKD_ME)})};
+// arkiverad här men kvar hos andra: då öppnas själva listan igen i stället för kopian
+const tplLive=t=>!!(t&&t.l&&arkMe(t.l)&&!S.lists[t.l].x);
 const useTemplate=id=>{
  const t=S.templates[id];if(!t)return;
+ if(tplLive(t)){unark(t.l);if(!t.fav&&(t.used||1)<2)write('templates',id,null);setCur(t.l);go('list');return toast('"'+listName(t.l)+'" är tillbaka bland dina listor.')}
  const before={...S.items};
  t.items.forEach(i=>addItem((i.eko?'eko ':'')+i.name,i.qty||1,i.unit||'st',{c:i.cat,e:i.emoji,col:i.col}));
  const added=Object.keys(S.items).filter(k=>!before[k]),bumped=Object.keys(before).filter(k=>S.items[k]!==before[k]);
@@ -1870,7 +1867,7 @@ let storeView=null;
 const KSTORE_OVR='Övriga butiker';
 const storeOf=i=>kindOf(i)==='todo'?null:i.shop||dfltShop(i);
 const storeItems=st=>Object.entries(S.items).map(([id,v])=>({id,...v})).filter(i=>allLists().some(([l])=>l===itemList(i))&&storeOf(i)===st);
-const storeStats=()=>{const m={};Object.entries(S.items).forEach(([id,i])=>{if(i.done)return;const st=storeOf(i);if(!st)return;const o=m[st]=m[st]||{n:0,lists:new Set()};o.n++;o.lists.add(itemList(i))});return m};
+const storeStats=()=>{const m={};Object.entries(S.items).forEach(([id,i])=>{if(i.done||arkMe(itemList(i)))return;const st=storeOf(i);if(!st)return;const o=m[st]=m[st]||{n:0,lists:new Set()};o.n++;o.lists.add(itemList(i))});return m};
 const openStore=st=>{storeView=st;if(selMode&&typeof endSel==='function')endSel();go('list');renderList();$('rows').scrollIntoView&&document.querySelector('.list').scrollTo(0,0)};
 const renderStores=()=>{const m=storeStats(),ks=Object.keys(m).sort((a,b)=>m[b].n-m[a].n||a.localeCompare(b,'sv'));
  $('stores-w').hidden=!ks.length||allLists().length<2;
@@ -1957,8 +1954,7 @@ const renderList=()=>{
  $('count').textContent=its.length?`${done.length} av ${its.length} plockade`:'';
  $('bar').style.width=its.length?(done.length/its.length*100)+'%':'0';
  const b=$('badge');b.hidden=!todo.length;b.textContent=todo.length;
- {const kop=its.filter(doneBuy),plock=kop.every(i=>i.done),rensa=type==='todo'?'klara':type==='mat'?'plockade':'avbockade';
- $('lacts').innerHTML=(kop.length?`<button type="button" class="btn${plock?' pri':''}" id="fin">Handlingen klar</button>`:'')+(done.length&&(!kop.length||todo.length||kop.length<its.length)?`<button type="button" class="btn" id="clr">Ta bort ${rensa}</button>`:'')}
+ $('lacts').innerHTML=done.length?`<button type="button" class="btn${todo.length?'':' pri'}" id="clr">Ta bort avbockade</button>`:'';
  $('count').textContent=its.length?`${done.length} av ${its.length} ${type==='mat'?'plockade':'klara'}`:'';
 };
 
@@ -1969,8 +1965,8 @@ const renderTpls=()=>{
   const n=(t.items||[]).length,ty=t.type||'mat',sy=symOK(t.s)?t.s:OK.gissa(t.name||'')||TSYM[ty],c=t.c!=null?t.c:(k+1)%6,op=tplOpen===id;
   return `<div class="gammal${op?' op':''}"><div class="ghu"><button type="button" class="hop" data-topen="${esc(id)}" aria-expanded="${op}"><span class="platta k" style="${kst(c)}">${symSvg(sy)}</span><span><b class="h2">${esc(t.name)}</b><small>${esc(dname(t.at))} · ${n} ${n===1?'vara':'varor'}${t.used>1?' · använd '+t.used+' gånger':''}</small></span></button>
    <button type="button" class="sq stj" data-fav="${esc(id)}" aria-pressed="${!!t.fav}" aria-label="Favorit"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.5 6.5L21 10l-5 4.5L17.5 21 12 17.5 6.5 21 8 14.5 3 10l6.5-.5z"/></svg></button></div>
-   ${op?`<div class="gin"><p class="innehall">${(t.items||[]).map(i=>esc([i.name,(i.unit||'st')==='st'&&(i.qty||1)===1?'':fmt(i.qty||1,i.unit||'st')].filter(Boolean).join(' '))).join(', ')}</p><button type="button" class="btn pri" data-use="${esc(id)}">Använd igen</button><div class="tva"><button type="button" class="btn" data-ren="${esc(id)}">Byt namn</button><button type="button" class="btn del" data-rm="${esc(id)}">Ta bort</button></div></div>`:''}</div>`}).join('')
-  :`<div class="empty"><b class="h2">Inga listor än</b>När du arkiverar en lista eller trycker på Handlingen klar sparas den här.</div>`;
+   ${op?`<div class="gin"><p class="innehall">${(t.items||[]).map(i=>esc([i.name,(i.unit||'st')==='st'&&(i.qty||1)===1?'':fmt(i.qty||1,i.unit||'st')].filter(Boolean).join(' '))).join(', ')}</p><button type="button" class="btn pri" data-use="${esc(id)}">${tplLive(t)?'Öppna listan igen':'Använd igen'}</button><div class="tva"><button type="button" class="btn" data-ren="${esc(id)}">Byt namn</button><button type="button" class="btn del" data-rm="${esc(id)}">Ta bort</button></div></div>`:''}</div>`}).join('')
+  :`<div class="empty"><b class="h2">Inga listor än</b>När du arkiverar en lista sparas den här.</div>`;
 };
 // ---------- vem ser listan (bara i webbappen med hushåll) ----------
 const HM=()=>window.OKD_MEMBERS||null; // {userId: namn}
@@ -1978,17 +1974,19 @@ const shareOn=()=>!!HM()&&!!window.OKD_ME;
 const shOf=id=>{const l=S.lists[id];return l&&Array.isArray(l.sh)?l.sh:null};
 // "alla" = de som är med nu. Den som går med senare ser inget förrän någon delar.
 const shAll=sh=>{const M=HM();return !sh||!!M&&Object.keys(M).length>1&&Object.keys(M).every(u=>sh.includes(u))};
-const shareText=id=>shText(shOf(id));
+// de som har arkiverat listan räknas inte till dem som ser den
+const shNu=id=>{const a=arkOf(id);return a.length?(shOf(id)||Object.keys(HM()||{})).filter(u=>!a.includes(u)):shOf(id)};
+const shareText=id=>shText(shNu(id));
 const shText=sh=>{const M=HM()||{},me=window.OKD_ME;
  if(shAll(sh)&&(!sh||sh.some(u=>u!==me&&M[u])))return '👪 Alla i familjen';
  const o=[...new Set(sh.filter(u=>u!==me&&M[u]).map(u=>M[u]))];
  return o.length?'👥 '+o.slice(0,2).join(', ')+(o.length>2?' m.fl.':''):'🔒 Bara du'};
 const menuSh=id=>{const m=S.menus[id];return m&&Array.isArray(m.sh)?m.sh:null};
-const openShare=(id,menu)=>{clrBack();const M=HM()||{},me=window.OKD_ME,sh=menu?menuSh(id):shOf(id);
+const openShare=(id,menu)=>{clrBack();const M=HM()||{},me=window.OKD_ME,sh=menu?menuSh(id):shNu(id),ark=menu?[]:arkOf(id);
  const ppl=Object.entries(M).filter(([u,n])=>n).sort((a,b)=>a[0]===me?-1:b[0]===me?1:a[1].localeCompare(b[1],'sv'));
  $('ssh-t').textContent='Vem ser '+(menu?S.menus[id].name:listName(id))+'?';$('ssh-n').textContent='De som inte är valda ser varken '+(menu?'tillfället eller rätterna i det.':'listan eller varorna i den.');
  $('ssh-l').innerHTML=`<label class="irow"><input type="checkbox" id="ssh-all"${shAll(sh)?' checked':''}><span class="it">Alla i familjen<span class="was">Bara de som är med nu</span></span></label>`+
-  ppl.map(([u,n])=>`<label class="irow${u===me?' me':''}"><input type="checkbox" data-u="${esc(u)}"${u===me?' checked disabled':(!sh||sh.includes(u))?' checked':''}><span class="it">${esc(n)}${u===me?' (du)':''}</span></label>`).join('');
+  ppl.map(([u,n])=>`<label class="irow${u===me?' me':''}"><input type="checkbox" data-u="${esc(u)}"${u===me?' checked disabled':(!sh||sh.includes(u))?' checked':''}><span class="it">${esc(n)}${u===me?' (du)':''}${ark.includes(u)?'<span class="was">Har arkiverat listan</span>':''}</span></label>`).join('');
  const sync=()=>{const all=$('ssh-all').checked;$('ssh-l').querySelectorAll('[data-u]').forEach(c=>{if(c.dataset.u!==me){if(all)c.checked=true;c.disabled=all}})};
  $('ssh-all').onchange=sync;sync();
  $('ssh').dataset.l=id;$('ssh').dataset.k=menu?'menu':'';$('ssh-bg').classList.add('on')};
@@ -1996,6 +1994,7 @@ $('ssh-x').onclick=()=>$('ssh-bg').classList.remove('on');
 $('ssh').onsubmit=e=>{e.preventDefault();const id=$('ssh').dataset.l,me=window.OKD_ME,menu=$('ssh').dataset.k==='menu';$('ssh-bg').classList.remove('on');if(menu&&!S.menus[id])return;
  const l=menu?{...S.menus[id]}:{...(S.lists[id]||{name:listName(id),at:id==='main'?0:Date.now(),type:listType(id)})};
  if($('ssh-all').checked)l.sh=[...new Set([me,...Object.keys(HM()||{})])];else l.sh=[me,...[...$('ssh-l').querySelectorAll('[data-u]:checked')].map(c=>c.dataset.u).filter(u=>u!==me)];
+ if(l.ark)l.ark=l.ark.filter(u=>!l.sh.includes(u));
  write(menu?'menus':'lists',id,l);render();toast(shText(l.sh).replace(/^\S+ /,'Nu ser: '))};
 $('lshare').onclick=()=>openShare(curList);
 // rätta varor och egna matvaror som sorterades fel av den gamla ordslutsregeln (t.ex. Ruccola under Dryck)
@@ -2066,7 +2065,7 @@ const renderMenu0=()=>{const ms=menuList();if(menuOpenId&&!S.menus[menuOpenId])m
   :`<p class="sub">Skapa ett tillfälle, t.ex. Julafton eller Nyår. Lägg sedan in rätterna och vad varje rätt behöver, och skicka allt till en inköpslista.</p><div class="acts" style="justify-content:flex-start"><button type="button" class="btn pri" data-newmenu>+ Nytt tillfälle</button></div>`;
  $('maddw').hidden=false;
  if(!ms.length){$('dishes').innerHTML='';$('mall').innerHTML='';return}
- $('dishes').innerHTML=ds.length?ds.map(d=>{const its=d.items||[];const sent=d.sent&&S.lists[d.sent.l]||d.sent&&d.sent.l==='main'&&!mainHid()?d.sent:null;
+ $('dishes').innerHTML=ds.length?ds.map(d=>{const its=d.items||[];const sent=d.sent&&sentOk(d.sent.l)?d.sent:null;
   const fo=folded.has(d.id);
   return `<div class="dish${fo?' fo':''}"><div class="tpl-top"><div><h4><button type="button" data-dfold="${esc(d.id)}" aria-expanded="${!fo}">${esc(d.name)}</button></h4><span class="when">${esc([d.when,d.port?d.port+' portioner':''].filter(Boolean).join(' · '))||(its.length?its.length+(its.length===1?' vara':' varor'):'Inga varor än')}${d.url?` · <a href="${esc(d.url)}" target="_blank" rel="noopener noreferrer">Recept</a>`:''}</span></div><span class="dright"><button type="button" class="back" data-dedit="${esc(d.id)}" aria-label="Ändra ${esc(d.name)}">Ändra</button><button type="button" class="dfold" data-dfold="${esc(d.id)}" aria-expanded="${!fo}" aria-label="${fo?'Fäll ut':'Fäll ihop'} ${esc(d.name)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></span></div>
   ${fo?`<p class="fprev">${esc(its.map(g=>g.name).join(', '))}</p>${sent?`<p class="sent">✓ Skickad till ${esc(listName(sent.l))}</p>`:''}</div>`:`${its.map((g,k)=>ingHtml(d,g,k)).join('')}
@@ -2110,7 +2109,7 @@ const sendDishes=(ids,lo,quiet)=>{const l=lo||mTarget(),snap0={...S.items},touch
  ids.forEach(id=>{const d=S.dishes[id];if(!d)return;dsnap[id]=d;const want={};
   (d.items||[]).forEach(g=>{const k=frzKey(g.name);if(!want[k])want[k]={g,q:0,u:g.unit||'st'};const c=conv(g.qty||1,g.unit,want[k].u);if(c!=null)want[k].q=r2(want[k].q+c)});
   // ta bort bidrag för varor som inte längre finns i rätten (eller som skickats till en annan lista)
-  Object.entries(S.items).forEach(([iid,it])=>{const c=it.dq&&it.dq[id];if(!c)return;if(itemList(it)===l&&want[frzKey(it.name)])return;
+  Object.entries(S.items).forEach(([iid,it])=>{const c=it.dq&&it.dq[id];if(!c||arkMe(itemList(it)))return;if(itemList(it)===l&&want[frzKey(it.name)])return;
    const dq={...it.dq};delete dq[id];const fr=(it.fr||[]).filter(f=>f!==d.name);touched.add(iid);n++;
    if(it.done){write('items',iid,{...it,dq,fr});return}
    const cc=conv(c.q,c.u,it.unit),q=cc!=null?r2((it.qty||1)-cc):(it.qty||1);
@@ -2134,7 +2133,8 @@ const sendDishes=(ids,lo,quiet)=>{const l=lo||mTarget(),snap0={...S.items},touch
 // en rätt som redan skickats håller listan uppdaterad av sig själv
 const sentMap=d=>{try{return new Map(JSON.parse(d.sent&&d.sent.sig||'[]').map(([n,q,u])=>[n,q+' '+u]))}catch(e){return new Map()}};
 const pendingOf=d=>{if(!d.sent)return null;const m=sentMap(d),now=new Set();let add=0,chg=0;(d.items||[]).forEach(g=>{const k=norm(g.name);now.add(k);if(!m.has(k))add++;else if(m.get(k)!==(g.qty||1)+' '+(g.unit||'st'))chg++});let rm=0;m.forEach((v,k)=>{if(!now.has(k))rm++});return{add,chg,rm,n:add+chg+rm,m}};
-const autoSync=id=>{const d=S.dishes[id];if(d&&d.sent&&(S.lists[d.sent.l]||d.sent.l==='main'&&!mainHid())&&d.sent.sig!==dishSig(d))sendDishes([id],d.sent.l,true)};
+const sentOk=l=>!arkMe(l)&&(!!S.lists[l]||l==='main'&&!mainHid());
+const autoSync=id=>{const d=S.dishes[id];if(d&&d.sent&&sentOk(d.sent.l)&&d.sent.sig!==dishSig(d))sendDishes([id],d.sent.l,true)};
 const suggestIngs=async id=>{const d=S.dishes[id];if(!d||!sampler)return;const btn=document.querySelector(`[data-dsug="${CSS.escape(id)}"]`);if(btn){btn.disabled=true;btn.textContent='Tänker…'}
  try{const v=await sampler.json(`Du hjälper till att planera mat i en svensk familj. Rätt: ${JSON.stringify(d.name)}${d.port?', '+d.port+' portioner':', 4 portioner'}.\nLista de varor man behöver köpa för att laga rätten, med korta, vanliga svenska namn som man skriver på en inköpslista (t.ex. ströbröd, vispgrädde, ansjovis, löjrom), utan beskrivningar, alternativ eller parenteser, och rimlig mängd. Hoppa över vatten, salt och peppar.${(d.items||[]).length?'\nDe här finns redan med, ta inte med dem igen: '+JSON.stringify(d.items.map(g=>g.name)):''}\nEnhet ska vara en av: st, förp, g, kg, dl, l.\nSvara bara med en JSON-array: [{"name":"…","qty":1,"unit":"st"}]`,{modelTier:'default'});
   const cur=S.dishes[id];if(!cur||!Array.isArray(v))throw 0;const its=[...(cur.items||[])];
@@ -2719,7 +2719,6 @@ $('ladd').addEventListener('blur',()=>setTimeout(()=>{const a=document.activeEle
  if(qHost==='list'&&lastAdded){lastAdded=null;drawQbar()}if(!$('ladd').value.trim())document.body.classList.remove('laddopen')},150));
 $('ladd').addEventListener('focus',()=>document.body.classList.add('ltyping'));$('ladd').addEventListener('blur',()=>document.body.classList.remove('ltyping'));
 $('lacts').onclick=e=>{
- if(e.target.id==='fin')finish();
  if(e.target.id==='clr'){const snap={};items().filter(i=>i.done).forEach(i=>{snap[i.id]=S.items[i.id];write('items',i.id,null)});
   toast('Avbockade rader borttagna.',()=>Object.entries(snap).forEach(([id,v])=>write('items',id,v)))}
 };
@@ -2814,6 +2813,7 @@ const delList=id=>{const its=items(id),snap={};its.forEach(i=>snap[i.id]=S.items
 let ashL=null;
 let ashFrom=false;const openAct=(id,fromList)=>{ashL=id;ashFrom=!!fromList;$('ash-t').innerHTML=esc(listName(id))+`<small>${esc(shareText(id).replace(/^\S+ /,''))}</small>`;$('ash').style.cssText=kst(listCol(id));
   $('ash').querySelector('[data-a=share]').hidden=!shareOn()||!fromList;$('ash').querySelector('[data-a=imp]').hidden=!fromList;{const n=items(id).length,mat=items(id).some(i=>kindOf(i)!=='todo');$('ash').querySelector('[data-a=sel]').hidden=!fromList||!n;$('ash').querySelector('[data-a=sel] span').textContent='Välj rader att flytta';$('ash').querySelector('[data-a=split]').hidden=!fromList||!n||!mat||listShops(id).size>1}
+ $('ash').querySelector('[data-a=arch] small').textContent=arkOthers(id)?'Bara för dig, de andra har kvar listan':'Sparas i Arkiv';
  $('ash').querySelector('[data-a=share] small').textContent=shareText(id).replace(/^\S+ /,'');
   $('ash-bg').classList.add('on')};
 // tillbaka till listans meny från rutor som öppnats därifrån (osparat släpps, som Avbryt)
