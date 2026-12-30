@@ -1000,7 +1000,7 @@ body.radfalt.adding #lfast{visibility:hidden}
   <form class="sheet" id="ssh" role="dialog" aria-modal="true" aria-labelledby="ssh-t">
     <h5 id="ssh-t">Vem ser listan?</h5>
     <div id="ssh-l"></div>
-    <p style="color:var(--mute);font-size:13px;margin:10px 0 0">De som inte är valda ser varken listan eller varorna i den.</p>
+    <p id="ssh-n" style="color:var(--mute);font-size:13px;margin:10px 0 0">De som inte är valda ser varken listan eller varorna i den.</p>
     <div class="acts"><span></span><span style="display:flex;gap:8px"><button type="button" class="btn" id="ssh-x">Avbryt</button><button class="btn pri">Spara</button></span></div>
   </form>
 </div>
@@ -1978,23 +1978,25 @@ const shareOn=()=>!!HM()&&!!window.OKD_ME;
 const shOf=id=>{const l=S.lists[id];return l&&Array.isArray(l.sh)?l.sh:null};
 // "alla" = de som är med nu. Den som går med senare ser inget förrän någon delar.
 const shAll=sh=>{const M=HM();return !sh||!!M&&Object.keys(M).length>1&&Object.keys(M).every(u=>sh.includes(u))};
-const shareText=id=>{const sh=shOf(id),M=HM()||{},me=window.OKD_ME;
+const shareText=id=>shText(shOf(id));
+const shText=sh=>{const M=HM()||{},me=window.OKD_ME;
  if(shAll(sh)&&(!sh||sh.some(u=>u!==me&&M[u])))return '👪 Alla i familjen';
  const o=[...new Set(sh.filter(u=>u!==me&&M[u]).map(u=>M[u]))];
  return o.length?'👥 '+o.slice(0,2).join(', ')+(o.length>2?' m.fl.':''):'🔒 Bara du'};
-const openShare=id=>{clrBack();const M=HM()||{},me=window.OKD_ME,sh=shOf(id);
+const menuSh=id=>{const m=S.menus[id];return m&&Array.isArray(m.sh)?m.sh:null};
+const openShare=(id,menu)=>{clrBack();const M=HM()||{},me=window.OKD_ME,sh=menu?menuSh(id):shOf(id);
  const ppl=Object.entries(M).filter(([u,n])=>n).sort((a,b)=>a[0]===me?-1:b[0]===me?1:a[1].localeCompare(b[1],'sv'));
- $('ssh-t').textContent='Vem ser '+listName(id)+'?';
+ $('ssh-t').textContent='Vem ser '+(menu?S.menus[id].name:listName(id))+'?';$('ssh-n').textContent='De som inte är valda ser varken '+(menu?'tillfället eller rätterna i det.':'listan eller varorna i den.');
  $('ssh-l').innerHTML=`<label class="irow"><input type="checkbox" id="ssh-all"${shAll(sh)?' checked':''}><span class="it">Alla i familjen<span class="was">Bara de som är med nu</span></span></label>`+
   ppl.map(([u,n])=>`<label class="irow${u===me?' me':''}"><input type="checkbox" data-u="${esc(u)}"${u===me?' checked disabled':(!sh||sh.includes(u))?' checked':''}><span class="it">${esc(n)}${u===me?' (du)':''}</span></label>`).join('');
  const sync=()=>{const all=$('ssh-all').checked;$('ssh-l').querySelectorAll('[data-u]').forEach(c=>{if(c.dataset.u!==me){if(all)c.checked=true;c.disabled=all}})};
  $('ssh-all').onchange=sync;sync();
- $('ssh').dataset.l=id;$('ssh-bg').classList.add('on')};
+ $('ssh').dataset.l=id;$('ssh').dataset.k=menu?'menu':'';$('ssh-bg').classList.add('on')};
 $('ssh-x').onclick=()=>$('ssh-bg').classList.remove('on');
-$('ssh').onsubmit=e=>{e.preventDefault();const id=$('ssh').dataset.l,me=window.OKD_ME;$('ssh-bg').classList.remove('on');
- const l={...(S.lists[id]||{name:listName(id),at:id==='main'?0:Date.now(),type:listType(id)})};
+$('ssh').onsubmit=e=>{e.preventDefault();const id=$('ssh').dataset.l,me=window.OKD_ME,menu=$('ssh').dataset.k==='menu';$('ssh-bg').classList.remove('on');if(menu&&!S.menus[id])return;
+ const l=menu?{...S.menus[id]}:{...(S.lists[id]||{name:listName(id),at:id==='main'?0:Date.now(),type:listType(id)})};
  if($('ssh-all').checked)l.sh=[...new Set([me,...Object.keys(HM()||{})])];else l.sh=[me,...[...$('ssh-l').querySelectorAll('[data-u]:checked')].map(c=>c.dataset.u).filter(u=>u!==me)];
- write('lists',id,l);render();toast(shareText(id).replace(/^\S+ /,'Nu ser: '))};
+ write(menu?'menus':'lists',id,l);render();toast(shText(l.sh).replace(/^\S+ /,'Nu ser: '))};
 $('lshare').onclick=()=>openShare(curList);
 // rätta varor och egna matvaror som sorterades fel av den gamla ordslutsregeln (t.ex. Ruccola under Dryck)
 const RENAME={'skalad ströbröd':'Ströbröd'};const repaired=new Set();let repT=null;
@@ -2059,12 +2061,12 @@ const renderMenu0=()=>{const ms=menuList();if(menuOpenId&&!S.menus[menuOpenId])m
  $('mmore').hidden=!ms.length;
  $('mhead').innerHTML=ms.length?`<div class="huvud k" style="${kst(menuCol(curMenu))}"><div class="w"><h1 class="${lng(cm.name).trim()}" id="mrub"><button type="button" class="lname" data-mpick aria-expanded="${mPick}">${esc(cm.name)}<svg class="i lch" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg></button></h1>
   ${mPick?`<div class="lpick">${ms.map(m=>`<button type="button" data-menu="${esc(m.id)}" aria-pressed="${m.id===curMenu}">${esc(m.name)}${m.id===curMenu?'<span class="ck">✓</span>':''}</button>`).join('')}<button type="button" class="new" data-newmenu>+ Nytt tillfälle</button></div>`:''}
-  <div class="under"><p class="lmeta">${ds.length+(ds.length===1?' rätt':' rätter')}${cm.when?'<br>'+esc(cm.when):''}</p><button type="button" class="symknapp" data-msym aria-label="Byt symbol">${symSvg(menuSym(cm))}</button></div></div></div>
+  <div class="under"><p class="lmeta">${ds.length+(ds.length===1?' rätt':' rätter')}${cm.when?'<br>'+esc(cm.when):''}${shareOn()?`<br>${esc(shText(menuSh(cm.id||curMenu)).replace(/^\S+ /,''))} <button type="button" class="shl" data-mshare>Dela</button>`:''}</p><button type="button" class="symknapp" data-msym aria-label="Byt symbol">${symSvg(menuSym(cm))}</button></div></div></div>
   <div class="w"><div class="verk"><span class="vart">Hamnar i <b>${esc(listName(t))}</b></span>${ds.length>1?`<button type="button" class="lank" data-foldall>${ds.every(d=>folded.has(d.id))?'Fäll ut alla':'Fäll ihop alla'}</button>`:''}</div></div>`
   :`<p class="sub">Skapa ett tillfälle, t.ex. Julafton eller Nyår. Lägg sedan in rätterna och vad varje rätt behöver, och skicka allt till en inköpslista.</p><div class="acts" style="justify-content:flex-start"><button type="button" class="btn pri" data-newmenu>+ Nytt tillfälle</button></div>`;
  $('maddw').hidden=false;
  if(!ms.length){$('dishes').innerHTML='';$('mall').innerHTML='';return}
- $('dishes').innerHTML=ds.length?ds.map(d=>{const its=d.items||[];const sent=d.sent&&S.lists[d.sent.l]||d.sent&&d.sent.l==='main'?d.sent:null;
+ $('dishes').innerHTML=ds.length?ds.map(d=>{const its=d.items||[];const sent=d.sent&&S.lists[d.sent.l]||d.sent&&d.sent.l==='main'&&!mainHid()?d.sent:null;
   const fo=folded.has(d.id);
   return `<div class="dish${fo?' fo':''}"><div class="tpl-top"><div><h4><button type="button" data-dfold="${esc(d.id)}" aria-expanded="${!fo}">${esc(d.name)}</button></h4><span class="when">${esc([d.when,d.port?d.port+' portioner':''].filter(Boolean).join(' · '))||(its.length?its.length+(its.length===1?' vara':' varor'):'Inga varor än')}${d.url?` · <a href="${esc(d.url)}" target="_blank" rel="noopener noreferrer">Recept</a>`:''}</span></div><span class="dright"><button type="button" class="back" data-dedit="${esc(d.id)}" aria-label="Ändra ${esc(d.name)}">Ändra</button><button type="button" class="dfold" data-dfold="${esc(d.id)}" aria-expanded="${!fo}" aria-label="${fo?'Fäll ut':'Fäll ihop'} ${esc(d.name)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></span></div>
   ${fo?`<p class="fprev">${esc(its.map(g=>g.name).join(', '))}</p>${sent?`<p class="sent">✓ Skickad till ${esc(listName(sent.l))}</p>`:''}</div>`:`${its.map((g,k)=>ingHtml(d,g,k)).join('')}
@@ -2152,6 +2154,7 @@ $('mhead').onclick=e=>{const b=e.target.closest('button');if(!b)return;
  if('mpick' in b.dataset){mPick=!mPick;return renderMenu()}
  if(b.dataset.menu){mPick=false;menuOpenId=b.dataset.menu;setMenu(b.dataset.menu);return paintBody()}
  if('newmenu' in b.dataset){mPick=false;renderMenu();return openMenuSheet(null)}
+ if('mshare' in b.dataset)return openShare(curMenu,true);
  if('editmenu' in b.dataset)return openMenuSheet(curMenu);
  if('foldall' in b.dataset){const ds=dishList(),all=ds.every(d=>folded.has(d.id));ds.forEach(d=>all?folded.delete(d.id):folded.add(d.id));saveFold();renderMenu()}};
 $('mmore').onclick=()=>openMenuSheet(curMenu);
@@ -2181,7 +2184,7 @@ $('msh-x').onclick=()=>$('msh-bg').classList.remove('on');
 $('msh-bg').onclick=e=>{if(e.target.id==='msh-bg')$('msh-bg').classList.remove('on')};
 $('msh').onsubmit=e=>{e.preventDefault();const n=cap($('msh-n').value.trim());if(!n){$('msh-n').focus();return}$('msh-bg').classList.remove('on');
  if(mEdit&&S.menus[mEdit]){const m0=S.menus[mEdit];write('menus',mEdit,{...m0,name:n,when:$('msh-w').value.trim(),...(m0.e?{}:{s:OK.gissa(n)||'gryta'})})}
- else{const id=uid(),first=!menuList().length;write('menus',id,{name:n,when:$('msh-w').value.trim(),at:Date.now(),by:meId||'',s:OK.gissa(n)||'gryta',e:0,c:nyFarg(menuList().map(m=>menuCol(m.id)))});
+ else{const id=uid(),first=!menuList().length;write('menus',id,{name:n,...(shareOn()?{sh:Object.keys(HM())}:{}),when:$('msh-w').value.trim(),at:Date.now(),by:meId||'',s:OK.gissa(n)||'gryta',e:0,c:nyFarg(menuList().map(m=>menuCol(m.id)))});
   if(first)Object.entries(S.dishes).forEach(([did,d])=>{if(!d.m||!S.menus[d.m])write('dishes',did,{...d,m:id})});menuOpenId=id;setMenu(id);paintBody();setTimeout(()=>menuPlus(),50)}};
 $('msh-del').onclick=()=>{const id=mEdit,m=S.menus[id];$('msh-bg').classList.remove('on');if(!m)return;const ds=Object.entries(S.dishes).filter(([,d])=>d.m===id);
  write('menus',id,null);ds.forEach(([did])=>write('dishes',did,null));curMenu=null;renderMenu();
@@ -2949,7 +2952,7 @@ const subscribe=()=>{
  if(chan)sb.removeChannel(chan);
  chan=sb.channel('hh-'+hh.id)
   .on('postgres_changes',{event:'*',schema:'public',table:'docs',filter:'household_id=eq.'+hh.id},p=>{
-   if(p.eventType==='DELETE'){const o=p.old||{};if(o.household_id===hh.id)applyRow(o.col,o.id,null)}else{applyRow(p.new.col,p.new.id,p.new.data);if(p.new.col==='lists'){clearTimeout(refT);refT=setTimeout(()=>fetchAll().catch(()=>{}),400)}}soon()})
+   if(p.eventType==='DELETE'){const o=p.old||{};if(o.household_id===hh.id)applyRow(o.col,o.id,null)}else{applyRow(p.new.col,p.new.id,p.new.data);if(p.new.col==='lists'||p.new.col==='menus'){clearTimeout(refT);refT=setTimeout(()=>fetchAll().catch(()=>{}),400)}}soon()})
   .on('postgres_changes',{event:'DELETE',schema:'public',table:'docs'},p=>{const o=p.old||{};if(o.household_id===hh.id){applyRow(o.col,o.id,null);soon()}})
   .on('postgres_changes',{event:'*',schema:'public',table:'members',filter:'household_id=eq.'+hh.id},()=>loadMembers())
   .subscribe(async st=>{
