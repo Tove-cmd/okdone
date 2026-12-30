@@ -668,6 +668,8 @@ body.madding nav.tabs{display:none}
 .stores button small{display:block;font-size:14px;font-weight:400;color:var(--mute)}
 .stores .sym,.stores .mat{width:32px!important;height:32px!important;flex:none}
 .storehint{margin:18px 0 4px!important;font-size:15px}
+.stval{margin:18px 0 0}.stval .lab{margin:0 0 8px}.stval button{display:inline-flex;align-items:center;gap:8px;max-width:100%;text-align:left}.stval button small{font-size:14px;font-weight:500;opacity:.75}
+.stval button[aria-pressed=false]{color:var(--mute)}.stval .bock{width:18px;height:18px;flex:none;border:1.5px solid currentColor;display:grid;place-items:center}.stval .bock svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:3.5}.stval [aria-pressed=false] .bock svg{display:none}
 .shopg h4 .sym,.shopg h4 .mat{width:24px!important;height:24px!important;flex:none;margin-right:8px;vertical-align:-5px}
 .btn.wide{width:100%;margin-top:10px}
 .sheet .fel{margin:10px 0 0;color:light-dark(#b3261e,#ff8a80);font-weight:600}
@@ -1918,8 +1920,16 @@ const byCat=arr=>{const by={};arr.forEach(i=>{const c=CAT[i.cat]&&i.cat!=='k_ovr
 const catI=c=>c==='ovrigt'?190:CAT[c].i;
 const catOrd=(a,b)=>catI(a)-catI(b);
 const inCat=c=>c==='todo'?(a,b)=>(a.at||0)-(b.at||0):byShelf;
+// listor man valt bort i en butik: sparas bara på den egna telefonen och glöms efter tre timmar, så att inget är gömt nästa gång.
+// Det bortvalda sparas (inte det valda), så att en lista som tillkommer under tiden syns.
+const SOKEY='okd.butikval',SOTID=3*36e5;
+const storeOffAll=()=>{let m={};try{m=JSON.parse(localStorage.getItem(SOKEY)||'{}')||{}}catch(e){}for(const k in m)if(!(Date.now()-m[k].t<SOTID))delete m[k];return m};
+const storeOff=st=>new Set((storeOffAll()[st]||{}).off||[]);
+const saveStoreOff=(st,off)=>{const m=storeOffAll();if(off.size)m[st]={t:Date.now(),off:[...off]};else delete m[st];try{localStorage.setItem(SOKEY,JSON.stringify(m))}catch(e){}};
+const toggleStoreList=l=>{const off=storeOff(storeView);off.has(l)?off.delete(l):off.add(l);saveStoreOff(storeView,off);renderList();[...document.querySelectorAll('#rows [data-stl]')].find(b=>b.dataset.stl===l)?.focus({preventScroll:true})};
 const renderStore=()=>{
- const st=storeView,its=storeItems(st),done=its.filter(i=>i.done),show=hideDone?its.filter(i=>!i.done):its;
+ const st=storeView,all=storeItems(st),stL=allLists().map(([l])=>l).filter(l=>all.some(i=>itemList(i)===l)),off=stL.length>1?storeOff(st):new Set(),onL=stL.filter(l=>!off.has(l));
+ const its=all.filter(i=>!off.has(itemList(i))),done=its.filter(i=>i.done),show=hideDone?its.filter(i=>!i.done):its;
  document.body.classList.add('storev');
  lpOpen=false;$('lpick').hidden=true;$('lname').innerHTML=`<span>${esc(st)}</span>`;$('lsym').innerHTML=shopSym(st,96).replace('class="sym liten"','class="sym"');$('lshtxt').textContent='';$('lshare').hidden=true;
  $('lists').innerHTML=listChips(false).replace(/aria-pressed="true"/g,'aria-pressed="false"');
@@ -1928,7 +1938,8 @@ const renderStore=()=>{
   const ks=Object.keys(by),one=ks.length===1;
   return `<section class="shopg"><h4><button type="button" class="sgo" data-golist="${esc(l)}">${esc(listName(l))} ${listEmo(l)}</button> <small>${arr.filter(i=>!i.done).length}</small></h4>${ks.sort(catOrd).map(c=>`<div class="group sub">${one?'':`<h3>${esc(CAT[c].name)}</h3>`}${by[c].sort(inCat(c)).map(rowHtml).join('')}</div>`).join('')}</section>`}).join('');
  const hid='';
- $('rows').innerHTML=`<p class="sub storehint">Allt som ska köpas på ${esc(st)}, från alla listor. Bockar du av här bockas det av i listan också.</p>`+(its.length?groups+hid:`<div class="empty">Inget att köpa här just nu.</div>`);
+ const val=stL.length>1?`<div class="stval" role="group" aria-label="Välj listor"><p class="lab">Välj listor</p><div class="types">${stL.map(l=>`<button type="button" data-stl="${esc(l)}" aria-pressed="${!off.has(l)}"><span class="bock" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg></span><span>${esc(listName(l))} <small>${all.filter(i=>itemList(i)===l&&!i.done).length}</small></span></button>`).join('')}</div></div>`:'';
+ $('rows').innerHTML=val+`<p class="sub storehint">${onL.length<stL.length?`Visar ${onL.length} av ${stL.length} listor.`:`Allt som ska köpas på ${esc(st)}, från alla listor.`} Bockar du av här bockas det av i listan också.</p>`+(its.length?groups+hid:`<div class="empty">${all.length?'Ingen lista är vald.':'Inget att köpa här just nu.'}</div>`);
  const hb=$('hideDone');hb.hidden=!done.length;hb.textContent=(hideDone?'Visa ':'Dölj ')+done.length+' avbockade';hb.setAttribute('aria-pressed',hideDone);drawDense();
  $('count').textContent=its.length?`${done.length} av ${its.length} plockade`:'';
  $('bar').style.width=its.length?(done.length/its.length*100)+'%':'0';
@@ -2655,6 +2666,7 @@ $('splitBtn').onclick=()=>{selMode=true;selSet.clear();splitHint=true;drawSel();
 let splitHint=false;
 $('selBtn').onclick=()=>{selMode=!selMode;selSet.clear();drawSel();renderList()};
 $('rows').onclick=e=>{
+ const sl=e.target.closest('[data-stl]');if(sl){toggleStoreList(sl.dataset.stl);return}
  const gl=e.target.closest('[data-golist]');if(gl){setCur(gl.dataset.golist);return}
  const so=e.target.closest('[data-store]');if(so){openStore(so.dataset.store);return}
  const kb=e.target.closest('[data-kind]');if(kb){if(!selMode){setKind(kb.dataset.kid,kb.dataset.kind);showRows([kb.dataset.kid])}return}
