@@ -928,7 +928,7 @@ body.radfalt.adding #lfast{visibility:hidden}
     <p class="qp-in" id="acc-p0"></p>
     <div id="acc-ew"><label for="acc-e">E-post</label><input id="acc-e" type="email" name="email" autocomplete="username" inputmode="email" autocapitalize="off" spellcheck="false" enterkeyhint="next"></div>
     <label for="acc-p" id="acc-pl">Välj ett lösenord</label><input id="acc-p" type="password" name="new-password" autocomplete="new-password" enterkeyhint="done">
-    <p class="tips">Minst 8 tecken. Din iPhone kan spara det åt dig.</p>
+    <p class="tips">Minst 8 tecken. Telefonen kan spara det åt dig.</p>
     <p class="fel" id="acc-fel" role="alert" hidden></p>
     <div class="acts"><button type="button" class="btn" id="acc-x">Avbryt</button><button class="btn pri" id="acc-ok">Spara</button></div>
   </form>
@@ -952,7 +952,7 @@ body.radfalt.adding #lfast{visibility:hidden}
     <div class="acts" style="justify-content:flex-start;margin-top:10px"><button type="button" class="btn pri" id="inv-share">Dela länken…</button><button type="button" class="btn" id="inv-copy">Kopiera</button></div>
     <div class="lab">Med i listorna</div><p class="qp-in" id="inv-who"></p>
     <div class="lab">Lägg OK, done på hemskärmen</div>
-    <p class="qp-in">iPhone: öppna länken i Safari, tryck på Dela-knappen och välj Lägg till på hemskärmen. Android: menyn ⋮ och Lägg till på startskärmen.</p>
+    <p class="qp-in">iPhone: öppna länken i Safari, tryck på Dela-knappen och välj Lägg till på hemskärmen. Android: öppna länken i Chrome, tryck på ⋮ och välj Lägg till på startskärmen.</p>
     <label for="inv-n">Ditt namn</label><input id="inv-n" autocomplete="given-name" maxlength="40">
     <div class="acts"><button type="button" class="btn" id="inv-x">Stäng</button><button class="btn pri">Klar</button></div>
   </form>
@@ -2870,7 +2870,7 @@ let hh=null,sb=null,chan=null;const members={};
 const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
 const lsSet=(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}};
 // Adressen behåller hushållskoden och ditt namn, så att appen på hemskärmen hittar tillbaka även med egen lagring (iOS).
-const keepUrl=()=>{if(!hh)return;const u=new URL(location.href);u.search='';u.searchParams.set('hem',hh.code);const n=lsGet(NKEY);if(n)u.searchParams.set('jag',n);history.replaceState(null,'',u)};
+const keepUrl=()=>{if(!hh)return;const u=new URL(location.href);u.search='';u.searchParams.set('hem',hh.code);const n=lsGet(NKEY);if(n)u.searchParams.set('jag',n);history.replaceState(history.state,'',u)};
 const inviteUrl=()=>{const u=new URL(location.href);u.search='';u.hash='';u.searchParams.set('hem',hh.code);return u.toString()};
 // namn på medlemmar
 meUser={profiles:async ids=>{const o={};ids.forEach(i=>{if(members[i])o[i]={name:members[i]}});return o}};
@@ -3024,7 +3024,7 @@ $('invBtn').onclick=openInvite;
 $('inv-x').onclick=()=>$('invbg').classList.remove('on');
 $('inv').onsubmit=async e=>{e.preventDefault();$('invbg').classList.remove('on');const n=$('inv-n').value.trim().slice(0,40);
  if(n&&n!==lsGet(NKEY)){lsSet(NKEY,n);keepUrl();await sb.from('members').update({name:n}).match({household_id:hh.id,user_id:meId});loadMembers()}};
-$('inv-share').onclick=()=>{navigator.share({title:'OK, done',text:'Här är våra delade listor i OK, done. Öppna länken i Safari och välj Dela › Lägg till på hemskärmen.',url:inviteUrl()}).catch(()=>{})};
+$('inv-share').onclick=()=>{navigator.share({title:'OK, done',text:'Här är våra delade listor i OK, done. Öppna länken i telefonens webbläsare och lägg till den på hemskärmen. iPhone: Safari, Dela › Lägg till på hemskärmen. Android: Chrome, ⋮ › Lägg till på startskärmen.',url:inviteUrl()}).catch(()=>{})};
 $('inv-copy').onclick=async()=>{try{await navigator.clipboard.writeText(inviteUrl());aiNote('✓ Länken är kopierad')}catch(e){$('inv-u').select()}};
 
 // senast kända listor + egna osparade ändringar, så att appen fungerar utan nät
@@ -3080,6 +3080,39 @@ const start0=async()=>{
   setTimeout(promptAcc,1200);
  }catch(e){console.warn(e);clearTimeout(timer);if(hh&&mode==='db'&&booted){goOffline();return}goLocal('Kunde inte ansluta: listorna sparas bara på den här enheten just nu')}
 };
+// ---------- Androids bakåtknapp ----------
+// Bakåt stänger det som ligger överst (ruta, skrivfält, val av rader) och går sedan till Listor. Först därifrån lämnar man appen.
+// Varje steg in motsvaras av en post i webbläsarens historik. Bara Android: iPhone har ingen bakåtknapp och påverkas inte.
+if(/Android/i.test(navigator.userAgent)){
+ const shut={sheetbg:'sh-x',pickbg:'qp-x',recbg:'rec-x',impbg:'imp-x',mvbg:'mv-x',merbg:'mer-x',accbg:'acc-x',invbg:'inv-x',dshbg:'dsh-x','msh-bg':'msh-x',symbg:'sym-x','ssh-bg':'ssh-x'};
+ const isOn=id=>$(id).classList.contains('on'),has=c=>document.body.classList.contains(c);
+ // allt som går att backa ur just nu, det översta först
+ const steps=()=>{const v=document.body.dataset.v,a=[];
+  for(const id in shut)if(isOn(id)){if($(id).classList.contains('kanbacka')){a.push(()=>$(id).querySelector('.shback').click());a.push(()=>{})}else a.push(()=>$(shut[id]).click())}
+  if(isOn('ash-bg'))a.push(()=>$('ash').querySelector('[data-a=x]').click());
+  if(isOn('startbg')&&!$('st-in').hidden)a.push(()=>$('st-back').click());
+  if(v==='list'&&has('adding'))a.push(closeAdd);
+  if(v==='meny'&&has('madding'))a.push(closeMadd);
+  if(selMode)a.push(endSel);
+  if(v==='list'&&lpOpen)a.push(()=>{lpOpen=false;renderLists()});
+  if(v==='meny'&&menuOpenId){if(mPick)a.push(()=>{mPick=false;renderMenu()});a.push(()=>openMenu(null))}
+  if(v!=='home')a.push(()=>go('home'));
+  return a};
+ let at=(history.state&&history.state.okd)||0,wait=0,tm=0;
+ const later=()=>{clearTimeout(tm);tm=setTimeout(sync,60)};
+ const sync=()=>{if(wait)return;const n=steps().length;
+  while(at<n)history.pushState({okd:++at},'');
+  if(at>n){wait=setTimeout(()=>{wait=0;later()},600);history.go(n-at)}};
+ addEventListener('popstate',e=>{at=(e.state&&e.state.okd)||0;
+  if(wait){clearTimeout(wait);wait=0;return later()}
+  for(let i=0;i<9;i++){const a=steps();if(a.length<=at)break;a[0]();if(steps().length>=a.length)break}
+  later()});
+ const ob=new MutationObserver(later);
+ ob.observe(document.body,{attributes:true,attributeFilter:['class','data-v']});
+ document.querySelectorAll('.sheet-bg').forEach(x=>ob.observe(x,{attributes:true,attributeFilter:['class']}));
+ ['st-in','lpick'].forEach(x=>ob.observe($(x),{attributes:true,attributeFilter:['hidden']}));
+ ob.observe($('mhead'),{childList:true});
+ later()}
 renderChips();render();
 start();
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
