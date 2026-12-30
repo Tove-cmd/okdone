@@ -366,7 +366,7 @@ h1,h2{font-size:34px;line-height:1.05;font-weight:700;letter-spacing:-.02em;marg
 .toast button{color:light-dark(#ffa26b,#c4471a);font-weight:600;min-height:44px;padding:0 12px;white-space:nowrap;flex:none}
 @media(min-width:900px){.toast{bottom:24px;left:auto;right:24px;width:380px}}
 .invbtn{margin-top:12px}
-#welbg,#invbg,#startbg,#accbg{z-index:8}
+#welbg,#invbg,#startbg,#accbg,#hembg{z-index:8}
 .note{font-size:13px;color:var(--mute);margin-top:28px;line-height:1.5}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 
@@ -668,6 +668,10 @@ body.madding nav.tabs{display:none}
 .storehint{margin:18px 0 4px!important;font-size:15px}
 .shopg h4 .sym,.shopg h4 .mat{width:24px!important;height:24px!important;flex:none;margin-right:8px;vertical-align:-5px}
 .btn.wide{width:100%;margin-top:10px}
+.hemsteg{margin:18px 0 20px;padding:0;list-style:none;counter-reset:h}.hemsteg li{counter-increment:h;position:relative;min-height:32px;padding:4px 0 4px 44px;margin:0 0 14px;font-size:17px;line-height:1.4}
+.hemsteg li::before{content:counter(h);position:absolute;left:0;top:0;width:32px;height:32px;display:grid;place-items:center;background:var(--c);color:var(--i);font-weight:700}
+.hemsteg .i{width:22px;height:22px;vertical-align:-4px}.hemsteg small{display:block;font-size:15px;color:var(--mute)}.hemsteg .qlink{font:inherit;font-weight:650;text-decoration:underline;min-height:32px;padding:0;background:none;color:inherit}
+#acc-hopp{margin:16px 0 0}#acc.forsta .acts{flex-direction:column-reverse}#acc.forsta .acts .btn{width:100%}#acc.forsta #acc-x{background:none;font-weight:500}
 .sheet .fel{margin:10px 0 0;color:light-dark(#b3261e,#ff8a80);font-weight:600}
 .hemfot .invbtn+.invbtn{margin-left:8px}
 #stores-w .avd{line-height:1.05;margin-bottom:8px}
@@ -904,6 +908,19 @@ body.radfalt.adding #lfast{visibility:hidden}
     <p class="sync mersync" id="mer-sync"></p>
   </div>
 </div>
+<div class="sheet-bg" id="hembg">
+  <div class="sheet" id="hemsh" role="dialog" aria-modal="true" aria-labelledby="hem-t">
+    <h5 id="hem-t">Lägg till på hemskärmen</h5>
+    <p class="qp-in" id="hem-p"></p>
+    <ol class="hemsteg">
+      <li id="hem-saf" hidden>Öppna länken i Safari. <button type="button" class="qlink" id="hem-copy">Kopiera länken</button></li>
+      <li><span>Tryck på Dela <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M8 7l4-4 4 4M8 10H5v11h14V10h-3"/></svg><small>Ser du den inte? Tryck först på ⋯ bredvid adressen.</small></span></li>
+      <li>Bläddra ner och välj Lägg till på hemskärmen.</li>
+      <li>Öppna OK, done från hemskärmen. Där skriver du ditt namn.</li>
+    </ol>
+    <button type="button" class="btn wide" id="hem-x">Fortsätt i webbläsaren</button>
+  </div>
+</div>
 <div class="sheet-bg" id="startbg">
   <div class="sheet" id="startsh" role="dialog" aria-modal="true" aria-labelledby="st-t">
     <h5 id="st-t">Välkommen till OK, done</h5>
@@ -930,6 +947,7 @@ body.radfalt.adding #lfast{visibility:hidden}
     <label for="acc-p" id="acc-pl">Välj ett lösenord</label><input id="acc-p" type="password" name="new-password" autocomplete="new-password" enterkeyhint="done">
     <p class="tips">Minst 8 tecken. Telefonen kan spara det åt dig.</p>
     <p class="fel" id="acc-fel" role="alert" hidden></p>
+    <p class="tips" id="acc-hopp" hidden>Hoppar du över försvinner dina listor om du byter telefon eller tar bort appen.</p>
     <div class="acts"><button type="button" class="btn" id="acc-x">Avbryt</button><button class="btn pri" id="acc-ok">Spara</button></div>
   </form>
 </div>
@@ -2978,6 +2996,15 @@ const openMer=()=>{drawAcc();const sy=$('sync');$('mer-sync').innerHTML=sy?sy.in
 $('merBtn').onclick=openMer;$('mer-x').onclick=()=>$('merbg').classList.remove('on');$('merbg').onclick=e=>{if(e.target===$('merbg'))$('merbg').classList.remove('on')};
 $('mersh').querySelector('.acts1').onclick=e=>{const b=e.target.closest('[data-m]');if(!b)return;$('merbg').classList.remove('on');const m=b.dataset.m;
  if(m==='hist')go('hist');else if(m==='inv')openInvite();else if(m==='acc')$('accBtn').onclick()};
+// iPhone och iPad: Safari och appen på hemskärmen har skilda minnen. Den som är ny lägger därför till appen först och börjar där.
+// Adressen (?hem=KOD) följer med till hemskärmen, så inbjudan finns kvar.
+const isStandalone=()=>navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
+const isIOS=()=>/iPhone|iPad|iPod/.test(navigator.userAgent)||/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1;
+const homeFirst=()=>new Promise(res=>{const bg=$('hembg');
+ $('hem-p').textContent=(qs.get('hem')?'Du är inbjuden till OK, done. ':'')+'Lägg till appen innan du börjar, så sparas allt på rätt ställe.';
+ $('hem-saf').hidden=/Version\/[\d.]+.*Safari\//.test(navigator.userAgent);
+ $('hem-copy').onclick=async()=>{try{await navigator.clipboard.writeText(location.href);$('hem-copy').textContent='Kopierad ✓'}catch(e){toast('Det gick inte att kopiera. Håll fingret på länken du fick i stället.')}};
+ $('hem-x').onclick=()=>{bg.classList.remove('on');res()};bg.classList.add('on')});
 const startChoice=()=>new Promise(res=>{const bg=$('startbg');$('st-val').hidden=false;$('st-in').hidden=true;$('st-fel').hidden=true;bg.classList.add('on');
  $('st-ny').onclick=()=>{bg.classList.remove('on');res({})};
  $('st-har').onclick=()=>{$('st-val').hidden=true;$('st-in').hidden=false;setTimeout(()=>$('st-e').focus(),50)};
@@ -2991,16 +3018,19 @@ const startChoice=()=>new Promise(res=>{const bg=$('startbg');$('st-val').hidden
   finally{$('st-ok').disabled=false;$('st-ok').textContent='Logga in'}}});
 // spara inloggning: e-post och lösenord på den användare man redan är, så att id och listor behålls
 const drawAcc=()=>{const b=$('accBtn');if(!b)return;b.hidden=true;b.textContent=isAnon?'Spara inloggning':'Byt lösenord';const m=$('mer-acc');if(m)m.textContent=b.textContent;const mb=document.querySelector('#mersh [data-m=acc]');if(mb)mb.hidden=!sb;const ib=document.querySelector('#mersh [data-m=inv]');if(ib)ib.hidden=mode!=='db'};
-$('accBtn').onclick=async()=>{if(!sb)return;let email='';try{const{data}=await sb.auth.getUser();const u=data&&data.user;email=u&&u.email||'';isAnon=!email}catch(e){}
+const accForsta=on=>{$('acc').classList.toggle('forsta',on);$('acc-hopp').hidden=!on};
+$('accBtn').onclick=async()=>{if(!sb)return;accForsta(false);let email='';try{const{data}=await sb.auth.getUser();const u=data&&data.user;email=u&&u.email||'';isAnon=!email}catch(e){}
  $('acc-t').textContent=isAnon?'Spara inloggning':'Byt lösenord';
  $('acc-p0').textContent=isAnon?'Då kan du logga in igen om du byter telefon eller tar bort appen från hemskärmen, och har kvar dina listor.':'Du är inloggad som '+email+'.';
  $('acc-x').textContent='Avbryt';accPrompt=false;$('acc-ew').hidden=!isAnon;$('acc-e').value=email;$('acc-p').value='';$('acc-pl').textContent=isAnon?'Välj ett lösenord':'Nytt lösenord';$('acc-fel').hidden=true;
  $('accbg').classList.add('on');setTimeout(()=>(isAnon?$('acc-e'):$('acc-p')).focus(),50)};
 let accPrompt=false,arrived=false;
 $('acc-x').onclick=()=>{$('accbg').classList.remove('on');if(accPrompt)lsSet('okd.accLater',String(Date.now()));accPrompt=false};
-// den som redan är inne utan inloggning får frågan när appen startar (Senare = fråga igen om tre dagar)
-const promptAcc=()=>{if(!isAnon||arrived||mode!=='db'||!hh||document.querySelector('.sheet-bg.on'))return;
- if(Date.now()-(+lsGet('okd.accLater')||0)<3*864e5)return;
+// den som är ny får frågan direkt efter namnet, den som redan är inne utan inloggning när appen startar (Hoppa över/Senare = fråga igen om tre dagar)
+const promptAcc=()=>{const ny=arrived;arrived=false;if(!isAnon||mode!=='db'||!hh||document.querySelector('.sheet-bg.on'))return;
+ if(!ny&&Date.now()-(+lsGet('okd.accLater')||0)<3*864e5)return;
+ if(ny){isAnon=true;$('acc-t').textContent='Spara dina listor';$('acc-p0').textContent='Med e-post och lösenord kan du logga in på en annan telefon och ha kvar dina listor.';
+  $('acc-x').textContent='Hoppa över';accPrompt=true;$('acc-ew').hidden=false;$('acc-e').value='';$('acc-p').value='';$('acc-pl').textContent='Välj ett lösenord';$('acc-fel').hidden=true;accForsta(true);$('accbg').classList.add('on');return}
  $('accBtn').onclick().then(()=>{accPrompt=true;$('acc-x').textContent='Senare';$('acc-t').textContent='Skapa ett lösenord';
   $('acc-p0').textContent='Spara en e-post och ett lösenord, så kan du logga in igen och ha kvar dina listor om du byter telefon eller tar bort appen från hemskärmen.'})};
 $('acc').onsubmit=async e=>{e.preventDefault();const em=$('acc-e').value.trim(),pw=$('acc-p').value,fel=$('acc-fel');fel.hidden=true;
@@ -3058,11 +3088,11 @@ const start0=async()=>{
  try{
   if(!sb)sb=window.supabase.createClient(CFG.url,CFG.key,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});
   let{data:{session}}=await sb.auth.getSession();
-  if(!session){clearTimeout(timer);arrived=true;const ch=await startChoice();if(ch.session)session=ch.session;else{const r=await sb.auth.signInAnonymously();if(r.error)throw r.error;session=r.data.session}}
+  if(!session){clearTimeout(timer);arrived=true;if(isIOS()&&!isStandalone())await homeFirst();const ch=await startChoice();if(ch.session)session=ch.session;else{const r=await sb.auth.signInAnonymously();if(r.error)throw r.error;session=r.data.session}}
   isAnon=!session.user||session.user.is_anonymous!==false&&!session.user.email;drawAcc();
   if(booted&&meId&&session.user.id!==meId){/* annan användare än i cachen */}
   meId=session.user.id;
-  const standalone=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
+  const standalone=isStandalone();
   const urlCode=qs.get('hem'),urlName=standalone?qs.get('jag'):null;if(urlName&&!lsGet(NKEY))lsSet(NKEY,urlName.slice(0,40));
   const code=urlCode||lsGet(HKEY);
   // redan medlem?
@@ -3088,7 +3118,7 @@ const start0=async()=>{
   sampler=makeSampler();
   await loadMembers();
   subscribe();flushSoon(0);
-  setTimeout(promptAcc,1200);
+  if(arrived)promptAcc();else setTimeout(promptAcc,1200);
  }catch(e){console.warn(e);clearTimeout(timer);if(hh&&mode==='db'&&booted){goOffline();return}goLocal('Kunde inte ansluta: listorna sparas bara på den här enheten just nu')}
 };
 // ---------- Androids bakåtknapp ----------
