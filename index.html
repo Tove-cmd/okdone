@@ -2184,7 +2184,7 @@ $('msh-x').onclick=()=>$('msh-bg').classList.remove('on');
 $('msh-bg').onclick=e=>{if(e.target.id==='msh-bg')$('msh-bg').classList.remove('on')};
 $('msh').onsubmit=e=>{e.preventDefault();const n=cap($('msh-n').value.trim());if(!n){$('msh-n').focus();return}$('msh-bg').classList.remove('on');
  if(mEdit&&S.menus[mEdit]){const m0=S.menus[mEdit];write('menus',mEdit,{...m0,name:n,when:$('msh-w').value.trim(),...(m0.e?{}:{s:OK.gissa(n)||'gryta'})})}
- else{const id=uid(),first=!menuList().length;write('menus',id,{name:n,...(shareOn()?{sh:Object.keys(HM())}:{}),when:$('msh-w').value.trim(),at:Date.now(),by:meId||'',s:OK.gissa(n)||'gryta',e:0,c:nyFarg(menuList().map(m=>menuCol(m.id)))});
+ else{const id=uid(),first=!menuList().length;write('menus',id,{name:n,...(shareOn()?{sh:[window.OKD_ME]}:{}),when:$('msh-w').value.trim(),at:Date.now(),by:meId||'',s:OK.gissa(n)||'gryta',e:0,c:nyFarg(menuList().map(m=>menuCol(m.id)))});
   if(first)Object.entries(S.dishes).forEach(([did,d])=>{if(!d.m||!S.menus[d.m])write('dishes',did,{...d,m:id})});menuOpenId=id;setMenu(id);paintBody();setTimeout(()=>menuPlus(),50)}};
 $('msh-del').onclick=()=>{const id=mEdit,m=S.menus[id];$('msh-bg').classList.remove('on');if(!m)return;const ds=Object.entries(S.dishes).filter(([,d])=>d.m===id);
  write('menus',id,null);ds.forEach(([did])=>write('dishes',did,null));curMenu=null;renderMenu();
