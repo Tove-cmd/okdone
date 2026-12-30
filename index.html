@@ -368,6 +368,8 @@ h1,h2{font-size:34px;line-height:1.05;font-weight:700;letter-spacing:-.02em;marg
 .invbtn{margin-top:12px}
 #welbg,#invbg,#startbg,#accbg{z-index:8}
 .note{font-size:13px;color:var(--mute);margin-top:28px;line-height:1.5}
+.hlog{margin-top:32px;font-size:15px;line-height:1.4}.hlog h3{margin:0 0 4px;font-size:18px;font-weight:700}.hlog ul{list-style:none;margin:0;padding:0}
+.hlog li{padding:8px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}.hlog time{display:block;font-size:13px;color:var(--mute)}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 
 /* listvyn i startsidans stil (22 dec) */
@@ -789,6 +791,7 @@ body.radfalt.adding #lfast{visibility:hidden}
     <div class="shopf" id="shopf" hidden></div>
     <div id="rows"></div>
     <div class="acts" id="lacts"></div>
+    <section class="hlog" id="hlog" aria-label="Historik" hidden></section>
     <p class="note">Listan är delad: de du har delat med ser samma lista och ändringar direkt. Bjud in fler från startsidan.</p>
     </div>
     <div class="fabs" id="fabs" hidden><button type="button" class="fab dns" id="dense" hidden aria-pressed="false"></button></div>
@@ -1548,6 +1551,44 @@ const waitQ=[];const flushWait=()=>waitQ.splice(0).forEach(([c,i,d])=>write(c,i,
 const setSync=(cls,txt)=>{const s=$('sync');s.className='sync '+cls;s.lastElementChild.textContent=txt};
 
 // ---------- åtgärder ----------
+// ---------- historik i delade listor ----------
+// list.log = [{i id, t tid, u vem, n namn då, a händelse, k antal, w varor, r 1 = rader, p/m delad med/inte längre, all}], äldst först.
+// Skrivs bara när listan delas med någon annan, och bara för sådant som påverkar de andra (aldrig avbockning).
+const LOGMAX=40,LOGSLA=10*6e4;
+const isShared=id=>{if(!shareOn())return false;const M=HM(),me=window.OKD_ME,sh=shOf(id)||Object.keys(M);return sh.some(u=>u!==me&&M[u]&&!sameAsMe(u))};
+const addLog=(log,ev)=>[...(log||[]),{i:uid(),t:Date.now(),u:window.OKD_ME,n:(HM()||{})[window.OKD_ME]||'',...ev}].slice(-LOGMAX);
+const setLog=(id,log)=>{const l=S.lists[id];write('lists',id,{...(l||{name:listName(id),at:id==='main'?0:Date.now(),type:listType(id)}),log})};
+// loggar en händelse och ger tillbaka en funktion som tar bort den igen (för Ångra)
+const logEv=(id,a,ex)=>{if(!isShared(id))return()=>{};
+ const log=(S.lists[id]&&S.lists[id].log)||[],z=log[log.length-1];let nw,was=null;
+ // flera borttagna varor i rad av samma person blir en rad
+ if(a==='del'&&z&&z.a==='del'&&z.u===window.OKD_ME&&Date.now()-z.t<LOGSLA){was=z;nw=[...log.slice(0,-1),{...z,t:Date.now(),k:z.k+ex.k,w:[...z.w,...ex.w].slice(0,6),...(ex.r?{r:1}:{})}]}
+ else nw=addLog(log,{a,...ex});
+ const i=nw[nw.length-1].i;setLog(id,nw);
+ return()=>{const l=S.lists[id];if(!l||!l.log)return;setLog(id,l.log.flatMap(x=>x.i!==i?[x]:was?[was]:[]))}};
+// arr = varorna som försvinner; grupperas per lista eftersom de kan komma från flera
+const logItems=(a,arr)=>{const by={};arr.forEach(v=>(by[itemList(v)]=by[itemList(v)]||[]).push(v));
+ const un=Object.entries(by).map(([l,x])=>logEv(l,a,{k:x.length,w:x.slice(0,6).map(v=>String(isAsk(v)&&v.ask.raw||v.name).slice(0,60)),...(x.some(v=>kindOf(v)==='todo'||isAsk(v))?{r:1}:{})}));
+ return()=>un.forEach(f=>f())};
+const logShare=(l,was,now)=>{const M=HM()||{},ids=Object.keys(M),a=was||ids,b=now||ids,p=b.filter(u=>!a.includes(u)&&M[u]),m=a.filter(u=>!b.includes(u)&&M[u]);
+ return p.length||m.length?{...l,log:addLog(l.log,{a:'dela',p,m,...(p.length&&shAll(b)?{all:1}:{})})}:l};
+const och=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' och '+a[a.length-1];
+const logWho=(u,n)=>{const M=HM()||{};return u===window.OKD_ME||sameAsMe(u)?'du':M[u]||n||'någon'};
+const logText=e=>{const w=cap(logWho(e.u,e.n)),nm=x=>och([...new Set((x||[]).map(u=>logWho(u)))].map(v=>v==='du'?'dig':v)),
+  k=e.k||0,ant=k+' '+(e.r?(k===1?'rad':'rader'):(k===1?'vara':'varor')),v=e.w||[],vad=k<=3&&v.length===k?och(v):ant+(v.length?': '+v.slice(0,4).join(', ')+(k>4?' m.m.':''):'');
+ if(e.a==='del')return w+' tog bort '+vad;
+ if(e.a==='clr')return w+' tog bort avbockade, '+ant;
+ if(e.a==='flytt')return w+' flyttade '+vad+' till en annan lista';
+ if(e.a==='arch')return w+' arkiverade listan för egen del';
+ if(e.a==='dela'){const d=[];if(e.p&&e.p.length)d.push('delade listan med '+(e.all?'alla i familjen':nm(e.p)));if(e.m&&e.m.length)d.push('slutade dela listan med '+nm(e.m));return w+' '+d.join(' och ')}
+ return w+' ändrade listan'};
+const logTid=t=>{const d=new Date(t),n=new Date();return d.getDate()+' '+mon[d.getMonth()]+(d.getFullYear()!==n.getFullYear()?' '+d.getFullYear():'')+' '+String(d.getHours()).padStart(2,'0')+'.'+String(d.getMinutes()).padStart(2,'0')};
+let logAll=null; // listan där hela historiken är utfälld
+const renderLog=()=>{const el=$('hlog'),l=storeView==null&&S.lists[curList],log=l&&Array.isArray(l.log)?[...l.log].sort((a,b)=>b.t-a.t):[];el.hidden=!log.length;
+ const all=logAll===curList;
+ el.innerHTML=log.length?`<h3>Historik</h3><ul>${(all?log:log.slice(0,5)).map(e=>`<li><time datetime="${new Date(e.t).toISOString()}">${logTid(e.t)}</time>${esc(logText(e))}</li>`).join('')}</ul>${log.length>5?`<button type="button" class="lank" id="hlogall" aria-expanded="${all}">${all?'Visa färre':'Visa alla '+log.length}</button>`:''}`:''};
+$('hlog').onclick=e=>{if(e.target.id==='hlogall'){logAll=logAll===curList?null:curList;renderLog()}};
+
 const items=(l=curList)=>arkMe(l)?[]:Object.entries(S.items).filter(([,v])=>itemList(v)===l).map(([id,v])=>({id,...v}));
 const findItem=(n,l=curList)=>items(l).find(i=>norm(i.name)===norm(n));
 // egna matvaror som inte finns i databasen sparas automatiskt (delas med alla)
@@ -1931,6 +1972,7 @@ const renderOverview=()=>{
  resolveNames([...ids]);
 };
 const renderList=()=>{
+ renderLog();
  if(storeView!=null)return renderStore();
  document.body.classList.remove('storev');
  const its=items(),todo=its.filter(i=>!i.done),done=its.filter(i=>i.done);
@@ -1993,9 +2035,11 @@ const openShare=(id,menu)=>{clrBack();const M=HM()||{},me=window.OKD_ME,sh=menu?
 $('ssh-x').onclick=()=>$('ssh-bg').classList.remove('on');
 $('ssh').onsubmit=e=>{e.preventDefault();const id=$('ssh').dataset.l,me=window.OKD_ME,menu=$('ssh').dataset.k==='menu';$('ssh-bg').classList.remove('on');if(menu&&!S.menus[id])return;
  const l=menu?{...S.menus[id]}:{...(S.lists[id]||{name:listName(id),at:id==='main'?0:Date.now(),type:listType(id)})};
+ const shWas=menu?null:shNu(id),delad=!menu&&isShared(id);
  if($('ssh-all').checked)l.sh=[...new Set([me,...Object.keys(HM()||{})])];else l.sh=[me,...[...$('ssh-l').querySelectorAll('[data-u]:checked')].map(c=>c.dataset.u).filter(u=>u!==me)];
  if(l.ark)l.ark=l.ark.filter(u=>!l.sh.includes(u));
- write(menu?'menus':'lists',id,l);render();toast(shText(l.sh).replace(/^\S+ /,'Nu ser: '))};
+ const nyDelad=!menu&&l.sh.some(u=>u!==me&&(HM()||{})[u]&&!sameAsMe(u));
+ write(menu?'menus':'lists',id,delad||nyDelad?logShare(l,shWas,l.sh):l);render();toast(shText(l.sh).replace(/^\S+ /,'Nu ser: '))};
 $('lshare').onclick=()=>openShare(curList);
 // rätta varor och egna matvaror som sorterades fel av den gamla ordslutsregeln (t.ex. Ruccola under Dryck)
 const RENAME={'skalad ströbröd':'Ströbröd'};const repaired=new Set();let repT=null;
@@ -2647,8 +2691,8 @@ const nmEdit=(id,nm)=>{const o=S.items[id];if(!o)return;const row=nm.closest('.r
  I.addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();end(false)}});
  f.addEventListener('click',e=>e.stopPropagation());return I};
 const moveItems=l=>{const snap={};[...selSet].forEach(id=>{const it=S.items[id];if(!it)return;snap[id]=it;write('items',id,moved(it,l))});
- const n=Object.keys(snap).length;endSel();$('mvbg').classList.remove('on');
- toast(n+(n===1?' rad flyttad':' rader flyttade')+' till '+listName(l)+'.',()=>Object.entries(snap).forEach(([id,v])=>write('items',id,v)))};
+ const n=Object.keys(snap).length,un=logItems('flytt',Object.values(snap).filter(v=>itemList(v)!==l));endSel();$('mvbg').classList.remove('on');
+ toast(n+(n===1?' rad flyttad':' rader flyttade')+' till '+listName(l)+'.',()=>{Object.entries(snap).forEach(([id,v])=>write('items',id,v));un()})};
 $('selMove').onclick=()=>{if(!selSet.size)return;
  $('mv-lists').innerHTML=allLists().filter(([id])=>id!==curList).map(([id])=>`<button type="button" data-mv="${esc(id)}">${esc(listName(id))} ${listEmo(id)}</button>`).join('')||'<span class="sub">Inga andra listor än.</span>';
  const sel=[...selSet].map(id=>S.items[id]).filter(i=>i&&kindOf(i)!=='todo'),mat=sel.length>0;$('mv-shopw').hidden=!mat;
@@ -2666,8 +2710,8 @@ $('mv-lists').onclick=e=>{const b=e.target.closest('[data-mv]');if(b)moveItems(b
 $('mv').onsubmit=e=>{e.preventDefault();const nm=cap($('mv-name').value.trim());if(!nm)return $('mv-name').focus();moveItems(createList(nm))};
 $('mv-x').onclick=()=>$('mvbg').classList.remove('on');
 $('mvbg').onclick=e=>{if(e.target.id==='mvbg')$('mvbg').classList.remove('on')};
-$('selDel').onclick=()=>{const snap={};[...selSet].forEach(id=>{if(S.items[id]){snap[id]=S.items[id];write('items',id,null)}});const n=Object.keys(snap).length;endSel();
- toast(n+(n===1?' rad borttagen.':' rader borttagna.'),()=>Object.entries(snap).forEach(([id,v])=>write('items',id,v)))};
+$('selDel').onclick=()=>{const snap={};[...selSet].forEach(id=>{if(S.items[id]){snap[id]=S.items[id];write('items',id,null)}});const n=Object.keys(snap).length,un=logItems('del',Object.values(snap));endSel();
+ toast(n+(n===1?' rad borttagen.':' rader borttagna.'),()=>{Object.entries(snap).forEach(([id,v])=>write('items',id,v));un()})};
 const listClick=e=>{const b=e.target.closest('button');if(!b)return;
  if(b.dataset.list){matCur=b.dataset.list;try{localStorage.setItem('inkop.mat',matCur)}catch(e){}return setCur(b.dataset.list)}
  if('newlist' in b.dataset)openSheet(null,'new');
@@ -2720,7 +2764,8 @@ $('ladd').addEventListener('blur',()=>setTimeout(()=>{const a=document.activeEle
 $('ladd').addEventListener('focus',()=>document.body.classList.add('ltyping'));$('ladd').addEventListener('blur',()=>document.body.classList.remove('ltyping'));
 $('lacts').onclick=e=>{
  if(e.target.id==='clr'){const snap={};items().filter(i=>i.done).forEach(i=>{snap[i.id]=S.items[i.id];write('items',i.id,null)});
-  toast('Avbockade rader borttagna.',()=>Object.entries(snap).forEach(([id,v])=>write('items',id,v)))}
+  const un=logItems('clr',Object.values(snap));
+  toast('Avbockade rader borttagna.',()=>{Object.entries(snap).forEach(([id,v])=>write('items',id,v));un()})}
 };
 $('tpls').onclick=e=>{
  const b=e.target.closest('button');if(!b)return;const d=b.dataset;
@@ -2838,7 +2883,7 @@ $('sh-del').onclick=()=>{
   if(id!=='main')write('lists',id,null);
   if(curList===id)setCur('main',1);
   return toast(id==='main'?'Listan tömd.':'Listan "'+(prevL?.name||'')+'" borttagen.',()=>{if(prevL)write('lists',id,prevL);Object.entries(snap).forEach(([k,v])=>write('items',k,v));setCur(id)})}
- const id=cur,prev=S.items[id];closeSheet();write('items',id,null);toast(prev.name+' borttagen.',()=>write('items',id,prev))};
+ const id=cur,prev=S.items[id];closeSheet();write('items',id,null);const un=logItems('del',[prev]);toast(prev.name+' borttagen.',()=>{write('items',id,prev);un()})};
 $('sheet').onsubmit=e=>{
  e.preventDefault();const name=cap($('sh-name').value.trim());if(!name&&cur==='__new')return $('sh-name').focus();if(!name||!cur)return closeSheet();
  if(listMode&&cur==='__new'){const id=createList(name,newEmo,newCol);
@@ -2910,18 +2955,22 @@ const pushDoc=(col,id,data,old)=>{const k=col+'/'+id,e=outbox[k];
 const flushSoon=ms=>{clearTimeout(flushT);flushT=setTimeout(flush,ms)};
 const netErr=r=>{const st=r.status||0,er=r.error||{};return !st||st>=500||st===408||st===429||er.code==='PGRST301'||(st===401&&/jwt/i.test(er.message||''))};
 const SKIP={};const J=v=>JSON.stringify(v===undefined?null:v);
+// historiken: båda sidors rader behålls, bara de rader du själv lagt till, ändrat eller ångrat skiljer
+const mergeLog=(prev,mine,cur)=>{const P=new Map((prev||[]).map(e=>[e.i,e])),M=new Map((mine||[]).map(e=>[e.i,e])),C=new Map((cur||[]).map(e=>[e.i,e]));
+ P.forEach((e,i)=>{if(!M.has(i))C.delete(i)});M.forEach((e,i)=>{if(!P.has(i)||P.get(i).t!==e.t)C.set(i,e)});
+ return[...C.values()].sort((a,b)=>a.t-b.t).slice(-LOGMAX)};
 const mergeDoc=(prev,mine,cur)=>{
  if(J(cur)===J(prev)||prev==null)return mine;   // ingen annan har ändrat (eller ny vara)
  if(mine==null)return null;                      // du tog bort: borttagen
  if(cur==null)return SKIP;                       // någon annan tog bort: förblir borttagen
- const out={...cur};new Set([...Object.keys(prev),...Object.keys(mine)]).forEach(f=>{if(J(mine[f])!==J(prev[f])){if(mine[f]===undefined)delete out[f];else out[f]=mine[f]}});return out};
+ const out={...cur};new Set([...Object.keys(prev),...Object.keys(mine)]).forEach(f=>{if(J(mine[f])!==J(prev[f])){if(f==='log')out.log=mergeLog(prev.log,mine.log,cur.log);else if(mine[f]===undefined)delete out[f];else out[f]=mine[f]}});return out};
 let denyNote=0;
 const drop=(k,r)=>{delete outbox[k];obSave();console.warn('sparning nekad',k,r.error);
  if(Date.now()-denyNote>4000){denyNote=Date.now();toast(r.status===403||(r.error&&r.error.code==='42501')?'En ändring kunde inte sparas: du har inte behörighet till den listan.':'En ändring kunde inte sparas.')}
  fetchAll().catch(()=>{})};
 const flush=async()=>{if(flushing||!sb||!hh||mode!=='db'||!meId)return;flushing=true;let failed=false;
  try{for(const k of Object.keys(outbox)){const e=outbox[k];if(!e)continue;let data=e.data;
-   if(e.n>0||Date.now()-e.t>8000){ // har väntat: kolla om någon annan har ändrat under tiden
+   if(e.n>0||Date.now()-e.t>8000||e.col==='lists'&&e.data&&e.prev&&J(e.data.log)!==J(e.prev.log)){ // har väntat, eller rör historiken: kolla om någon annan har ändrat under tiden
     const r=await sb.from('docs').select('data').eq('household_id',hh.id).eq('col',e.col).eq('id',e.id);
     if(r.error){if(netErr(r))throw r;drop(k,r);continue}
     const cur=r.data&&r.data[0]?r.data[0].data:null;data=mergeDoc(e.prev,e.data,cur);
