@@ -66,6 +66,12 @@ begin
     new.data := new.data || jsonb_build_object('sh', coalesce(
       (select jsonb_agg(m.user_id::text order by m.joined_at) from members m where m.household_id = new.household_id), '[]'::jsonb));
   end if;
+  -- grundlistan "Att handla" ska alltid ha en egen rad, annars syns den för alla
+  if new.col = 'items' and coalesce(new.data->>'list', 'main') = 'main' then
+    insert into docs (household_id, col, id, data)
+      values (new.household_id, 'lists', 'main', '{"name":"Att handla","at":0,"type":"mat"}'::jsonb)
+      on conflict do nothing;
+  end if;
   return new;
 end $$;
 revoke all on function public.stamp_sh() from public, anon;
