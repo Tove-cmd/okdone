@@ -789,7 +789,7 @@ body.radfalt.adding #lfast{visibility:hidden}
     <div class="shopf" id="shopf" hidden></div>
     <div id="rows"></div>
     <div class="acts" id="lacts"></div>
-    <p class="note">Listan är delad: alla i familjen som har gått med via din länk ser samma lista och ändringar direkt. Bjud in fler från startsidan.</p>
+    <p class="note">Listan är delad: de du har delat med ser samma lista och ändringar direkt. Bjud in fler från startsidan.</p>
     </div>
     <div class="fabs" id="fabs" hidden><button type="button" class="fab dns" id="dense" hidden aria-pressed="false"></button></div>
   </section>
@@ -1488,9 +1488,11 @@ const touchList=id=>{if(!id)return;used[id]=Date.now();try{localStorage.setItem(
  try{if(homeTarget!==id){homeTarget=id;localStorage.setItem('okd.target',id);drawFtg()}renderOverview()}catch(e){}};
 // grundlistan 'main' kan arkiveras: den får x:1 och döljs tills något läggs i den igen
 const mainGone=()=>!!(S.lists.main&&S.lists.main.x)&&!Object.values(S.items).some(v=>itemList(v)==='main');
-const allLists=()=>{const m={...S.lists};if(!m.main)m.main={name:DEF_NAME,at:0,type:'mat'};else if(mainGone())delete m.main;return Object.entries(m).sort((a,b)=>(used[b[0]]||0)-(used[a[0]]||0)||(a[1].at||0)-(b[1].at||0))};
+// den som inte får se grundlistan (ny i hushållet) ska varken se en tom kopia av den eller råka lägga varor i den
+const mainHid=()=>mode==='db'&&shareOn()&&!S.lists.main&&!Object.values(S.items).some(v=>itemList(v)==='main');
+const allLists=()=>{const m={...S.lists};if(!m.main&&mainHid()){}else if(!m.main)m.main={name:DEF_NAME,at:0,type:'mat'};else if(mainGone())delete m.main;return Object.entries(m).sort((a,b)=>(used[b[0]]||0)-(used[a[0]]||0)||(a[1].at||0)-(b[1].at||0))};
 const listName=id=>(S.lists[id]||(id==='main'?{name:DEF_NAME}:{name:'Lista'})).name;
-const fixCur=()=>{if(!allLists().some(([id])=>id===curList))curList='main'};
+const fixCur=()=>{if(!allLists().some(([id])=>id===curList))curList=(allLists()[0]||['main'])[0]};
 const setCur=(id,quiet)=>{if(!quiet)touchList(id);storeView=null;if(curList!==id){lLast=null;if(typeof endSel==='function'&&selMode){selMode=false;selSet.clear();drawSel()}}curList=id;try{localStorage.setItem('inkop.cur',id)}catch(e){}lastAdded=null;render()};
 const itemList=v=>v.list||'main';
 const listEmo=id=>'';
@@ -1520,12 +1522,13 @@ const listType=id=>(S.lists[id]&&S.lists[id].type)||'mat';
 let matCur=null;try{matCur=localStorage.getItem('inkop.mat')}catch(e){}
 const buyLists=()=>{const L=allLists(),B=L.filter(([id])=>listLean(id)!=='todo');return B.length?B:L};
 const matTarget=()=>{if(listLean(curList)!=='todo')return curList;const L=buyLists();return(L.find(([id])=>id===matCur)||L[0]||['main'])[0]};
-const createList=(name,emo,col)=>{const type='mat';const id=uid();if(!S.lists.main)write('lists','main',{name:DEF_NAME,at:0,type:'mat'});
+const createList=(name,emo,col)=>{const type='mat';const id=uid();if(!S.lists.main&&!mainHid())write('lists','main',{name:DEF_NAME,at:0,type:'mat'});
  const base=name||'Ny lista',taken=new Set(allLists().map(([,l])=>l.name));let n=base,i=2;while(!name&&taken.has(n))n=base+' '+i++;
  const sy=symOK(emo)?emo:OK.gissa(n)||TSYM[type],man=symOK(emo)&&emo!==(OK.gissa(n)||TSYM[type]);write('lists',id,{name:n,at:Date.now(),type,by:meId||'',s:sy,e:man?1:0,c:col!=null&&col>=0&&col<6?col:nyFarg(allLists().map(([x])=>listCol(x))),...(shareOn()?{sh:[window.OKD_ME]}:{})});return id};
 const saveLocal=()=>{if(mode!=='local')return;try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}};
 const queue={};
 const write=(col,id,data)=>{
+ if(col==='items'&&data&&itemList(data)==='main'&&mainHid()){const l=createList(DEF_NAME);data={...data,list:l};if(curList==='main')setCur(l)}
  const old=S[col][id];if(data)S[col][id]=data;else delete S[col][id];
  render();
  if(mode==='db'){
@@ -1715,13 +1718,16 @@ const dname=t=>{const d=new Date(t);return cap(days[d.getDay()])+' '+d.getDate()
 
 // Handlingen klar rör bara det som ska köpas. Att göra-rader och rader utan svar ligger kvar i listan.
 const doneBuy=i=>kindOf(i)!=='todo'&&!isAsk(i);
+// det som sparas i Arkiv syns för samma personer som listan det kom från
+const tplSh=id=>shareOn()?{sh:shOf(id)||Object.keys(HM())}:{};
+const sameTpl=(key,o)=>Object.entries(S.templates).find(([,t])=>t.key===key&&(!o.sh||[...(t.sh||Object.keys(HM()))].sort().join()===[...o.sh].sort().join()));
 const finish=()=>{
  const its=items().filter(doneBuy),kvar=items().length-its.length;if(!its.length)return;
  const list=its.map(({name,emoji,cat,col,qty,unit,eko})=>({name,emoji,cat,col,qty:qty||1,unit:unit||'st',...(eko?{eko:true}:{})}));
  const key=list.map(i=>norm(i.name)).sort().join('|');
- const same=Object.entries(S.templates).find(([,t])=>t.key===key);
+ const tsh=tplSh(curList),same=sameTpl(key,tsh);
  const prevT=same?{...same[1]}:null,tid=same?same[0]:uid(),now=Date.now();
- const t=same?{...same[1],items:list,used:(same[1].used||1)+1,at:now}:{type:listType(curList),name:(listName(curList)!==DEF_NAME?listName(curList)+' · ':'')+dname(now),items:list,key,at:now,used:1,fav:false,s:listSym(curList),c:listCol(curList)};
+ const t=same?{...same[1],items:list,used:(same[1].used||1)+1,at:now}:{type:listType(curList),name:(listName(curList)!==DEF_NAME?listName(curList)+' · ':'')+dname(now),items:list,key,at:now,used:1,fav:false,s:listSym(curList),c:listCol(curList),...tsh};
  write('templates',tid,t);
  const snap={};its.forEach(i=>snap[i.id]=S.items[i.id]);
  Object.keys(snap).forEach(id=>write('items',id,null));
@@ -1737,9 +1743,9 @@ const archiveList=id=>{
  const its=items(id),prevL=S.lists[id],nm=listName(id),now=Date.now(),snap={};its.forEach(i=>snap[i.id]=S.items[i.id]);
  let tid=null,prevT=null;
  if(its.length){const list=its.map(({name,emoji,cat,col,qty,unit,eko})=>({name,emoji,cat,col,qty:qty||1,unit:unit||'st',...(eko?{eko:true}:{})}));
-  const key=list.map(i=>norm(i.name)).sort().join('|'),same=Object.entries(S.templates).find(([,t])=>t.key===key);
+  const key=list.map(i=>norm(i.name)).sort().join('|'),tsh=tplSh(id),same=sameTpl(key,tsh);
   prevT=same?{...same[1]}:null;tid=same?same[0]:uid();
-  write('templates',tid,same?{...same[1],items:list,used:(same[1].used||1)+1,at:now}:{type:listType(id),name:listName(id)+' · '+dname(now),items:list,key,at:now,used:1,fav:false,s:listSym(id),c:listCol(id)})}
+  write('templates',tid,same?{...same[1],items:list,used:(same[1].used||1)+1,at:now}:{type:listType(id),name:listName(id)+' · '+dname(now),items:list,key,at:now,used:1,fav:false,s:listSym(id),c:listCol(id),...tsh})}
  Object.keys(snap).forEach(k=>write('items',k,null));
  if(id!=='main')write('lists',id,null);else write('lists','main',{...(prevL||{name:DEF_NAME,at:0,type:'mat'}),x:1});
  if(curList===id)leaveList(id);else render();
@@ -1970,14 +1976,16 @@ const renderTpls=()=>{
 const HM=()=>window.OKD_MEMBERS||null; // {userId: namn}
 const shareOn=()=>!!HM()&&!!window.OKD_ME;
 const shOf=id=>{const l=S.lists[id];return l&&Array.isArray(l.sh)?l.sh:null};
+// "alla" = de som är med nu. Den som går med senare ser inget förrän någon delar.
+const shAll=sh=>{const M=HM();return !sh||!!M&&Object.keys(M).length>1&&Object.keys(M).every(u=>sh.includes(u))};
 const shareText=id=>{const sh=shOf(id),M=HM()||{},me=window.OKD_ME;
- if(!sh)return '👪 Alla i familjen';
+ if(shAll(sh)&&(!sh||sh.some(u=>u!==me&&M[u])))return '👪 Alla i familjen';
  const o=[...new Set(sh.filter(u=>u!==me&&M[u]).map(u=>M[u]))];
  return o.length?'👥 '+o.slice(0,2).join(', ')+(o.length>2?' m.fl.':''):'🔒 Bara du'};
 const openShare=id=>{clrBack();const M=HM()||{},me=window.OKD_ME,sh=shOf(id);
  const ppl=Object.entries(M).filter(([u,n])=>n).sort((a,b)=>a[0]===me?-1:b[0]===me?1:a[1].localeCompare(b[1],'sv'));
  $('ssh-t').textContent='Vem ser '+listName(id)+'?';
- $('ssh-l').innerHTML=`<label class="irow"><input type="checkbox" id="ssh-all"${sh?'':' checked'}><span class="it">Alla i familjen<span class="was">Även de som går med senare</span></span></label>`+
+ $('ssh-l').innerHTML=`<label class="irow"><input type="checkbox" id="ssh-all"${shAll(sh)?' checked':''}><span class="it">Alla i familjen<span class="was">Bara de som är med nu</span></span></label>`+
   ppl.map(([u,n])=>`<label class="irow${u===me?' me':''}"><input type="checkbox" data-u="${esc(u)}"${u===me?' checked disabled':(!sh||sh.includes(u))?' checked':''}><span class="it">${esc(n)}${u===me?' (du)':''}</span></label>`).join('');
  const sync=()=>{const all=$('ssh-all').checked;$('ssh-l').querySelectorAll('[data-u]').forEach(c=>{if(c.dataset.u!==me){if(all)c.checked=true;c.disabled=all}})};
  $('ssh-all').onchange=sync;sync();
@@ -1985,7 +1993,7 @@ const openShare=id=>{clrBack();const M=HM()||{},me=window.OKD_ME,sh=shOf(id);
 $('ssh-x').onclick=()=>$('ssh-bg').classList.remove('on');
 $('ssh').onsubmit=e=>{e.preventDefault();const id=$('ssh').dataset.l,me=window.OKD_ME;$('ssh-bg').classList.remove('on');
  const l={...(S.lists[id]||{name:listName(id),at:id==='main'?0:Date.now(),type:listType(id)})};
- if($('ssh-all').checked)delete l.sh;else l.sh=[me,...[...$('ssh-l').querySelectorAll('[data-u]:checked')].map(c=>c.dataset.u).filter(u=>u!==me)];
+ if($('ssh-all').checked)l.sh=[...new Set([me,...Object.keys(HM()||{})])];else l.sh=[me,...[...$('ssh-l').querySelectorAll('[data-u]:checked')].map(c=>c.dataset.u).filter(u=>u!==me)];
  write('lists',id,l);render();toast(shareText(id).replace(/^\S+ /,'Nu ser: '))};
 $('lshare').onclick=()=>openShare(curList);
 // rätta varor och egna matvaror som sorterades fel av den gamla ordslutsregeln (t.ex. Ruccola under Dryck)
@@ -2124,7 +2132,7 @@ const sendDishes=(ids,lo,quiet)=>{const l=lo||mTarget(),snap0={...S.items},touch
 // en rätt som redan skickats håller listan uppdaterad av sig själv
 const sentMap=d=>{try{return new Map(JSON.parse(d.sent&&d.sent.sig||'[]').map(([n,q,u])=>[n,q+' '+u]))}catch(e){return new Map()}};
 const pendingOf=d=>{if(!d.sent)return null;const m=sentMap(d),now=new Set();let add=0,chg=0;(d.items||[]).forEach(g=>{const k=norm(g.name);now.add(k);if(!m.has(k))add++;else if(m.get(k)!==(g.qty||1)+' '+(g.unit||'st'))chg++});let rm=0;m.forEach((v,k)=>{if(!now.has(k))rm++});return{add,chg,rm,n:add+chg+rm,m}};
-const autoSync=id=>{const d=S.dishes[id];if(d&&d.sent&&(S.lists[d.sent.l]||d.sent.l==='main')&&d.sent.sig!==dishSig(d))sendDishes([id],d.sent.l,true)};
+const autoSync=id=>{const d=S.dishes[id];if(d&&d.sent&&(S.lists[d.sent.l]||d.sent.l==='main'&&!mainHid())&&d.sent.sig!==dishSig(d))sendDishes([id],d.sent.l,true)};
 const suggestIngs=async id=>{const d=S.dishes[id];if(!d||!sampler)return;const btn=document.querySelector(`[data-dsug="${CSS.escape(id)}"]`);if(btn){btn.disabled=true;btn.textContent='Tänker…'}
  try{const v=await sampler.json(`Du hjälper till att planera mat i en svensk familj. Rätt: ${JSON.stringify(d.name)}${d.port?', '+d.port+' portioner':', 4 portioner'}.\nLista de varor man behöver köpa för att laga rätten, med korta, vanliga svenska namn som man skriver på en inköpslista (t.ex. ströbröd, vispgrädde, ansjovis, löjrom), utan beskrivningar, alternativ eller parenteser, och rimlig mängd. Hoppa över vatten, salt och peppar.${(d.items||[]).length?'\nDe här finns redan med, ta inte med dem igen: '+JSON.stringify(d.items.map(g=>g.name)):''}\nEnhet ska vara en av: st, förp, g, kg, dl, l.\nSvara bara med en JSON-array: [{"name":"…","qty":1,"unit":"st"}]`,{modelTier:'default'});
   const cur=S.dishes[id];if(!cur||!Array.isArray(v))throw 0;const its=[...(cur.items||[])];
@@ -2945,7 +2953,7 @@ const subscribe=()=>{
   .on('postgres_changes',{event:'DELETE',schema:'public',table:'docs'},p=>{const o=p.old||{};if(o.household_id===hh.id){applyRow(o.col,o.id,null);soon()}})
   .on('postgres_changes',{event:'*',schema:'public',table:'members',filter:'household_id=eq.'+hh.id},()=>loadMembers())
   .subscribe(async st=>{
-   if(st==='SUBSCRIBED'){flushSoon(0);try{await fetchAll();setSync('live','Ansluten: listorna delas med '+(hh.name||'familjen')+' och uppdateras direkt')}catch(e){setSync('','Ingen anslutning just nu: ändringar sparas när nätet är tillbaka')}}
+   if(st==='SUBSCRIBED'){flushSoon(0);try{await fetchAll();setSync('live','Ansluten: ändringar sparas och uppdateras direkt')}catch(e){setSync('','Ingen anslutning just nu: ändringar sparas när nätet är tillbaka')}}
    else if(st==='CHANNEL_ERROR'||st==='TIMED_OUT'||st==='CLOSED')setSync('','Ingen anslutning just nu: ändringar sparas när nätet är tillbaka');
   });
 };
@@ -3011,7 +3019,7 @@ $('acc').onsubmit=async e=>{e.preventDefault();const em=$('acc-e').value.trim(),
 // välkomst / inbjudan
 const welcome=(invited)=>new Promise(res=>{arrived=true;
  const bg=$('welbg'),f=$('wel');$('wel-t').textContent=invited?'Du är inbjuden till OK, done':'Välkommen till OK, done';
- $('wel-p').textContent=invited?'Skriv ditt namn. Sedan ser du de listor som delas med dig, och du väljer själv vem som ser dina egna listor.':'Skriv ditt namn. Sedan kan du bjuda in familjen med en länk och välja vem som ser varje lista.';
+ $('wel-p').textContent=invited?'Skriv ditt namn. Du börjar utan listor och ser dem som någon delar med dig. Du väljer själv vem som ser dina egna listor.':'Skriv ditt namn. Sedan kan du bjuda in familjen med en länk och välja vem som ser varje lista.';
  $('wel-hw').hidden=!!invited;$('wel-n').value=lsGet(NKEY)||'';bg.classList.add('on');setTimeout(()=>$('wel-n').focus(),50);
  f.onsubmit=e=>{e.preventDefault();const n=$('wel-n').value.trim();if(!n){$('wel-n').focus();return}bg.classList.remove('on');const lk=$('wel-l').value.trim(),lc=(lk.match(/[?&]hem=([^&#\s]+)/)||[])[1]||(/^[\w-]{8,20}$/.test(lk)?lk:'');res({name:n.slice(0,40),hname:$('wel-h').value.trim(),code:lc?decodeURIComponent(lc):''})};
 });
@@ -3024,7 +3032,7 @@ $('invBtn').onclick=openInvite;
 $('inv-x').onclick=()=>$('invbg').classList.remove('on');
 $('inv').onsubmit=async e=>{e.preventDefault();$('invbg').classList.remove('on');const n=$('inv-n').value.trim().slice(0,40);
  if(n&&n!==lsGet(NKEY)){lsSet(NKEY,n);keepUrl();await sb.from('members').update({name:n}).match({household_id:hh.id,user_id:meId});loadMembers()}};
-$('inv-share').onclick=()=>{navigator.share({title:'OK, done',text:'Här är våra delade listor i OK, done. Öppna länken i telefonens webbläsare och lägg till den på hemskärmen. iPhone: Safari, Dela › Lägg till på hemskärmen. Android: Chrome, ⋮ › Lägg till på startskärmen.',url:inviteUrl()}).catch(()=>{})};
+$('inv-share').onclick=()=>{navigator.share({title:'OK, done',text:'Vi delar listor i OK, done. Öppna länken i telefonens webbläsare och lägg till den på hemskärmen. iPhone: Safari, Dela › Lägg till på hemskärmen. Android: Chrome, ⋮ › Lägg till på startskärmen.',url:inviteUrl()}).catch(()=>{})};
 $('inv-copy').onclick=async()=>{try{await navigator.clipboard.writeText(inviteUrl());aiNote('✓ Länken är kopierad')}catch(e){$('inv-u').select()}};
 
 // senast kända listor + egna osparade ändringar, så att appen fungerar utan nät

@@ -41,7 +41,8 @@ language sql stable security definer set search_path = public as $$
 $$;
 
 -- Vem ser vad: en lista med fältet "sh" (lista med användar-id) syns bara för dem.
--- Utan "sh" syns listan för alla i hushållet. Varor följer sin lista (fältet "list", annars "main").
+-- Saknas "sh" fylls det i med dem som är med just då (stamp_sh nedan), så den som går med senare ser inget
+-- förrän någon delar. Samma sak gäller Arkiv (templates). Varor följer sin lista (fältet "list", annars "main").
 create or replace function public.list_open(h uuid, lid text) returns boolean
 language sql stable security definer set search_path = public as $$
   select coalesce((
@@ -52,9 +53,31 @@ create or replace function public.can_see(h uuid, c text, i text, d jsonb) retur
 language sql stable security definer set search_path = public as $$
   select is_member(h) and case
     when c = 'lists' then jsonb_typeof(d->'sh') is distinct from 'array' or (d->'sh') ? auth.uid()::text
+    when c = 'templates' then jsonb_typeof(d->'sh') is not distinct from 'array' and (d->'sh') ? auth.uid()::text
     when c = 'items' then list_open(h, coalesce(d->>'list', 'main'))
     else true end;
 $$;
+
+-- En lista eller ett arkiv utan "sh" delas med dem som är med i hushållet just nu, aldrig med dem som går med senare.
+create or replace function public.stamp_sh() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if new.col in ('lists', 'templates') and jsonb_typeof(new.data->'sh') is distinct from 'array' then
+    new.data := new.data || jsonb_build_object('sh', coalesce(
+      (select jsonb_agg(m.user_id::text order by m.joined_at) from members m where m.household_id = new.household_id), '[]'::jsonb));
+  end if;
+  return new;
+end $$;
+revoke all on function public.stamp_sh() from public, anon;
+drop trigger if exists docs_stamp_sh on public.docs;
+create trigger docs_stamp_sh before insert or update on public.docs for each row execute function public.stamp_sh();
+-- Det som redan finns: alla som är med i dag behåller det de ser.
+insert into public.docs (household_id, col, id, data)
+  select distinct household_id, 'lists', 'main', '{"name":"Att handla","at":0,"type":"mat"}'::jsonb
+  from public.docs where col = 'items' and coalesce(data->>'list', 'main') = 'main'
+  on conflict do nothing;
+update public.docs set data = data
+  where col in ('lists', 'templates') and jsonb_typeof(data->'sh') is distinct from 'array';
 
 alter table public.households enable row level security;
 alter table public.members enable row level security;
