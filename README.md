@@ -30,7 +30,7 @@ Klart. Ett recept kostar ungefär en krona. Sidor som kräver inloggning går in
 
 ### 2c. Kostnader och kvitton
 1. **SQL Editor** › **New query**: klistra in `supabase/2027-01-01-kostnader.sql` och tryck **Run**. Svaret ska vara KLART. Fliken Kostnader syns i appen först efter det.
-2. **Edge Functions** › **Deploy a new function** › **Via Editor**. Döp den till `kvitto`, ersätt koden med innehållet i `supabase/functions/kvitto/index.ts` och tryck **Deploy**. Utan den går det att lägga in kostnader och läsa av PDF-kvitton, men inte foton. Nyckeln från steg 2 räcker.
+2. **Edge Functions** › **Deploy a new function** › **Via Editor**. Döp den till `kvitto`, ersätt koden med innehållet i `supabase/functions/kvitto/index.ts` och tryck **Deploy**. Utan den går det att lägga in kostnader och läsa av PDF-kvitton, men inte foton. Nyckeln från steg 2 räcker. Stäng av **Verify JWT** för funktionen, som för `recept`. Funktionen kontrollerar själv att den som frågar är inloggad och med i ett hushåll.
 
 Valutakurser hämtas från api.frankfurter.dev (Europeiska centralbanken, utan nyckel).
 
