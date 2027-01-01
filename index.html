@@ -3231,12 +3231,14 @@ $('invBtn').onclick=openInvite;
 $('inv-x').onclick=()=>$('invbg').classList.remove('on');
 $('inv').onsubmit=async e=>{e.preventDefault();$('invbg').classList.remove('on');const n=$('inv-n').value.trim().slice(0,40);
  if(n&&n!==lsGet(NKEY)){lsSet(NKEY,n);keepUrl();await sb.from('members').update({name:n}).match({household_id:hh.id,user_id:meId});loadMembers()}};
-$('inv-share').onclick=()=>{navigator.share({title:'OK, done',text:'Vi delar listor i OK, done. Öppna länken i telefonens webbläsare och lägg till den på hemskärmen. iPhone: Safari, Dela › Lägg till på hemskärmen. Android: Chrome, ⋮ › Lägg till på startskärmen.',url:inviteUrl()}).catch(()=>{})};
+// samma text till familjen och till en kompis, bara länken skiljer
+const DELTEXT='Testa OK, done, en app för delade listor. Öppna länken i telefonens webbläsare och lägg till den på hemskärmen.';
+$('inv-share').onclick=()=>{navigator.share({title:'OK, done',text:DELTEXT,url:inviteUrl()}).catch(()=>{})};
 $('inv-copy').onclick=async()=>{try{await navigator.clipboard.writeText(inviteUrl());aiNote('✓ Länken är kopierad')}catch(e){$('inv-u').select()}};
 
 // en kompis får den vanliga adressen utan ?hem= och börjar därför med en egen familj
 $('inv-kompis').onclick=async()=>{const u=new URL(location.href);u.search='';u.hash='';const url=u.toString();
- if(navigator.share)return navigator.share({title:'OK, done',text:'Testa OK, done, en app för delade listor. Öppna länken i telefonens webbläsare och lägg till den på hemskärmen.',url}).catch(()=>{});
+ if(navigator.share)return navigator.share({title:'OK, done',text:DELTEXT,url}).catch(()=>{});
  try{await navigator.clipboard.writeText(url);$('invbg').classList.remove('on');toast('Länken till kompisen är kopierad.')}catch(e){$('inv-u').value=url;$('inv-u').select()}};
 // ---------- dela utanför familjen ----------
 let bjUrl='',bjNamn='';
