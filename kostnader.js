@@ -81,16 +81,18 @@ const toast=(t,u)=>A.toast(t,u),inne=()=>document.body.dataset.v==='kost';
                 th liten bild, l listan den kom från, set = överföring, alla/std/rader = kvittots rader}
    docs/receipts = kvittobilden: {g, img}, samma id som kostnaden. Hämtas först när kostnaden öppnas.
    Vem som ser kostnader och kvitton följer gruppens sh (pot_open i databasen). */
-const ME=()=>A.me(),MM=()=>A.members()||{},jag=u=>!!u&&(u===ME()||A.same(u));
+const ME=()=>A.me(),MM=()=>A.members()||{},NN=()=>A.namn(),gast=p=>A.gast('pots',p.id),jag=u=>!!u&&(u===ME()||A.same(u));
 const familj=()=>{const o={};for(const[u,n]of Object.entries(MM()))if(n&&!jag(u))o[n.trim()]=u;return Object.entries(o).map(([n,u])=>({n,u})).sort((a,b)=>a.n.localeCompare(b.n,'sv'))};
 const pots=()=>{const by={};for(const[id,c]of Object.entries(A.S.costs||{}))(by[c.g]=by[c.g]||[]).push({...c,id,d:c.d||[]});
  return Object.entries(A.S.pots||{}).filter(([,p])=>!p.x).map(([id,p])=>({val:{},tol:0,avr:0,...p,id,w:p.w||[],x:(by[id]||[]).sort((a,b)=>(a.at||0)-(b.at||0))})).sort((a,b)=>(a.at||0)-(b.at||0))};
 const pot=id=>pots().find(p=>p.id===id);
 const mig=p=>p.w.find(x=>x.u===ME())||p.w.find(x=>jag(x.u));
-const min=p=>!p.by||jag(p.by)||!MM()[p.by]; // den som gjort gruppen får ta bort den och sluta dela
+const min=p=>!gast(p)&&(!p.by||jag(p.by)||!NN()[p.by]); // den som gjort gruppen får ta bort den och sluta dela
 // de som ser gruppen: alla i den med konto i OK, done. Har någon flera enheter får alla deras id vara med.
-const ser=(p,w,dela)=>{const M=MM(),s=new Set([ME()]);if(p.by&&M[p.by])s.add(p.by);if(dela)w.forEach(x=>{if(x.u&&M[x.u])for(const u in M)if(u===x.u||M[u]===M[x.u])s.add(u)});return[...s]};
-const satt1=(id,o)=>{const q=A.S.pots[id];if(!q)return;const n={...q,...o};if(o.w||'dela'in o)n.sh=ser(n,n.w,n.dela);A.write('pots',id,n)};
+const ser=(p,w,dela)=>{const M=MM(),N=NN(),s=new Set([ME()]),f=p.sh||[];if(p.by&&N[p.by])s.add(p.by);
+ // konton utanför familjen: egna kontakter, och de som redan ser gruppen för att någon annan har bjudit in dem
+ if(dela)w.forEach(x=>{if(!x.u)return;if(M[x.u]){for(const u in M)if(u===x.u||M[u]===M[x.u])s.add(u)}else if(N[x.u]||f.includes(x.u))s.add(x.u)});return[...s]};
+const satt1=(id,o)=>{const q=A.S.pots[id];if(!q)return;const n={...q,...o};if(!A.gast('pots',id)&&(o.w||'dela'in o))n.sh=ser(n,n.w,n.dela);A.write('pots',id,n)};
 const spara1=e=>{const{id,...d}=e;A.write('costs',id,d)};
 
 /* ---------- räkna ---------- */
@@ -117,11 +119,11 @@ const tolka=s=>{const r=[...s.matchAll(/(\d{1,3}(?:[ \u00a0]\d{3})+|\d+)(?:[.,](
 const rad=(t,s,h,at)=>`<${at?'button':'div'} class="row" ${at?'type="button" '+at:''}><span>${t}${s?`<small>${s}</small>`:''}</span>${h||''}${at?`<i class="pil">${sv(I.fram)}</i>`:''}</${at?'button':'div'}>`;
 
 /* ---------- sidor ---------- */
-const serText=p=>{const n=[...new Set((p.sh||[]).filter(u=>!jag(u)&&MM()[u]).map(u=>MM()[u]))];return n.length?'Ser gruppen: '+esc(och(n)):'Bara du ser den'};
+const serText=p=>{const n=[...new Set((p.sh||[]).filter(u=>!jag(u)&&NN()[u]).map(u=>NN()[u]))];return n.length?'Ser gruppen: '+esc(och(n)):'Bara du ser den'};
 const flikar={
  over:p=>{const b=saldo(p),lo=[...p.w].sort((x,y)=>b[x.id]-b[y.id])[0];return rad('Totala kostnader','',`<b>${kr(p.x.reduce((s,e)=>s+(e.set?0:hem(e)),0))}</b>`)+rad('Antal transaktioner','',`<b>${p.x.length}</b>`)
   +(lo&&b[lo.id]<0?`<h2>Vem ska betala nästa gång?</h2>`+rad(esc(lo.n),'Har lägst balans',plus(b[lo.id]),`data-p="${esc(lo.id)}"`):'')
-  +`<h2>Gruppen</h2>`+(min(p)?`<label class="row"><span>Delad<small>${serText(p)}</small></span><input type="checkbox" id="dela"${p.dela?' checked':''}><i class="chk">${sv(I.ok)}</i></label>`:rad('Delad',serText(p)))
+  +`<h2>Gruppen</h2>`+(min(p)?`<label class="row"><span>Delad<small>${serText(p)}</small></span><input type="checkbox" id="dela"${p.dela?' checked':''}><i class="chk">${sv(I.ok)}</i></label>`:rad('Delad',serText(p)))+(A.bjud(p.id)?rad('Bjud in någon med länk','Utanför familjen','','data-bjud'):'')
   +rad('Valutor','','<b>'+esc(['SEK',...Object.keys(p.val)].join(', '))+'</b>','data-valu')+rad('Rapport','Sammanställning att skicka','','data-rapp')},
  pers:p=>{const b=saldo(p);return p.w.map(x=>rad(esc(x.n),x.k!==1?'Standardvikt '+String(x.k).replace('.',','):'',plus(b[x.id]),`data-p="${esc(x.id)}"`)).join('')||'<p class="note">Lägg till den första personen med plus.</p>'},
  kost:p=>{let d='';return p.x.map((e,i)=>({e,i})).sort((a,b)=>a.e.t<b.e.t?1:a.e.t>b.e.t?-1:b.i-a.i).map(({e})=>{const h=e.t!==d?`<h2>${dag(d=e.t)}</h2>`:'';
@@ -156,7 +158,8 @@ const hamtaKurs=async()=>{if(Date.now()-khamt<36e5)return;khamt=Date.now();try{c
 const kv4=n=>String(n).replace('.',',');
 const knapp=(a,b)=>`<div class="acts">${a}<button class="btn pri">${b}</button></div>`,AV='<button type="button" class="btn" data-x>Avbryt</button>',DEL='<button type="button" class="btn" data-del>Ta bort</button>';
 // medlemmar i familjen som ännu inte är kopplade till någon i gruppen
-const lediga=(p,utom)=>familj().filter(m=>!p.w.some(x=>x.id!==utom&&x.u&&MM()[x.u]===m.n));
+// i en grupp från en annan familj kopplas inga konton, det gör de som har gruppen
+const lediga=(p,utom)=>p.id&&gast(p)?[]:[...familj().filter(m=>!p.w.some(x=>x.id!==utom&&x.u&&MM()[x.u]===m.n)),...A.andra().map(([u,n])=>({u,n,ut:1})).filter(m=>!p.w.some(x=>x.id!==utom&&x.u===m.u))];
 const rutor={
  valj:()=>['Lägg till','<p class="tolk">Välj kostnad om ni köpt något och överföring om någon bara gav pengar till någon annan.</p><button type="button" class="row" data-ny="kostnad"><span>Ny kostnad</span></button><button type="button" class="row" data-ny="over"><span>Ny överföring</span></button>'],
  kostnad:p=>{const B=bokstav(p),ra=F.lage==='rader';
@@ -166,7 +169,7 @@ const rutor={
    :`<label class="up">${sv(I.kost)}<span>Fota eller välj kvitto, bild eller PDF<small role="status">${esc(F.msg||'Butik, summa och datum fylls i åt dig')}</small></span><input id="img" type="file"></label>`)
   +sr('n','Vad köptes?',F.n,'Ica')+sr('a','Vad kostade det?',F.a,'845','inputmode="decimal"')+(Object.keys(p.val).length?lr('u','Valuta',['SEK',...Object.keys(p.val)].map(x=>[x,x])):'')+(F.lst?'':lr('f','Vem betalade?',folk(p)))+lr('t','När då?')
   +(F.lst?lr('pot','Hamnar i',[...(F.pot?[]:[['','Välj']]),...pots().filter(x=>x.w.length).map(x=>[x.id,x.n]),[NY,'+ Ny grupp']]):'')
-  +(F.pot===NY?sr('gn','Gruppens namn',F.gn,'Midsommar')+`<div class="lab">Vilka är med?</div><div class="val">${[...familj().filter(m=>!p.w.some(x=>x.u&&MM()[x.u]===m.n)).map(m=>({m,n:m.n})),...p.w].sort((a,b)=>(jag(b.u)?1:0)-(jag(a.u)?1:0)||a.n.localeCompare(b.n,'sv')).map(x=>x.m?`<button type="button" data-gm="${esc(x.m.u)}" aria-pressed="false">${esc(x.n)}</button>`:`<button type="button" data-gp="${esc(x.id)}" aria-pressed="true">${esc(x.n)}</button>`).join('')}</div><div class="nyp"><input id="gx" autocomplete="off" enterkeyhint="done" aria-label="Någon annan" placeholder="Någon annan" value="${esc(F.gx||'')}"><button type="button" class="btn" data-gx>Lägg till</button></div>`:'')
+  +(F.pot===NY?sr('gn','Gruppens namn',F.gn,'Midsommar')+`<div class="lab">Vilka är med?</div><div class="val">${[...lediga(p).map(m=>({m,n:m.n})),...p.w].sort((a,b)=>(jag(b.u)?1:0)-(jag(a.u)?1:0)||a.n.localeCompare(b.n,'sv')).map(x=>x.m?`<button type="button" data-gm="${esc(x.m.u)}" aria-pressed="false">${esc(x.n)}</button>`:`<button type="button" data-gp="${esc(x.id)}" aria-pressed="true">${esc(x.n)}</button>`).join('')}</div><div class="nyp"><input id="gx" autocomplete="off" enterkeyhint="done" aria-label="Någon annan" placeholder="Någon annan" value="${esc(F.gx||'')}"><button type="button" class="btn" data-gx>Lägg till</button></div>`:'')
   +(F.lst&&F.pot?lr('f','Vem betalade?',folk(p)):'')
   +(!vald()||F.pot===NY?'':`<div class="vh"><span class="lab">Vilka delar?</span><button type="button" class="lank" data-alla>Alla</button><button type="button" class="lank" data-ingen>Ingen</button></div><div class="val">${p.w.map(x=>`<button type="button" data-d="${esc(x.id)}" aria-pressed="${F.d.some(y=>y.id===x.id)}">${esc(x.n)}</button>`).join('')}</div>`)
   +(F.rader&&vald()?`<div class="lab">Vad ska med?</div><div class="val"><button type="button" data-lage="summa" aria-pressed="${!ra}">Bara summan</button><button type="button" data-lage="rader" aria-pressed="${ra}">Alla rader (${F.rader.length})</button></div>`:'')
@@ -174,8 +177,8 @@ const rutor={
   +(ra?F.id?knapp('<button type="button" class="btn" data-steg="2">Varorna</button>','Spara'):knapp(AV,'Nästa: varorna'):knapp(AV,'Spara'))]},
  over:p=>[F.id?'Ändra överföring':'Ny överföring',sr('a','Belopp',F.a,'200','inputmode="decimal"')+lr('f','Vem betalade?',folk(p))+lr('till','Vem fick pengar?',folk(p))+lr('t','När då?')+knapp(F.id?DEL:AV,'Spara')],
  visa:p=>{const e=p.x.find(x=>x.id===F.id);if(!e)return['Borttagen','<p class="tolk">Kostnaden finns inte kvar.</p>'];const s=delar(e.a,e.d);return[esc(e.n),(F.img||e.th?`<button type="button" data-zoom style="display:block;width:100%" aria-label="Visa kvittot större"><img class="stor"${F.zoom?' style="max-height:none;width:100%"':''} src="${esc(F.img||e.th)}" alt="Kvittot"></button>`:'')+rad('Betalat av','',`<b>${esc(nm(p,e.f))}</b>`)+rad('Datum','',`<b>${dag(e.t)}</b>`)+rad('Belopp','',`<b>${esc(kr(e.a,e.u))}</b>`)+'<h2 class="ih">Vem betalades för?</h2>'+e.d.map(x=>rad(esc(nm(p,x.id)),'',`<b>${esc(kr(s[x.id],e.u))}</b>`)).join('')+(e.rader?'<h2 class="ih">Kvittots rader</h2>'+e.rader.map(x=>rad(esc(x.n),(x.w||e.std)?esc((x.w||e.std).map(i=>nm(p,i)).join(', ')):'Alla',`<b>${esc(kr(x.b,e.u))}</b>`)).join(''):'')+`<div class="acts">${DEL}<button type="button" class="btn pri" data-edit>Ändra</button></div>`]},
- person:p=>{const jagsj=F.id&&mig(p)?.id===F.id,L=lediga(p,F.id);return[F.id?'Ändra person':'Ny person',(!jagsj&&L.length?val('kto','Konto i OK, done',[['','Inget konto'],...L.map(m=>[m.u,m.n])],L.find(m=>m.u===F.kto||F.kto&&MM()[F.kto]===m.n)?.u||''):'')+`<div class="tva bred">${falt('n','Namn',F.n)}${falt('k','Standardvikt',F.k,'1','inputmode="decimal"')}</div><p class="tolk">Vikten avgör hur stor del personen får när du lägger till kostnader. Ett barn kan ha 0,5.</p>${falt('ep','E-post, valfritt',F.ep,'','type="email"')}${falt('tel','Mobilnummer, valfritt',F.tel,'','type="tel"')}${falt('info','Återbetalning, valfritt',F.info,'Swish eller kontonummer')}`+knapp(F.id?DEL:AV,'Spara')]},
- grupp:p=>{const fm=F.id?[]:familj();return[F.id?'Ändra grupp':'Ny grupp',falt('n','Namn',F.n,'Midsommar')+(F.id?'':(fm.length?`<div class="lab">Vilka är med förutom du?</div><div class="val">${fm.map(m=>`<button type="button" data-med="${esc(m.u)}" aria-pressed="${F.med.includes(m.u)}">${esc(m.n)}</button>`).join('')}</div>`:'')+falt('ps',fm.length?'Andra, utan OK, done':'Vilka är med förutom du?',F.ps,'Maja, Olle'))+knapp(F.id&&min(p)?DEL:AV,F.id?'Spara':'Skapa')]},
+ person:p=>{const jagsj=F.id&&mig(p)?.id===F.id,L=lediga(p,F.id);return[F.id?'Ändra person':'Ny person',(!jagsj&&L.length?val('kto','Konto i OK, done',[['','Inget konto'],...L.map(m=>[m.u,m.n+(m.ut?', utanför familjen':'')])],L.find(m=>m.u===F.kto||F.kto&&MM()[F.kto]===m.n)?.u||''):'')+`<div class="tva bred">${falt('n','Namn',F.n)}${falt('k','Standardvikt',F.k,'1','inputmode="decimal"')}</div><p class="tolk">Vikten avgör hur stor del personen får när du lägger till kostnader. Ett barn kan ha 0,5.</p>${falt('ep','E-post, valfritt',F.ep,'','type="email"')}${falt('tel','Mobilnummer, valfritt',F.tel,'','type="tel"')}${falt('info','Återbetalning, valfritt',F.info,'Swish eller kontonummer')}`+(F.id&&!F.kto&&!jagsj&&A.bjud(p.id)?'<button type="button" class="lank" data-bjud>Bjud in till OK, done med länk</button>':'')+knapp(F.id?DEL:AV,'Spara')]},
+ grupp:p=>{const fm=F.id?[]:familj(),an=F.id?[]:A.andra(),kn=(u,n)=>`<button type="button" data-med="${esc(u)}" aria-pressed="${F.med.includes(u)}">${esc(n)}</button>`;return[F.id?'Ändra grupp':'Ny grupp',falt('n','Namn',F.n,'Midsommar')+(F.id?'':(fm.length?`<div class="lab">Vilka är med förutom du?</div><div class="val">${fm.map(m=>kn(m.u,m.n)).join('')}</div>`:'')+(an.length?`<div class="lab">Andra</div><div class="val">${an.map(([u,n])=>kn(u,n)).join('')}</div>`:'')+falt('ps',fm.length||an.length?'Fler, utan OK, done':'Vilka är med förutom du?',F.ps,'Maja, Olle'))+knapp(F.id&&min(p)?DEL:AV,F.id?'Spara':'Skapa')]},
  valu:p=>['Valutor',rad('Svensk krona','Hemvaluta','<b>SEK</b>')+Object.entries(p.val).map(([k,r])=>rad(esc(KURS[k]?.[0]||k),`1 ${esc(k)} = ${kv4(r)} kr`,`<b>${esc(k)}</b>`,`data-kurs="${esc(k)}"`)).join('')+`<button type="button" class="row" data-vlista><span><b>Lägg till valuta</b></span>${sv(I.plus)}</button>`],
  vlista:p=>['Lägg till valuta',Object.entries(KURS).filter(([k])=>!(k in p.val)).map(([k,[n,r]])=>rad(n,`1 ${k} = ${kv4(r)} kr`,`<b>${k}</b>`,`data-vny="${k}"`)).join('')+`<p class="tolk">Europeiska centralbankens kurser, ${dag(kdag).toLowerCase()}.</p>`],
  kurs:()=>[esc(KURS[F.u]?.[0]||F.u),sr('r',`1 ${esc(F.u)} i kronor`,F.r,'','inputmode="decimal"')+(KURS[F.u]&&tal(F.r)!==KURS[F.u][1]?`<button type="button" class="lank" data-nukurs>Använd senaste kursen, ${kv4(KURS[F.u][1])}</button>`:'')+'<p class="tolk">En ny kurs gäller kostnader som läggs in från och med nu.</p>'+knapp('<button type="button" class="btn" data-uv>Ta bort</button>','Spara')],
@@ -211,11 +214,11 @@ const kvSpara=()=>lsS(KV(),Object.keys(kv).length?JSON.stringify(kv):null);
 const sparaBild=(id,g,img)=>{bilder[id]=img;kvLas()[id]={g,img,f:0};kvSpara();skickaBilder(1500)};
 const skickaBilder=ms=>{clearTimeout(kvT);kvT=setTimeout(async()=>{if(kvB||!A.hh()||A.mode()!=='db'||!A.sb())return;kvB=1;let kvar=false;
  try{for(const id of Object.keys(kvLas())){const e=kv[id];if(A.vantar('costs/'+id)||A.vantar('pots/'+e.g)){kvar=true;continue}
-  const r=await A.sb().from('docs').upsert({household_id:A.hh().id,col:'receipts',id,data:{g:e.g,img:e.img},updated_by:ME()});
+  const r=await A.sb().from('docs').upsert({household_id:A.hem('pots',e.g),col:'receipts',id,data:{g:e.g,img:e.img},updated_by:ME()});
   if(r.error){kvar=true;if(r.status>=400&&r.status<500&&r.status!==401&&++e.f>5){delete kv[id];kvSpara()}}else if(kv[id]===e){delete kv[id];kvSpara()}}}catch{kvar=true}finally{kvB=0}
  if(kvar)skickaBilder(15000)},ms)};
-const hamtaBild=async id=>{if(bilder[id])return bilder[id];const e=kvLas()[id];if(e)return e.img;if(!A.sb()||!A.hh())return'';try{const r=await A.sb().from('docs').select('data').eq('household_id',A.hh().id).eq('col','receipts').eq('id',id);const i=r.data?.[0]?.data?.img;return typeof i==='string'&&i.startsWith('data:image/')?(bilder[id]=i):''}catch{return''}};
-const taBild=id=>{delete kvLas()[id];kvSpara();A.sb()?.from('docs').delete().match({household_id:A.hh().id,col:'receipts',id}).then(()=>{},()=>{})};
+const hamtaBild=async id=>{if(bilder[id])return bilder[id];const e=kvLas()[id];if(e)return e.img;if(!A.sb()||!A.hh())return'';try{const r=await A.sb().from('docs').select('data').eq('household_id',A.hem('costs',id)).eq('col','receipts').eq('id',id);const i=r.data?.[0]?.data?.img;return typeof i==='string'&&i.startsWith('data:image/')?(bilder[id]=i):''}catch{return''}};
+const taBild=(id,h)=>{delete kvLas()[id];kvSpara();A.sb()?.from('docs').delete().match({household_id:h,col:'receipts',id}).then(()=>{},()=>{})};
 
 /* ---------- läsa av kvitto ---------- */
 const krymp=async(blob,m,q)=>{const u=URL.createObjectURL(blob);try{const im=new Image();im.src=u;await im.decode();const s=Math.min(1,m/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');c.width=Math.max(1,im.naturalWidth*s);c.height=Math.max(1,im.naturalHeight*s);const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(im,0,0,c.width,c.height);return c.toDataURL('image/jpeg',q)}finally{URL.revokeObjectURL(u)}};
@@ -257,7 +260,7 @@ const las=async blob=>{const me=F;me.las=true;me.msg='Det tar några sekunder';m
  me.las=false;if(F===me)sheet()};
 
 /* ---------- händelser ---------- */
-const valjPot=id=>{F.pot=id;if(id===NY&&!F.nyg){const l=new Set((A.delas(F.lst)||[]).map(u=>MM()[u]?.trim()));F.gn=A.listName(F.lst);F.nyg={val:{},w:[{id:A.uid(),n:(MM()[ME()]||'Jag').trim(),k:1,u:ME()},...familj().filter(m=>l.has(m.n)).map(m=>({id:A.uid(),n:m.n,k:1,u:m.u}))]}}
+const valjPot=id=>{F.pot=id;if(id===NY&&!F.nyg){const sh=A.delas(F.lst)||[],l=new Set(sh.map(u=>MM()[u]?.trim()));F.gn=A.listName(F.lst);F.nyg={val:{},w:[{id:A.uid(),n:(MM()[ME()]||'Jag').trim(),k:1,u:ME()},...[...familj().filter(m=>l.has(m.n)),...A.andra().filter(([u])=>sh.includes(u)).map(([u,n])=>({u,n}))].map(m=>({id:A.uid(),n:m.n,k:1,u:m.u}))]}}
  const p=grp();F.d=p.w.map(dl);F.std=null;F.rader?.forEach(x=>x.w=null);F.f=(mig(p)||p.w[0])?.id;const kan=valuta(F);if(F.kv&&F.msg&&F.a)F.msg=kan?IFYLLT:saknar(F.kv);return sheet()};
 // de som delar har ändrats: rader och förval får inte peka på någon som inte är med
 const rensa=()=>{if(F.std){F.std=F.std.filter(i=>alla().includes(i));if(!F.std.length)F.std=null}F.rader?.forEach(x=>{if(!x.w)return;x.w=x.w.filter(i=>alla().includes(i));if(!x.w.length)x.w=null})};
@@ -279,7 +282,7 @@ const klick=ev=>{if(hallit){hallit=false;return}if(ev.target===$('bg'))return st
  if('x'in d)return stang();
  if(d.med){F.med=F.med.includes(d.med)?F.med.filter(u=>u!==d.med):[...F.med,d.med];return sheet()}
  if(!p)return;
- if(d.gm){medl([...F.nyg.w,{id:A.uid(),n:MM()[d.gm].trim(),k:1,u:d.gm}]);return sheet()}
+ if(d.gm){medl([...F.nyg.w,{id:A.uid(),n:NN()[d.gm].trim(),k:1,u:d.gm}]);return sheet()}
  if(d.gp){const x=F.nyg.w.find(x=>x.id===d.gp);if(!x||jag(x.u))return;medl(F.nyg.w.filter(y=>y!==x));return sheet()}
  if('gx'in d){if(!F.gx?.trim())return $('gx').focus();fler();return sheet()}
  if(d.tab){tab=d.tab;return draw()}
@@ -289,6 +292,8 @@ const klick=ev=>{if(hallit){hallit=false;return}if(ev.target===$('bg'))return st
  if('zoom'in d){F.zoom=!F.zoom;return sheet()}
  if('edit'in d){const e=p.x.find(x=>x.id===F.id);if(!e)return stang();return open({y:'kostnad',id:e.id,n:e.n,a:inm(e.a),u:e.u,t:e.t,f:e.f,img:F.img||e.th||'',th:e.th||'',d:e.rader?p.w.filter(x=>(e.alla||[]).includes(x.id)).map(dl):e.d.map(dl),rn:1,ra:1,rt:1,...(e.rader?{lage:'rader',std:e.std||null,rader:e.rader.map(x=>({...x,bt:inm(x.b)}))}:{})})}
  if(d.gor){const[f,till,a]=d.gor.split(',');return nyO({f,till,a:inm(+a)})}
+ // den som bjuds in ska se gruppen, alltså blir den delad
+ if('bjud'in d){const w=F?.y==='person'?F.id:null;if(F)stang();if(!p.dela)satt1(p.id,{dela:true});return A.bjudIn('pots',p.id,w)}
  if('valu'in d)return open({y:'valu'});
  if('rapp'in d)return open({y:'rapp'});
  if('kop'in d){$('rt').select();navigator.clipboard.writeText($('rt').value).then(()=>toast('Rapporten är kopierad'),()=>toast('Markera texten och kopiera'));return}
@@ -312,12 +317,12 @@ const klick=ev=>{if(hallit){hallit=false;return}if(ev.target===$('bg'))return st
   if(F.y==='person'){if(p.x.some(e=>e.f===id||e.d.some(x=>x.id===id)||e.alla?.includes(id)))return toast('Personen är med i en kostnad och kan inte tas bort');if(mig(p)?.id===id&&!min(p))return toast('Du kan inte ta bort dig själv');const w=p.w;stang();satt1(p.id,{w:w.filter(x=>x.id!==id)});return toast('Personen är borttagen',()=>satt1(p.id,{w}))}
   // en grupp göms först och raderas på riktigt efter 30 dagar, så att pengar aldrig försvinner av misstag
   if(F.y==='grupp'){stang();cur=null;satt1(id,{x:Date.now()});draw();return toast('Gruppen är borttagen',()=>satt1(id,{x:0}))}
-  const e=p.x.find(x=>x.id===id);stang();if(!e)return;A.write('costs',id,null);let angrat=false;if(e.th)setTimeout(()=>{if(!angrat)taBild(id)},7000);return toast('Borttagen',()=>{angrat=true;spara1(e)})}};
+  const e=p.x.find(x=>x.id===id);stang();if(!e)return;const h=A.hem('costs',id);A.write('costs',id,null);let angrat=false;if(e.th)setTimeout(()=>{if(!angrat)taBild(id,h)},7000);return toast('Borttagen',()=>{angrat=true;spara1(e)})}};
 R1.addEventListener('click',klick);R2.addEventListener('click',klick);
 $('sh').addEventListener('input',e=>{const i=e.target.id,d=e.target.dataset;if(d.rn)F.rader[+d.rn].n=e.target.value;else if(d.rb){const x=F.rader[+d.rb],m=/^\s*[-−]/.test(e.target.value);x.bt=e.target.value;x.b=Math.round(tal(x.bt.replace(/[-−]/g,''))*100)*(m?-1:1);e.target.closest('.kx').previousElementSibling.querySelector('b').textContent=num(x.b).replace('-','−')}else if(d.vk){const x=F.d.find(x=>x.id===d.vk);x.kt=e.target.value;x.k=Math.max(0,tal(x.kt))}else if(d.vb){const x=F.d.find(x=>x.id===d.vb);x.bt=e.target.value;x.b=x.bt.trim()?Math.round(tal(x.bt)*100):null}
  else if(i&&i!=='img'&&i!=='pot'){F[i]=e.target.value;if('nat'.includes(i))F['r'+i]=1;if($('vis-'+i))$('vis-'+i).textContent=visat(i)}
  rakna()});
-$('sh').addEventListener('change',e=>{const i=e.target.id;if(i==='img'&&e.target.files[0])return las(e.target.files[0]);if(i==='kto'){if(F.kto&&!F.n.trim()){F.n=MM()[F.kto];sheet()}return}
+$('sh').addEventListener('change',e=>{const i=e.target.id;if(i==='img'&&e.target.files[0])return las(e.target.files[0]);if(i==='kto'){if(F.kto&&!F.n.trim()){F.n=NN()[F.kto];sheet()}return}
  if(i==='pot')return valjPot(e.target.value)});
 $('sh').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='gx'){e.preventDefault();fler();sheet();$('gx')?.focus()}});
 $('sh').addEventListener('click',e=>{if(e.target.type==='date')try{e.target.showPicker()}catch{}});
@@ -327,7 +332,7 @@ const konto=(p,n,utom)=>lediga(p,utom).find(m=>m.n.toLowerCase()===n.toLowerCase
 $('sh').addEventListener('submit',ev=>{ev.preventDefault();fler();const p=grp(),y=F.y;
  if(y==='grupp'){const n=cap(F.n.trim());if(!n)return toast('Skriv ett namn');
   if(F.id){const o=p.s===(OKS.gissa(p.n)||'kasse')?{s:OKS.gissa(n)||'kasse'}:{};stang();satt1(p.id,{n,...o});return draw()}
-  const w=[{id:A.uid(),n:(MM()[ME()]||'Jag').trim(),k:1,u:ME()},...F.med.filter(u=>MM()[u]).map(u=>({id:A.uid(),n:MM()[u].trim(),k:1,u}))];
+  const w=[{id:A.uid(),n:(MM()[ME()]||'Jag').trim(),k:1,u:ME()},...F.med.filter(u=>NN()[u]).map(u=>({id:A.uid(),n:NN()[u].trim(),k:1,u}))];
   F.ps.split(/,| och /).map(x=>cap(x.trim())).filter(Boolean).forEach(x=>w.push({id:A.uid(),n:x,k:1,u:konto({w},x)}));
   const id=skapa(n,w);stang();return visa(id,'kost')}
  if(y==='person'){const n=cap(F.n.trim()),k=tal(F.k);if(!n)return toast('Skriv ett namn');if(!(k>0))return toast('Vikten måste vara större än noll');
