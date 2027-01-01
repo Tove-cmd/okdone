@@ -680,7 +680,7 @@ body.madding nav.tabs{display:none}
 .btn.wide{width:100%;margin-top:10px}
 .hemsteg{margin:18px 0 20px;padding:0;list-style:none;counter-reset:h}.hemsteg li{counter-increment:h;position:relative;min-height:32px;padding:4px 0 4px 44px;margin:0 0 14px;font-size:17px;line-height:1.4}
 .hemsteg li::before{content:counter(h);position:absolute;left:0;top:0;width:32px;height:32px;display:grid;place-items:center;background:var(--c);color:var(--i);font-weight:700}
-.hemsteg .i{width:22px;height:22px;vertical-align:-4px}.hemsteg small{display:block;font-size:15px;color:var(--mute)}.hemsteg .qlink{font:inherit;font-weight:650;text-decoration:underline;min-height:32px;padding:0;background:none;color:inherit}
+.hemsteg .i{width:22px;height:22px;vertical-align:-4px}.hemsteg small{display:block;font-size:15px;color:var(--mute)}.hemsteg .qlink,#inv-kompis{font:inherit;font-weight:650;text-decoration:underline;min-height:32px;padding:0;background:none;color:inherit}
 #acc.forsta #acc-x{display:none}#acc.forsta #acc-ok{width:100%}
 .sheet .fel{margin:10px 0 0;color:light-dark(#b3261e,#ff8a80);font-weight:600}
 .hemfot .invbtn+.invbtn{margin-left:8px}
@@ -983,6 +983,7 @@ body.radfalt.adding #lfast{visibility:hidden}
     <p class="qp-in">Alla som öppnar länken kommer in i era listor och ser ändringar direkt. Skicka den bara till dem du vill dela med.</p>
     <input id="inv-u" readonly aria-label="Inbjudningslänk">
     <div class="acts" style="justify-content:flex-start;margin-top:10px"><button type="button" class="btn pri" id="inv-share">Dela länken…</button><button type="button" class="btn" id="inv-copy">Kopiera</button></div>
+    <p class="tips" style="margin-top:14px"><button type="button" class="qlink" id="inv-kompis">Bjud in en kompis i stället</button><br>Får en egen familj och ser inte era listor.</p>
     <div class="lab">Med i listorna</div><p class="qp-in" id="inv-who"></p>
     <div class="lab">Lägg OK, done på hemskärmen</div>
     <p class="qp-in">iPhone: öppna länken i Safari, tryck på Dela-knappen och välj Lägg till på hemskärmen. Android: öppna länken i Chrome, tryck på ⋮ och välj Lägg till på startskärmen.</p>
@@ -3155,6 +3156,11 @@ $('inv').onsubmit=async e=>{e.preventDefault();$('invbg').classList.remove('on')
  if(n&&n!==lsGet(NKEY)){lsSet(NKEY,n);keepUrl();await sb.from('members').update({name:n}).match({household_id:hh.id,user_id:meId});loadMembers()}};
 $('inv-share').onclick=()=>{navigator.share({title:'OK, done',text:'Vi delar listor i OK, done. Öppna länken i telefonens webbläsare och lägg till den på hemskärmen. iPhone: Safari, Dela › Lägg till på hemskärmen. Android: Chrome, ⋮ › Lägg till på startskärmen.',url:inviteUrl()}).catch(()=>{})};
 $('inv-copy').onclick=async()=>{try{await navigator.clipboard.writeText(inviteUrl());aiNote('✓ Länken är kopierad')}catch(e){$('inv-u').select()}};
+
+// en kompis får den vanliga adressen utan ?hem= och börjar därför med en egen familj
+$('inv-kompis').onclick=async()=>{const u=new URL(location.href);u.search='';u.hash='';const url=u.toString();
+ if(navigator.share)return navigator.share({title:'OK, done',text:'Testa OK, done, en app för delade listor. Öppna länken i telefonens webbläsare och lägg till den på hemskärmen.',url}).catch(()=>{});
+ try{await navigator.clipboard.writeText(url);$('invbg').classList.remove('on');toast('Länken till kompisen är kopierad.')}catch(e){$('inv-u').value=url;$('inv-u').select()}};
 
 // senast kända listor + egna osparade ändringar, så att appen fungerar utan nät
 let offStart=false,starting=false;
