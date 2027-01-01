@@ -114,7 +114,7 @@ body.typing .askh{display:none}body.typing .home .bigf{margin-top:0}
 .lc small{display:flex;align-items:center;gap:4px;font-size:13px;color:light-dark(#3d4257,#c9cde0);background:var(--lcf);margin:0 -6px 0 -14px;padding:2px 8px 2px 14px;min-height:36px}
 .av{display:inline-flex}.av span{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:700;color:#1c1c1e;margin-left:-6px;box-shadow:0 0 0 2px var(--pop)}
 .av span:first-child{margin-left:0}
-.types{display:flex;gap:6px;flex-wrap:wrap}
+.types{display:flex;gap:6px;flex-wrap:wrap}.tva2{margin:0 0 14px}.tva2 button{flex:1}
 .emos{display:grid;grid-template-columns:repeat(8,1fr);gap:4px;margin-bottom:12px}.emos button{aspect-ratio:1;border-radius:6px;font-size:22px;display:grid;place-items:center;background:var(--field)}.emos button[aria-pressed=true]{background:var(--yel);box-shadow:0 0 0 2px var(--yel)}
 .types button{min-height:44px;padding:0 14px;border-radius:6px;background:var(--field);font-size:15px}
 .types button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
@@ -680,7 +680,7 @@ body.madding nav.tabs{display:none}
 .btn.wide{width:100%;margin-top:10px}
 .hemsteg{margin:18px 0 20px;padding:0;list-style:none;counter-reset:h}.hemsteg li{counter-increment:h;position:relative;min-height:32px;padding:4px 0 4px 44px;margin:0 0 14px;font-size:17px;line-height:1.4}
 .hemsteg li::before{content:counter(h);position:absolute;left:0;top:0;width:32px;height:32px;display:grid;place-items:center;background:var(--c);color:var(--i);font-weight:700}
-.hemsteg .i{width:22px;height:22px;vertical-align:-4px}.hemsteg small{display:block;font-size:15px;color:var(--mute)}.hemsteg .qlink,#hem-red .qlink,#inv-kompis,#an .qlink{font:inherit;font-weight:650;text-decoration:underline;min-height:32px;padding:0;background:none;color:inherit}
+.hemsteg .i{width:22px;height:22px;vertical-align:-4px}.hemsteg small{display:block;font-size:15px;color:var(--mute)}.hemsteg .qlink,#hem-red .qlink,#an .qlink{font:inherit;font-weight:650;text-decoration:underline;min-height:32px;padding:0;background:none;color:inherit}
 #acc.forsta #acc-x{display:none}#acc.forsta #acc-ok{width:100%}
 .sheet .fel{margin:10px 0 0;color:light-dark(#b3261e,#ff8a80);font-weight:600}
 .hemfot .invbtn+.invbtn{margin-left:8px}
@@ -767,7 +767,7 @@ body.radfalt.adding #lfast{visibility:hidden}
     <div class="w hemfot">
     <div id="stores-w" hidden><h2 class="avd">Butiker</h2><p class="sub stsub">Allt som ska köpas i en butik, från alla listor.</p><div class="stores" id="stores"></div></div>
     <p class="sync" id="sync"><i></i><span>Ansluter…</span></p>
-    <button type="button" class="btn invbtn" id="invBtn" hidden>Bjud in familjen</button>
+    <button type="button" class="btn invbtn" id="invBtn" hidden>Bjud in</button>
     <button type="button" class="btn invbtn" id="accBtn" hidden>Spara inloggning</button>
     </div>
   </section>
@@ -805,7 +805,7 @@ body.radfalt.adding #lfast{visibility:hidden}
     <div class="acts" id="lacts"></div>
     <div id="kkv"></div>
     <section class="hlog" id="hlog" aria-label="Historik" hidden></section>
-    <p class="note">Listan är delad: de du har delat med ser samma lista och ändringar direkt. Bjud in fler från startsidan.</p>
+    <p class="note">Listan är delad: de du har delat med ser samma lista och ändringar direkt. Bjud in fler under Mer.</p>
     </div>
     <div class="fabs" id="fabs" hidden><button type="button" class="fab dns" id="dense" hidden aria-pressed="false"></button></div>
   </section>
@@ -918,7 +918,7 @@ body.radfalt.adding #lfast{visibility:hidden}
     <button type="button" class="sq shx" id="mer-x" aria-label="Stäng"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button><h5 id="mer-t">Mer</h5>
     <div class="acts1">
       <button type="button" class="btn" data-m="hist"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v4H3zM5 9h14v11H5zM10 13h4"/></svg><span>Arkiv<small>Avslutade listor, att använda igen</small></span></button>
-      <button type="button" class="btn" data-m="inv"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 11a4 4 0 1 0-8 0M4 21c0-4 3.6-6 8-6s8 2 8 6"/></svg><span>Bjud in familjen</span></button>
+      <button type="button" class="btn" data-m="inv"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 11a4 4 0 1 0-8 0M4 21c0-4 3.6-6 8-6s8 2 8 6"/></svg><span>Bjud in</span></button>
       <button type="button" class="btn" data-m="andra"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 11a3.500 3.500 0 1 0-7 0M2 20c0-3.500 2.800-5 6.500-5s6.500 1.500 6.500 5M15 8a3 3 0 1 1 4 2.800M18 14.500c2.500.4 4 1.900 4 4.500"/></svg><span>Andra du delar med<small>Kompisar utanför familjen</small></span></button>
       <button type="button" class="btn" data-m="acc"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11V8a5 5 0 0 1 10 0v3M5 11h14v10H5z"/></svg><span id="mer-acc">Spara inloggning</span></button>
     </div>
@@ -981,14 +981,16 @@ body.radfalt.adding #lfast{visibility:hidden}
 </div>
 <div class="sheet-bg" id="invbg">
   <form class="sheet" id="inv" role="dialog" aria-modal="true" aria-labelledby="inv-t">
-    <h5 id="inv-t">Bjud in familjen</h5>
-    <p class="qp-in">Den som öppnar länken blir med i er familj i appen.</p>
+    <h5 id="inv-t">Bjud in</h5>
+    <div class="types tva2" id="inv-val"><button type="button" data-inv="fam" aria-pressed="false">Till familjen</button><button type="button" data-inv="kompis" aria-pressed="false">En kompis</button></div>
+    <p class="qp-in" id="inv-p"></p>
+    <div id="inv-mer" hidden>
     <input id="inv-u" readonly aria-label="Inbjudningslänk">
     <div class="acts" style="justify-content:flex-start;margin-top:10px"><button type="button" class="btn pri" id="inv-share">Dela länken…</button><button type="button" class="btn" id="inv-copy">Kopiera</button></div>
-    <p class="tips" style="margin-top:14px"><button type="button" class="qlink" id="inv-kompis">Bjud in en kompis i stället</button><br>Får en egen familj och ser inte era listor. Vill du dela en viss lista med någon, öppna den och tryck på Dela.</p>
-    <div class="lab">Med i listorna</div><p class="qp-in" id="inv-who"></p>
+    <div id="inv-fam"><div class="lab">Med i familjen</div><p class="qp-in" id="inv-who"></p></div>
     <div class="lab">Lägg OK, done på hemskärmen</div>
     <p class="qp-in">iPhone: öppna länken i Safari, tryck på Dela-knappen och välj Lägg till på hemskärmen. Android: öppna länken i Chrome, tryck på ⋮ och välj Lägg till på startskärmen.</p>
+    </div>
     <label for="inv-n">Ditt namn</label><input id="inv-n" autocomplete="given-name" maxlength="40">
     <div class="acts"><button type="button" class="btn" id="inv-x">Stäng</button><button class="btn pri">Klar</button></div>
   </form>
@@ -3222,9 +3224,17 @@ const welcome=(invited,bj)=>new Promise(res=>{arrived=true;
  $('wel-hw').hidden=!!invited||!!bj;$('wel-n').value=lsGet(NKEY)||'';bg.classList.add('on');setTimeout(()=>$('wel-n').focus(),50);
  f.onsubmit=e=>{e.preventDefault();const n=$('wel-n').value.trim();if(!n){$('wel-n').focus();return}bg.classList.remove('on');const lk=$('wel-l').value.trim(),lc=(lk.match(/[?&]hem=([^&#\s]+)/)||[])[1]||(/^[\w-]{8,20}$/.test(lk)?lk:'');if(!bj&&bjudKod(lk))BJUD=bjudKod(lk);res({name:n.slice(0,40),hname:$('wel-h').value.trim(),code:lc?decodeURIComponent(lc):''})};
 });
+// först väljer man vem det gäller, så att familjens länk inte går till en kompis av misstag.
+// En kompis får den vanliga adressen utan ?hem= och börjar därför med en egen familj.
+let invVal=null;
+const invUrl=()=>{if(invVal==='fam')return inviteUrl();const u=new URL(location.href);u.search='';u.hash='';return u.toString()};
+const visaInv=v=>{invVal=v;$('inv-val').querySelectorAll('[data-inv]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.inv===v));
+ $('inv-p').textContent=!v?'Vem vill du bjuda in?':v==='fam'?'Blir med i er familj. Ni ser det ni delar med varandra.':'Får en egen familj och ser inte era listor.'+(delaOn?' Vill du dela en viss lista? Öppna den och tryck på Dela.':'');
+ $('inv-mer').hidden=!v;$('inv-fam').hidden=v!=='fam';$('inv-u').value=v?invUrl():''};
+$('inv-val').onclick=e=>{const b=e.target.closest('[data-inv]');if(b)visaInv(b.dataset.inv)};
 const openInvite=()=>{
  if(mode!=='db'||!hh){toast('Delning är inte påslagen i den här versionen ännu.');return}
- const url=inviteUrl();$('inv-u').value=url;$('inv-who').textContent=Object.values(members).filter(Boolean).filter((v,i,a)=>a.indexOf(v)===i).join(', ')||'Bara du';
+ visaInv(null);$('inv-who').textContent=Object.values(members).filter(Boolean).filter((v,i,a)=>a.indexOf(v)===i).join(', ')||'Bara du';
  $('inv-share').hidden=!navigator.share;$('inv-n').value=lsGet(NKEY)||'';$('invbg').classList.add('on');
 };
 $('invBtn').onclick=openInvite;
@@ -3233,13 +3243,9 @@ $('inv').onsubmit=async e=>{e.preventDefault();$('invbg').classList.remove('on')
  if(n&&n!==lsGet(NKEY)){lsSet(NKEY,n);keepUrl();await sb.from('members').update({name:n}).match({household_id:hh.id,user_id:meId});loadMembers()}};
 // samma steg till familjen och till en kompis, bara länken och första meningen skiljer
 const DELSTEG=' Öppna länken i telefonens webbläsare och lägg till den på hemskärmen. iPhone: Safari, Dela › Lägg till på hemskärmen. Android: Chrome, ⋮ › Lägg till på startskärmen.';
-$('inv-share').onclick=()=>{navigator.share({title:'OK, done',text:'Vi delar listor i OK, done.'+DELSTEG,url:inviteUrl()}).catch(()=>{})};
-$('inv-copy').onclick=async()=>{try{await navigator.clipboard.writeText(inviteUrl());aiNote('✓ Länken är kopierad')}catch(e){$('inv-u').select()}};
+$('inv-share').onclick=()=>{navigator.share({title:'OK, done',text:(invVal==='fam'?'Vi delar listor i OK, done.':'Testa OK, done, en app för delade listor.')+DELSTEG,url:invUrl()}).catch(()=>{})};
+$('inv-copy').onclick=async()=>{try{await navigator.clipboard.writeText(invUrl());aiNote('✓ Länken är kopierad')}catch(e){$('inv-u').select()}};
 
-// en kompis får den vanliga adressen utan ?hem= och börjar därför med en egen familj
-$('inv-kompis').onclick=async()=>{const u=new URL(location.href);u.search='';u.hash='';const url=u.toString();
- if(navigator.share)return navigator.share({title:'OK, done',text:'Testa OK, done, en app för delade listor.'+DELSTEG,url}).catch(()=>{});
- try{await navigator.clipboard.writeText(url);$('invbg').classList.remove('on');toast('Länken till kompisen är kopierad.')}catch(e){$('inv-u').value=url;$('inv-u').select()}};
 // ---------- dela utanför familjen ----------
 let bjUrl='',bjNamn='';
 const bjudIn=async(col,id,person)=>{if(mode!=='db'||!hh||!delaOn)return toast('Det går inte att bjuda in just nu.');
