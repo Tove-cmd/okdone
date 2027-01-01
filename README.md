@@ -28,6 +28,12 @@ Med detta kan du klistra in en receptlänk i menyn och få rättens varor direkt
 
 Klart. Ett recept kostar ungefär en krona. Sidor som kräver inloggning går inte att läsa, och då kan du klistra in receptets text i stället.
 
+### 2c. Kostnader och kvitton
+1. **SQL Editor** › **New query**: klistra in `supabase/2027-01-01-kostnader.sql` och tryck **Run**. Svaret ska vara KLART. Fliken Kostnader syns i appen först efter det.
+2. **Edge Functions** › **Deploy a new function** › **Via Editor**. Döp den till `kvitto`, ersätt koden med innehållet i `supabase/functions/kvitto/index.ts` och tryck **Deploy**. Utan den går det att lägga in kostnader och läsa av PDF-kvitton, men inte foton. Nyckeln från steg 2 räcker. Stäng av **Verify JWT** för funktionen, som för `recept`. Funktionen kontrollerar själv att den som frågar är inloggad och med i ett hushåll.
+
+Valutakurser hämtas från api.frankfurter.dev (Europeiska centralbanken, utan nyckel).
+
 ### 3. Publicering
 Appen ligger på GitHub Pages. Varje ändring som Claude skickar till GitHub är ute i appen inom en minut eller två.
 
@@ -39,9 +45,12 @@ Appen ligger på GitHub Pages. Varje ändring som Claude skickar till GitHub är
 - **Butiker** på startsidan visar allt som ska köpas i en butik från alla listor, med listornas namn som rubriker.
 
 ## Filer
-- `index.html` – hela appen
+- `index.html` – hela appen utom Kostnader
+- `kostnader.js` – fliken Kostnader
+- `vendor/pdf/` – pdf.js, läser kvitton som är PDF (hämtas först när det behövs)
 - `config.js` – adress och publik nyckel till databasen
 - `supabase/schema.sql` – tabeller och behörigheter
 - `supabase/functions/sortera/index.ts` – AI-sorteringen (körs på servern)
 - `supabase/functions/recept/index.ts` – läser recept från länkar (körs på servern)
+- `supabase/functions/kvitto/index.ts` – läser av kvitton (körs på servern)
 - `manifest.webmanifest`, `sw.js`, `icons/` – det som gör den till en hemskärmsapp
