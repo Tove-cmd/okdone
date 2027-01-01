@@ -366,7 +366,7 @@ h1,h2{font-size:34px;line-height:1.05;font-weight:700;letter-spacing:-.02em;marg
 .toast button{color:light-dark(#ffa26b,#c4471a);font-weight:600;min-height:44px;padding:0 12px;white-space:nowrap;flex:none}
 @media(min-width:900px){.toast{bottom:24px;left:auto;right:24px;width:380px}}
 .invbtn{margin-top:12px}
-#welbg,#invbg,#startbg,#accbg{z-index:8}
+#welbg,#invbg,#startbg,#accbg,#hembg{z-index:8}
 .note{font-size:13px;color:var(--mute);margin-top:28px;line-height:1.5}
 .hlog{margin-top:32px;font-size:15px;line-height:1.4}.hlog h3{margin:0 0 4px;font-size:18px;font-weight:700}.hlog ul{list-style:none;margin:0;padding:0}
 .hlog li{padding:8px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}.hlog time{display:block;font-size:13px;color:var(--mute)}
@@ -678,6 +678,10 @@ body.madding nav.tabs{display:none}
 .stval button[aria-pressed=false]{color:var(--mute)}.stval .bock{width:18px;height:18px;flex:none;border:1.5px solid currentColor;display:grid;place-items:center}.stval .bock svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:3.5}.stval [aria-pressed=false] .bock svg{display:none}
 .shopg h4 .sym,.shopg h4 .mat{width:24px!important;height:24px!important;flex:none;margin-right:8px;vertical-align:-5px}
 .btn.wide{width:100%;margin-top:10px}
+.hemsteg{margin:18px 0 20px;padding:0;list-style:none;counter-reset:h}.hemsteg li{counter-increment:h;position:relative;min-height:32px;padding:4px 0 4px 44px;margin:0 0 14px;font-size:17px;line-height:1.4}
+.hemsteg li::before{content:counter(h);position:absolute;left:0;top:0;width:32px;height:32px;display:grid;place-items:center;background:var(--c);color:var(--i);font-weight:700}
+.hemsteg .i{width:22px;height:22px;vertical-align:-4px}.hemsteg small{display:block;font-size:15px;color:var(--mute)}.hemsteg .qlink{font:inherit;font-weight:650;text-decoration:underline;min-height:32px;padding:0;background:none;color:inherit}
+#acc.forsta #acc-x{display:none}#acc.forsta #acc-ok{width:100%}
 .sheet .fel{margin:10px 0 0;color:light-dark(#b3261e,#ff8a80);font-weight:600}
 .hemfot .invbtn+.invbtn{margin-left:8px}
 #stores-w .avd{line-height:1.05;margin-bottom:8px}
@@ -918,6 +922,19 @@ body.radfalt.adding #lfast{visibility:hidden}
       <button type="button" class="btn" data-m="acc"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11V8a5 5 0 0 1 10 0v3M5 11h14v10H5z"/></svg><span id="mer-acc">Spara inloggning</span></button>
     </div>
     <p class="sync mersync" id="mer-sync"></p>
+  </div>
+</div>
+<div class="sheet-bg" id="hembg">
+  <div class="sheet" id="hemsh" role="dialog" aria-modal="true" aria-labelledby="hem-t">
+    <h5 id="hem-t">Lägg till på hemskärmen</h5>
+    <p class="qp-in" id="hem-p"></p>
+    <ol class="hemsteg">
+      <li id="hem-saf" hidden>Öppna länken i Safari. <button type="button" class="qlink" id="hem-copy">Kopiera länken</button></li>
+      <li><span>Tryck på Dela <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M8 7l4-4 4 4M8 10H5v11h14V10h-3"/></svg><small>Ser du den inte? Tryck först på ⋯ bredvid adressen.</small></span></li>
+      <li>Bläddra ner och välj Lägg till på hemskärmen.</li>
+      <li>Öppna OK, done från hemskärmen. Där skriver du ditt namn.</li>
+    </ol>
+    <button type="button" class="btn wide" id="hem-x">Fortsätt i webbläsaren</button>
   </div>
 </div>
 <div class="sheet-bg" id="startbg">
@@ -3058,6 +3075,15 @@ const openMer=()=>{drawAcc();const sy=$('sync');$('mer-sync').innerHTML=sy?sy.in
 $('merBtn').onclick=openMer;$('mer-x').onclick=()=>$('merbg').classList.remove('on');$('merbg').onclick=e=>{if(e.target===$('merbg'))$('merbg').classList.remove('on')};
 $('mersh').querySelector('.acts1').onclick=e=>{const b=e.target.closest('[data-m]');if(!b)return;$('merbg').classList.remove('on');const m=b.dataset.m;
  if(m==='hist')go('hist');else if(m==='inv')openInvite();else if(m==='acc')$('accBtn').onclick()};
+// iPhone och iPad: Safari och appen på hemskärmen har skilda minnen. Den som är ny lägger därför till appen först och börjar där.
+// Adressen (?hem=KOD) följer med till hemskärmen, så inbjudan finns kvar.
+const isStandalone=()=>navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
+const isIOS=()=>/iPhone|iPad|iPod/.test(navigator.userAgent)||/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1;
+const homeFirst=()=>new Promise(res=>{const bg=$('hembg');
+ $('hem-p').textContent=(qs.get('hem')?'Du är inbjuden till OK, done. ':'')+'Lägg till appen innan du börjar, så sparas allt på rätt ställe.';
+ $('hem-saf').hidden=/Version\/[\d.]+.*Safari\//.test(navigator.userAgent);
+ $('hem-copy').onclick=async()=>{try{await navigator.clipboard.writeText(location.href);$('hem-copy').textContent='Kopierad ✓'}catch(e){toast('Det gick inte att kopiera. Håll fingret på länken du fick i stället.')}};
+ $('hem-x').onclick=()=>{bg.classList.remove('on');res()};bg.classList.add('on')});
 const startChoice=()=>new Promise(res=>{const bg=$('startbg');$('st-val').hidden=false;$('st-in').hidden=true;$('st-fel').hidden=true;bg.classList.add('on');
  $('st-ny').onclick=()=>{bg.classList.remove('on');res({})};
  $('st-har').onclick=()=>{$('st-val').hidden=true;$('st-in').hidden=false;setTimeout(()=>$('st-e').focus(),50)};
@@ -3071,13 +3097,21 @@ const startChoice=()=>new Promise(res=>{const bg=$('startbg');$('st-val').hidden
   finally{$('st-ok').disabled=false;$('st-ok').textContent='Logga in'}}});
 // spara inloggning: e-post och lösenord på den användare man redan är, så att id och listor behålls
 const drawAcc=()=>{const b=$('accBtn');if(!b)return;b.hidden=true;b.textContent=isAnon?'Spara inloggning':'Byt lösenord';const m=$('mer-acc');if(m)m.textContent=b.textContent;const mb=document.querySelector('#mersh [data-m=acc]');if(mb)mb.hidden=!sb;const ib=document.querySelector('#mersh [data-m=inv]');if(ib)ib.hidden=mode!=='db'};
-$('accBtn').onclick=async()=>{if(!sb)return;let email='';try{const{data}=await sb.auth.getUser();const u=data&&data.user;email=u&&u.email||'';isAnon=!email}catch(e){}
+const accForsta=on=>{$('acc').classList.toggle('forsta',on);$('acc-x').hidden=on};
+$('accBtn').onclick=async()=>{if(!sb)return;accForsta(false);let email='';try{const{data}=await sb.auth.getUser();const u=data&&data.user;email=u&&u.email||'';isAnon=!email}catch(e){}
  $('acc-t').textContent=isAnon?'Spara inloggning':'Byt lösenord';
  $('acc-p0').textContent=isAnon?'Då kan du logga in igen om du byter telefon eller tar bort appen från hemskärmen, och har kvar dina listor.':'Du är inloggad som '+email+'.';
  $('acc-x').textContent='Avbryt';accPrompt=false;$('acc-ew').hidden=!isAnon;$('acc-e').value=email;$('acc-p').value='';$('acc-pl').textContent=isAnon?'Välj ett lösenord':'Nytt lösenord';$('acc-fel').hidden=true;
  $('accbg').classList.add('on');setTimeout(()=>(isAnon?$('acc-e'):$('acc-p')).focus(),50)};
 let accPrompt=false,arrived=false;
 $('acc-x').onclick=()=>{$('accbg').classList.remove('on');if(accPrompt)lsSet('okd.accLater',String(Date.now()));accPrompt=false};
+// den som är ny sparar inloggning direkt efter namnet, innan hushållet skapas. Märket ligger kvar tills lösenordet är sparat,
+// så att den som stänger mitt i får steget igen. Den som var med innan saknar märket och får bara frågan nedan.
+const KRAV='okd.accKrav';let accDone=null;
+const accKrav=async()=>{let em='';try{const{data}=await sb.auth.getUser();em=data&&data.user&&data.user.email||''}catch(e){}
+ return new Promise(res=>{accDone=x=>{accDone=null;res(x)};accPrompt=false;accForsta(true);
+  $('acc-t').textContent='Spara dina listor';$('acc-p0').textContent='Med e-post och lösenord har du kvar dina listor om du byter telefon eller tar bort appen.';
+  $('acc-ew').hidden=false;$('acc-e').value=em;$('acc-p').value='';$('acc-pl').textContent='Välj ett lösenord';$('acc-fel').hidden=true;$('accbg').classList.add('on')})};
 // den som redan är inne utan inloggning får frågan när appen startar (Senare = fråga igen om tre dagar)
 const promptAcc=()=>{if(!isAnon||arrived||mode!=='db'||!hh||document.querySelector('.sheet-bg.on'))return;
  if(Date.now()-(+lsGet('okd.accLater')||0)<3*864e5)return;
@@ -3085,18 +3119,22 @@ const promptAcc=()=>{if(!isAnon||arrived||mode!=='db'||!hh||document.querySelect
   $('acc-p0').textContent='Spara en e-post och ett lösenord, så kan du logga in igen och ha kvar dina listor om du byter telefon eller tar bort appen från hemskärmen.'})};
 $('acc').onsubmit=async e=>{e.preventDefault();const em=$('acc-e').value.trim(),pw=$('acc-p').value,fel=$('acc-fel');fel.hidden=true;
  const bad=t=>{fel.textContent=t;fel.hidden=false};
- if(isAnon&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em))return bad('Skriv en e-postadress.');
+ if((isAnon||accDone)&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em))return bad('Skriv en e-postadress.');
  if(pw.length<8)return bad('Lösenordet behöver vara minst 8 tecken.');
  $('acc-ok').disabled=true;
  try{
-  if(isAnon){const r=await sb.auth.updateUser({email:em});
+  if(isAnon||accDone){const r=await sb.auth.updateUser({email:em});
+   // ny här men e-posten finns redan, t.ex. sparad i Safari före hemskärmen: logga in där i stället
+   if(accDone&&r.error&&(r.error.code==='email_exists'||/already/i.test(r.error.message||''))){const l=await sb.auth.signInWithPassword({email:em,password:pw});
+    if(l.error)return bad('Den e-posten har redan en inloggning. Skriv lösenordet du valde då, eller en annan e-post.');
+    lsSet(KRAV,null);accForsta(false);$('accbg').classList.remove('on');accDone('bytt');return}
    if(r.error)return bad(r.error.code==='email_exists'||/already/i.test(r.error.message||'')?'Den e-posten används redan. Välj en annan.':'Det gick inte att spara: '+(r.error.message||'okänt fel'));
    const u=r.data&&r.data.user;if(u&&!u.email)return bad('E-posten väntar på bekräftelse i Supabase. Stäng av "Confirm email" där och försök igen.')}
   const r2=await sb.auth.updateUser({password:pw});
   if(r2.error)return bad(/weak|short|characters/i.test(r2.error.message||'')?'Lösenordet är för enkelt. Välj ett längre.':'Det gick inte att spara lösenordet: '+(r2.error.message||'okänt fel'));
   try{await sb.auth.refreshSession()}catch(e){}
-  const was=isAnon;isAnon=false;accPrompt=false;drawAcc();$('accbg').classList.remove('on');
-  aiNote(was?'✓ Inloggningen är sparad. Välj Jag har redan listor om du behöver logga in igen.':'✓ Lösenordet är bytt.')}
+  const was=isAnon||!!accDone;isAnon=false;lsSet(KRAV,null);accPrompt=false;drawAcc();$('accbg').classList.remove('on');
+  aiNote(was?'✓ Inloggningen är sparad. Välj Jag har redan listor om du behöver logga in igen.':'✓ Lösenordet är bytt.');if(accDone){accForsta(false);accDone('sparad')}}
  finally{$('acc-ok').disabled=false}};
 
 // välkomst / inbjudan
@@ -3138,11 +3176,11 @@ const start0=async()=>{
  try{
   if(!sb)sb=window.supabase.createClient(CFG.url,CFG.key,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});
   let{data:{session}}=await sb.auth.getSession();
-  if(!session){clearTimeout(timer);arrived=true;const ch=await startChoice();if(ch.session)session=ch.session;else{const r=await sb.auth.signInAnonymously();if(r.error)throw r.error;session=r.data.session}}
+  if(!session){clearTimeout(timer);arrived=true;if(isIOS()&&!isStandalone())await homeFirst();const ch=await startChoice();if(ch.session){session=ch.session;lsSet(KRAV,null)}else{const r=await sb.auth.signInAnonymously();if(r.error)throw r.error;session=r.data.session;lsSet(KRAV,'1')}}
   isAnon=!session.user||session.user.is_anonymous!==false&&!session.user.email;drawAcc();
   if(booted&&meId&&session.user.id!==meId){/* annan användare än i cachen */}
   meId=session.user.id;
-  const standalone=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
+  const standalone=isStandalone();
   const urlCode=qs.get('hem'),urlName=standalone?qs.get('jag'):null;if(urlName&&!lsGet(NKEY))lsSet(NKEY,urlName.slice(0,40));
   const code=urlCode||lsGet(HKEY);
   // redan medlem?
@@ -3153,12 +3191,13 @@ const start0=async()=>{
   {const me0=hh&&(mine||[]).find(m=>m.households&&m.households.id===hh.id);if(me0&&me0.name&&!lsGet(NKEY))lsSet(NKEY,me0.name)}
   if(!hh){
    const nm=lsGet(NKEY);let w=nm?{name:nm,hname:''}:null;
-   if(code){if(!w)w=await welcome(true);const{data,error}=await sb.rpc('join_household',{hh_code:code,member_name:w.name});
+   if(!w)w=await welcome(!!code);
+   if(lsGet(KRAV)){clearTimeout(timer);if(await accKrav()==='bytt'){lsSet(NKEY,null);return start0()}}
+   if(code){const{data,error}=await sb.rpc('join_household',{hh_code:code,member_name:w.name});
     if(error&&!error.code)throw error;
     if(error){clearTimeout(timer);toast('Inbjudningslänken fungerar inte. Be om en ny länk.');lsSet(HKEY,null);w=await welcome(false);const r=await sb.rpc('create_household',{hh_name:w.hname,member_name:w.name});if(r.error)throw r.error;hh=r.data[0]}
     else hh=data[0];}
-   else{if(!w||!nm)w=await welcome(false);
-    if(w.code){const j=await sb.rpc('join_household',{hh_code:w.code,member_name:w.name});if(!j.error)hh=j.data[0];else toast('Länken fungerade inte, så du fick egna listor. Be om en ny länk.')}
+   else{if(w.code){const j=await sb.rpc('join_household',{hh_code:w.code,member_name:w.name});if(!j.error)hh=j.data[0];else toast('Länken fungerade inte, så du fick egna listor. Be om en ny länk.')}
     if(!hh){const{data,error}=await sb.rpc('create_household',{hh_name:w.hname,member_name:w.name});if(error)throw error;hh=data[0]}}
    lsSet(NKEY,w.name);
   }
@@ -3179,7 +3218,7 @@ if(/Android/i.test(navigator.userAgent)){
  const isOn=id=>$(id).classList.contains('on'),has=c=>document.body.classList.contains(c);
  // allt som går att backa ur just nu, det översta först
  const steps=()=>{const v=document.body.dataset.v,a=[];
-  for(const id in shut)if(isOn(id)){if($(id).classList.contains('kanbacka')){a.push(()=>$(id).querySelector('.shback').click());a.push(()=>{})}else a.push(()=>$(shut[id]).click())}
+  for(const id in shut)if(isOn(id)&&!(id==='accbg'&&accDone)){if($(id).classList.contains('kanbacka')){a.push(()=>$(id).querySelector('.shback').click());a.push(()=>{})}else a.push(()=>$(shut[id]).click())}
   if(isOn('ash-bg'))a.push(()=>$('ash').querySelector('[data-a=x]').click());
   if(isOn('startbg')&&!$('st-in').hidden)a.push(()=>$('st-back').click());
   if(window.KOST)a.push(...KOST.steg());
