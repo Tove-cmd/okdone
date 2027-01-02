@@ -697,7 +697,7 @@ body.madding nav.tabs{display:none}
 
 #mersh h5,#pers h5{padding-right:60px}
 .krets{margin:0 0 18px;padding:0 0 22px;border-bottom:2px solid var(--ink)}.krh{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 6px}.krh h6{margin:0;font-family:var(--h);font-weight:700;letter-spacing:-.035em;line-height:1.05;font-size:24px;overflow-wrap:anywhere}.krh .qlink{flex:none}.krets .btn.wide{margin-top:14px}.krets .irow .tom{color:var(--mute)}.krf{display:flex;gap:8px;margin:0 0 10px}.krf[hidden]{display:none}.krf input{flex:1;min-width:0}.krf .btn{min-height:52px;flex:none}.anv{margin:12px 0 16px}
-#solo{margin:0 0 24px}#solo .qlink{margin-top:10px}
+#solo{margin:0 0 24px}#solo .avd{margin-bottom:10px}#solo .sub{margin-top:0}.anv .lab{flex-basis:100%;margin:6px 0 0}#solo .qlink{margin-top:10px}
 .mersync{margin:14px 0 0;font-size:14px}
 .fargval{display:flex;gap:8px;margin:0 0 16px}
 .fargval button{flex:1;height:44px;min-height:0;padding:0;background:var(--c);border:3px solid transparent;border-radius:0}
@@ -1064,7 +1064,7 @@ body.radfalt.adding #lfast{visibility:hidden}
     </section>
     <section class="krets">
       <div class="krh"><h6>Andra</h6></div>
-      <p class="qp-in">Kompisar och andra som du delar enstaka listor med. De ser bara det du delar.</p>
+      <p class="qp-in">Kompisar och andra som du delar enstaka listor och tillfällen med. De ser bara det du delar.</p>
       <div id="an-l"></div>
       <button type="button" class="btn wide" id="pers-ab">Dela med någon ny</button>
     </section>
@@ -2119,16 +2119,17 @@ const shText=sh=>{const M=HM()||{},N=NM(),me=window.OKD_ME,namn=L=>[...new Set(L
  const o=namn(sh.filter(u=>u!==me&&N[u]));
  return o.length?'👥 '+o.slice(0,2).join(', ')+(o.length>2?' m.fl.':''):'🔒 Bara du'};
 const menuSh=id=>{const m=S.menus[id];return m&&Array.isArray(m.sh)?m.sh:null};
-const openShare=(id,menu)=>{clrBack();const M=HM()||{},me=window.OKD_ME,sh=menu?menuSh(id):shNu(id),ark=menu?[]:arkOf(id),g=!menu&&gast('lists',id),raw=(menu?menuSh(id):shOf(id))||[];
+const menuText=id=>{const t=shText(menuSh(id)||[]);return gast('menus',id)&&t.startsWith('🔒')?'👥 Delat med dig':t};
+const openShare=(id,menu)=>{clrBack();const M=HM()||{},me=window.OKD_ME,sh=menu?menuSh(id):shNu(id),ark=menu?[]:arkOf(id),g=gast(menu?'menus':'lists',id),raw=(menu?menuSh(id):shOf(id))||[];
  const ppl=Object.entries(M).filter(([u,n])=>n).sort((a,b)=>a[0]===me?-1:b[0]===me?1:a[1].localeCompare(b[1],'sv')),harArk=u=>ark.includes(u)?'<span class="was">Har arkiverat listan</span>':'';
  $('ssh-t').textContent='Vem ser '+(menu?S.menus[id].name:listName(id))+'?';$('ssh-n').hidden=g;$('ssh-n').textContent='De som inte är valda ser varken '+(menu?'tillfället eller rätterna i det.':'listan eller varorna i den.');
- $('ssh-ok').hidden=g;$('ssh-x').textContent=g?'Stäng':'Avbryt';$('ssh-bj').hidden=g||menu||!delaOn;$('ssh-bj').textContent='Bjud in någon utanför '+fam();
+ $('ssh-ok').hidden=g;$('ssh-x').textContent=g?'Stäng':'Avbryt';$('ssh-bj').hidden=g||!delaOn;$('ssh-bj').textContent='Bjud in någon utanför '+fam();
  $('ssh-bf').hidden=g||Object.keys(M).length>1||mode!=='db';$('ssh-bf').textContent='Bjud in till '+fam();
  if(g){const n=[...new Set((sh||[]).filter(u=>u!==me&&NM()[u]).map(u=>NM()[u]))];
-  $('ssh-l').innerHTML=`<p class="qp-in">${n.length?'Du och '+esc(och(n))+'. ':''}Listan kommer från någon utanför ${esc(fam())}. De som har listan väljer vem som ser den. Vill du inte ha den kvar kan du arkivera den.</p>`}
+  $('ssh-l').innerHTML=`<p class="qp-in">${n.length?'Du och '+esc(och(n))+'. ':''}${menu?'Tillfället kommer från någon utanför '+esc(fam())+'. De som har det väljer vem som ser det. Vill du inte ha det kvar kan du ändra tillfället och välja Ta bort för mig.':'Listan kommer från någon utanför '+esc(fam())+'. De som har listan väljer vem som ser den. Vill du inte ha den kvar kan du arkivera den.'}</p>`}
  else{
  // de andra: egna kontakter går att välja, sådana som någon annan i familjen har bjudit in visas bara
- const ut=menu?[]:[...andraMina(),...Object.entries(andra).filter(([u,p])=>!p.mine&&!M[u]&&raw.includes(u)).map(([u,p])=>[u,p.n||'Utan namn',1])];
+ const ut=[...andraMina(),...Object.entries(andra).filter(([u,p])=>!p.mine&&!M[u]&&raw.includes(u)).map(([u,p])=>[u,p.n||'Utan namn',1])];
  $('ssh-l').innerHTML=(Object.keys(M).length>1?`<div class="lab">${esc(Fam())}</div><label class="irow"><input type="checkbox" id="ssh-all"${shAll(sh)?' checked':''}><span class="it">Alla i ${esc(fam())}<span class="was">Bara de som är med nu</span></span></label>`:'')+
   ppl.map(([u,n])=>`<label class="irow${u===me?' me':''}"><input type="checkbox" data-u="${esc(u)}"${u===me?' checked disabled':(!sh||sh.includes(u))?' checked':''}><span class="it">${esc(n)}${u===me?' (du)':''}${harArk(u)}</span></label>`).join('')+
   (ut.length?'<div class="lab">Andra</div>'+ut.map(([u,n,l])=>`<label class="irow"><input type="checkbox" ${l?'disabled':`data-o="${esc(u)}"`}${(sh||[]).includes(u)?' checked':''}><span class="it">${esc(n)}${l?'<span class="was">Inbjuden av någon annan i ${esc(fam())}</span>':''}${harArk(u)}</span></label>`).join(''):'')}
@@ -2136,7 +2137,7 @@ const openShare=(id,menu)=>{clrBack();const M=HM()||{},me=window.OKD_ME,sh=menu?
  if(al)al.onchange=sync;sync();
  $('ssh').dataset.l=id;$('ssh').dataset.k=menu?'menu':'';$('ssh-bg').classList.add('on')};
 $('ssh-x').onclick=()=>$('ssh-bg').classList.remove('on');
-const saveShare=tyst=>{const id=$('ssh').dataset.l,me=window.OKD_ME,M=HM()||{},menu=$('ssh').dataset.k==='menu';$('ssh-bg').classList.remove('on');if(menu&&!S.menus[id]||!menu&&gast('lists',id))return;
+const saveShare=tyst=>{const id=$('ssh').dataset.l,me=window.OKD_ME,M=HM()||{},menu=$('ssh').dataset.k==='menu';$('ssh-bg').classList.remove('on');if(menu&&!S.menus[id]||gast(menu?'menus':'lists',id))return;
  const l=menu?{...S.menus[id]}:{...(S.lists[id]||{name:listName(id),at:id==='main'?0:Date.now(),type:listType(id)})};
  const shWas=menu?null:shNu(id),delad=!menu&&isShared(id),val=k=>[...$('ssh-l').querySelectorAll('[data-'+k+']:checked')].map(c=>c.dataset[k]);
  // id som inte gick att välja i rutan (t.ex. någon som en annan i familjen har bjudit in) får vara kvar
@@ -2147,7 +2148,7 @@ const saveShare=tyst=>{const id=$('ssh').dataset.l,me=window.OKD_ME,M=HM()||{},m
  write(menu?'menus':'lists',id,delad||nyDelad?logShare(l,shWas,l.sh):l);render();if(!tyst)toast(shText(l.sh).replace(/^\S+ /,'Nu ser: '))};
 $('ssh').onsubmit=e=>{e.preventDefault();saveShare()};
 $('ssh-bf').onclick=()=>{$('ssh-bg').classList.remove('on');openInvite('fam')};
-$('ssh-bj').onclick=()=>{const id=$('ssh').dataset.l;saveShare(true);bjudIn('lists',id)};
+$('ssh-bj').onclick=()=>{const id=$('ssh').dataset.l,menu=$('ssh').dataset.k==='menu';saveShare(true);bjudIn(menu?'menus':'lists',id)};
 $('lshare').onclick=()=>openShare(curList);
 // rätta varor och egna matvaror som sorterades fel av den gamla ordslutsregeln (t.ex. Ruccola under Dryck)
 const RENAME={'skalad ströbröd':'Ströbröd'};const repaired=new Set();let repT=null;
@@ -2157,12 +2158,12 @@ const ensureLook=()=>{const used=[];for(const[id]of allLists()){const l=S.lists[
   if(l.c!=null&&symOK(l.s)){used.push(l.c);continue}if(repaired.has('look'+id)){used.push(listCol(id));continue}repaired.add('look'+id);
   const base=l,c=base.c!=null?base.c:nyFarg(used);used.push(c);
   write('lists',id,{...base,c,s:symOK(base.s)?base.s:(OK.gissa(base.name||'')||TSYM[base.type||'mat']),e:base.e||0})}
- const mu=[];for(const m of menuList()){if(m.c!=null&&symOK(m.s)){mu.push(m.c);continue}if(repaired.has('look'+m.id)){mu.push(menuCol(m.id));continue}repaired.add('look'+m.id);
+ const mu=[];for(const m of menuList()){if(gast('menus',m.id)||m.c!=null&&symOK(m.s)){mu.push(m.c);continue}if(repaired.has('look'+m.id)){mu.push(menuCol(m.id));continue}repaired.add('look'+m.id);
   const{id,...d}=m,c=d.c!=null?d.c:nyFarg(mu.length?mu:[2]);mu.push(c);write('menus',id,{...d,c,s:symOK(d.s)?d.s:(OK.gissa(d.name||'')||'gryta'),e:d.e||0})}};
 const repairCats=()=>{if(mode!=='db'&&mode!=='local')return;if(window.OKS)ensureLook();
  {const m=S.lists.main;if(m&&m.x&&!mainGone()){const{x,...r}=m;write('lists','main',r)}}
  // det som hör till en annan familj rättas där, inte här
- const S0=S;{const S={...S0,items:Object.fromEntries(Object.entries(S0.items).filter(([id])=>!gast('items',id)))};
+ const S0=S;{const S={...S0,items:Object.fromEntries(Object.entries(S0.items).filter(([id])=>!gast('items',id))),dishes:Object.fromEntries(Object.entries(S0.dishes||{}).filter(([id])=>!gast('dishes',id)))};
  // felaktiga namn som hamnat i hushållets data rättas en gång (namn → rätt namn)
  for(const[id,f]of Object.entries(S.foods))if(f.name&&RENAME[norm(f.name)]&&!repaired.has('rn'+id)){repaired.add('rn'+id);const to=RENAME[norm(f.name)],dup=Object.entries(S.foods).some(([k,g])=>k!==id&&g.name&&norm(g.name)===norm(to));write('foods',id,dup?null:{...f,name:to})}
  for(const[id,it]of Object.entries(S.items))if(it.name&&RENAME[norm(it.name)]&&!repaired.has('rn'+id)){repaired.add('rn'+id);write('items',id,{...it,name:RENAME[norm(it.name)]})}
@@ -2192,11 +2193,12 @@ let menuTarget=null;try{menuTarget=localStorage.getItem('okdone.menyl')}catch(e)
 // tillfällen (menyer): varje rätt hör till ett tillfälle, t.ex. Julafton
 let curMenu=null;try{curMenu=localStorage.getItem('okdone.meny')}catch(e){}
 const menuList=()=>Object.entries(S.menus||{}).map(([id,m])=>({id,...m})).sort((a,b)=>(a.at||0)-(b.at||0));
+const menu0=()=>(menuList().find(m=>!gast('menus',m.id))||{}).id;
 const fixMenu=()=>{const ms=menuList();if(!ms.some(m=>m.id===curMenu))curMenu=ms.length?ms[ms.length-1].id:null;return curMenu};
 const setMenu=id=>{curMenu=id;try{localStorage.setItem('okdone.meny',id)}catch(e){}renderMenu()};
 let mEdit=null;
-const openMenuSheet=id=>{mEdit=id||null;const m=id&&S.menus[id];$('msh-t').textContent=m?'Ändra tillfälle':'Nytt tillfälle';$('msh-n').value=m?m.name:'';$('msh-w').value=m&&m.when||'';$('msh-del').hidden=!m;$('msh-bg').classList.add('on');setTimeout(()=>$('msh-n').focus(),50)};
-const dishList=()=>{const mid=fixMenu();return Object.entries(S.dishes||{}).map(([id,d])=>({id,...d})).filter(d=>mid&&(d.m===mid||(!d.m||!S.menus[d.m])&&mid===menuList()[0].id)).sort((a,b)=>(a.at||0)-(b.at||0))};
+const openMenuSheet=id=>{mEdit=id||null;const m=id&&S.menus[id];$('msh-t').textContent=m?'Ändra tillfälle':'Nytt tillfälle';$('msh-n').value=m?m.name:'';$('msh-w').value=m&&m.when||'';$('msh-del').hidden=!m;$('msh-del').textContent=id&&gast('menus',id)?'Ta bort för mig':'Ta bort tillfället';$('msh-bg').classList.add('on');setTimeout(()=>$('msh-n').focus(),50)};
+const dishList=()=>{const mid=fixMenu();return Object.entries(S.dishes||{}).map(([id,d])=>({id,...d})).filter(d=>mid&&(d.m===mid||(!d.m||!S.menus[d.m])&&mid===menu0())).sort((a,b)=>(a.at||0)-(b.at||0))};
 const mTarget=()=>{const L=buyLists(),mm=curMenu&&S.menus[curMenu];return(mm&&L.find(([id])=>id===mm.l)||L.find(([id])=>id===menuTarget)||L.find(([id])=>id===matTarget())||L[0]||['main'])[0]};
 let iEdit=null; // {id, name}: ingrediensen vars mängd visas
 const iqHtml=(d,g)=>{const u=g.unit||'st',q=g.qty||1,du=defUnit(g.name,g.c);
@@ -2204,20 +2206,20 @@ const iqHtml=(d,g)=>{const u=g.unit||'st',q=g.qty||1,du=defUnit(g.name,g.c);
  return `<div class="iq" data-iqd="${esc(d.id)}" data-iqn="${esc(g.name)}">${opts.map(([v,uu])=>`<button type="button" data-iqv="${v}" data-iqu="${uu}" aria-pressed="${v===q&&uu===u}">${esc(fmt(v,uu))}</button>`).join('')}
   <span class="iqs"><button type="button" data-iqstep="-1" aria-label="Mindre">−</button><output>${esc(fmt(q,u))}</output><button type="button" data-iqstep="1" aria-label="Mer">+</button></span>
   <span class="iqu">${unitKeys('mat').map(x=>`<button type="button" data-iqunit="${x}" aria-pressed="${x===u}">${x}</button>`).join('')}</span><button type="button" class="iqok" data-iqok>Klar</button></div>`};
-const ingHtml=(d,g,k)=>{const sm=d.sent?sentMap(d):null,sk=sm&&(sm.has(norm(g.name))?sm.get(norm(g.name))!==(g.qty||1)+' '+(g.unit||'st')?'ändrad':'':'ny');const gg=g.e?{e:g.e,col:g.col,c:g.c}:guessFor('mat',g.name);return `<div class="ing"><span class="e" style="background:${hex(gg.col)}">${esc(gg.e||'🛒')}</span><span class="n">${esc(g.name)}${sk?`<span class="newb">${sk}</span>`:''}</span><button type="button" class="q${(g.unit||'st')==='st'&&(g.qty||1)===1?' one':''}" data-iq="${esc(d.id)}" data-iqn="${esc(g.name)}" aria-label="Mängd för ${esc(g.name)}">${esc(fmt(g.qty||1,g.unit||'st'))}</button>${nameSym(g.name,g.c||(g.e?null:gg.c),32)}<button type="button" data-irm="${esc(d.id)}:${k}" aria-label="Ta bort ${esc(g.name)}">×</button></div>${iEdit&&iEdit.id===d.id&&norm(iEdit.name)===norm(g.name)?iqHtml(d,g):''}`};
+const ingHtml=(d,g,k)=>{const sm=d.sent&&sentOk(d.sent.l)?sentMap(d):null,sk=sm&&(sm.has(norm(g.name))?sm.get(norm(g.name))!==(g.qty||1)+' '+(g.unit||'st')?'ändrad':'':'ny');const gg=g.e?{e:g.e,col:g.col,c:g.c}:guessFor('mat',g.name);return `<div class="ing"><span class="e" style="background:${hex(gg.col)}">${esc(gg.e||'🛒')}</span><span class="n">${esc(g.name)}${sk?`<span class="newb">${sk}</span>`:''}</span><button type="button" class="q${(g.unit||'st')==='st'&&(g.qty||1)===1?' one':''}" data-iq="${esc(d.id)}" data-iqn="${esc(g.name)}" aria-label="Mängd för ${esc(g.name)}">${esc(fmt(g.qty||1,g.unit||'st'))}</button>${nameSym(g.name,g.c||(g.e?null:gg.c),32)}<button type="button" data-irm="${esc(d.id)}:${k}" aria-label="Ta bort ${esc(g.name)}">×</button></div>${iEdit&&iEdit.id===d.id&&norm(iEdit.name)===norm(g.name)?iqHtml(d,g):''}`};
 const renderMenu=()=>{if(!$('dishes'))return;const ae=document.activeElement,keep=ae&&ae.closest&&ae.closest('[data-ingf]')?{id:ae.closest('[data-ingf]').dataset.ingf,v:ae.value,a:ae.selectionStart,b:ae.selectionEnd}:null;try{renderMenu0()}finally{if(keep){const f=document.querySelector(`[data-ingf="${CSS.escape(keep.id)}"] input`);if(f){f.value=keep.v;f.focus();try{f.setSelectionRange(keep.a,keep.b)}catch(e){}}}}};
 let mPick=false,menuOpenId=null;
 const openMenu=id=>{menuOpenId=id;mPick=false;if(id)setMenu(id);else renderMenu();paintBody();const p=document.querySelector('.pane.meny');if(p)p.scrollTop=0};
 const renderMenu0=()=>{const ms=menuList(),MN=nyans(ms.map(m=>menuCol(m.id)));if(menuOpenId&&!S.menus[menuOpenId])menuOpenId=null;
  document.querySelector('.pane.meny').classList.toggle('mov',!menuOpenId);
  if(!menuOpenId){$('mfast').hidden=true;$('maddw').hidden=true;$('dishes').innerHTML='';$('mall').innerHTML='';
-  $('mhead').innerHTML=`<div class="toppen k0"><div class="w"><h1>Meny</h1><p class="tsub">Samla rätterna och lägg varorna i en inköpslista.</p></div></div>`+ms.map((m,mi)=>{const n=Object.values(S.dishes||{}).filter(d=>d.m===m.id||(!d.m||!S.menus[d.m])&&m.id===ms[0].id).length;return `<button type="button" class="band k" style="${kstN(menuCol(m.id),MN[mi])}" data-mopen="${esc(m.id)}"><span class="w"><span><b class="h2${lng(m.name)}">${esc(m.name)}</b><small>${n} ${n===1?'rätt':'rätter'}${m.when?' · '+esc(m.when):''}</small></span>${symSvg(menuSym(m))}</span></button>`}).join('')+`<button type="button" class="band liten tyst" data-newmenu><span class="w"><span><b class="h2">Nytt tillfälle</b></span><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg></span></button>`;return}
+  $('mhead').innerHTML=`<div class="toppen k0"><div class="w"><h1>Meny</h1><p class="tsub">Samla rätterna och lägg varorna i en inköpslista.</p></div></div>`+ms.map((m,mi)=>{const n=Object.values(S.dishes||{}).filter(d=>d.m===m.id||(!d.m||!S.menus[d.m])&&m.id===menu0()).length;return `<button type="button" class="band k" style="${kstN(menuCol(m.id),MN[mi])}" data-mopen="${esc(m.id)}"><span class="w"><span><b class="h2${lng(m.name)}">${esc(m.name)}</b><small>${n} ${n===1?'rätt':'rätter'}${m.when?' · '+esc(m.when):''}${gast('menus',m.id)?' · '+esc(menuText(m.id).replace(/^\S+ /,'')):''}</small></span>${symSvg(menuSym(m))}</span></button>`}).join('')+`<button type="button" class="band liten tyst" data-newmenu><span class="w"><span><b class="h2">Nytt tillfälle</b></span><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg></span></button>`;return}
  $('mfast').hidden=false;
  const ds=dishList(),t=mTarget(),cm=curMenu&&S.menus[curMenu];$('mmini').textContent=cm?cm.name:'';$('maddln').textContent=cm?cm.name:'';
  $('mmore').hidden=!ms.length;
  $('mhead').innerHTML=ms.length?`<div class="huvud k" style="${kst(menuCol(curMenu))}"><div class="w"><h1 class="${lng(cm.name).trim()}" id="mrub"><button type="button" class="lname" data-mpick aria-expanded="${mPick}">${esc(cm.name)}<svg class="i lch" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg></button></h1>
   ${mPick?`<div class="lpick">${ms.map(m=>`<button type="button" data-menu="${esc(m.id)}" aria-pressed="${m.id===curMenu}">${esc(m.name)}${m.id===curMenu?'<span class="ck">✓</span>':''}</button>`).join('')}<button type="button" class="new" data-newmenu>+ Nytt tillfälle</button></div>`:''}
-  <div class="under"><p class="lmeta">${ds.length+(ds.length===1?' rätt':' rätter')}${cm.when?'<br>'+esc(cm.when):''}${shareOn()?`<br>${esc(shText(menuSh(cm.id||curMenu)).replace(/^\S+ /,''))} <button type="button" class="shl" data-mshare>Dela</button>`:''}</p><button type="button" class="symknapp" data-msym aria-label="Byt symbol">${symSvg(menuSym(cm))}</button></div></div></div>
+  <div class="under"><p class="lmeta">${ds.length+(ds.length===1?' rätt':' rätter')}${cm.when?'<br>'+esc(cm.when):''}${shareOn()?`<br>${esc(menuText(curMenu).replace(/^\S+ /,''))} <button type="button" class="shl" data-mshare>Dela</button>`:''}</p><button type="button" class="symknapp" data-msym aria-label="Byt symbol">${symSvg(menuSym(cm))}</button></div></div></div>
   <div class="w"><div class="verk"><span class="vart">Hamnar i <b>${esc(listName(t))}</b></span>${ds.length>1?`<button type="button" class="lank" data-foldall>${ds.every(d=>folded.has(d.id))?'Fäll ut alla':'Fäll ihop alla'}</button>`:''}</div></div>`
   :`<p class="sub">Skapa ett tillfälle, t.ex. Julafton eller Nyår. Lägg sedan in rätterna och vad varje rätt behöver, och skicka allt till en inköpslista.</p><div class="acts" style="justify-content:flex-start"><button type="button" class="btn pri" data-newmenu>+ Nytt tillfälle</button></div>`;
  $('maddw').hidden=false;
@@ -2232,7 +2234,7 @@ const renderMenu0=()=>{const ms=menuList(),MN=nyans(ms.map(m=>menuCol(m.id)));if
   :`<div class="empty">Inga rätter för ${esc(cm.name)} än.<br>Tryck på plus och skriv en rätt eller klistra in en receptlänk.</div>`;
  const L=buyLists(),unsent=ds.filter(d=>(d.items||[]).length&&(!d.sent||d.sent.sig!==dishSig(d)||d.sent.l!==t));
  $('mall').innerHTML=ds.some(d=>(d.items||[]).length)?`<div class="mtarget"><span>Skicka till</span>${L.map(([id,l])=>`<button type="button" data-mt="${esc(id)}" aria-pressed="${id===t}">${esc(l.name)}</button>`).join('')}${L.some(([,l])=>norm(l.name)===norm(cm.name))?'':`<button type="button" data-mtnew>+ Ny lista "${esc(cm.name)}"</button>`}</div>
-  <div class="acts"><button type="button" class="btn pri" data-sendall>${unsent.length?(unsent.some(d=>d.sent)?`Uppdatera ${esc(listName(t))} (${unsent.length} ${unsent.length===1?'rätt':'rätter'})`:`Lägg ${unsent.length===ds.filter(d=>(d.items||[]).length).length?'alla rätter':unsent.length+' rätter'} i ${esc(listName(t))}`):'Allt finns i listan ✓'}</button></div>`:'';
+  <div class="acts"><button type="button" class="btn pri" data-sendall>${unsent.length?(unsent.some(d=>d.sent&&sentOk(d.sent.l))?`Uppdatera ${esc(listName(t))} (${unsent.length} ${unsent.length===1?'rätt':'rätter'})`:`Lägg ${unsent.length===ds.filter(d=>(d.items||[]).length).length?'alla rätter':unsent.length+' rätter'} i ${esc(listName(t))}`):'Allt finns i listan ✓'}</button></div>`:'';
 };
 const addDish=name=>{name=cap(String(name).trim());if(!name||!fixMenu())return;write('dishes',uid(),{name,items:[],at:Date.now(),by:meId||'',m:curMenu})};
 const addIngs=(id,str,src)=>{const d=S.dishes[id];if(!d)return[];const its=(d.items||[]).map(x=>({...x})),done=[];
@@ -2341,9 +2343,13 @@ $('msh-x').onclick=()=>$('msh-bg').classList.remove('on');
 $('msh-bg').onclick=e=>{if(e.target.id==='msh-bg')$('msh-bg').classList.remove('on')};
 $('msh').onsubmit=e=>{e.preventDefault();const n=cap($('msh-n').value.trim());if(!n){$('msh-n').focus();return}$('msh-bg').classList.remove('on');
  if(mEdit&&S.menus[mEdit]){const m0=S.menus[mEdit];write('menus',mEdit,{...m0,name:n,when:$('msh-w').value.trim(),...(m0.e?{}:{s:OK.gissa(n)||'gryta'})})}
- else{const id=uid(),first=!menuList().length;write('menus',id,{name:n,...(shareOn()?{sh:[window.OKD_ME]}:{}),when:$('msh-w').value.trim(),at:Date.now(),by:meId||'',s:OK.gissa(n)||'gryta',e:0,c:nyFarg(menuList().map(m=>menuCol(m.id)))});
+ else{const id=uid(),first=!menu0();write('menus',id,{name:n,...(shareOn()?{sh:[window.OKD_ME]}:{}),when:$('msh-w').value.trim(),at:Date.now(),by:meId||'',s:OK.gissa(n)||'gryta',e:0,c:nyFarg(menuList().map(m=>menuCol(m.id)))});
   if(first)Object.entries(S.dishes).forEach(([did,d])=>{if(!d.m||!S.menus[d.m])write('dishes',did,{...d,m:id})});menuOpenId=id;setMenu(id);paintBody();setTimeout(()=>menuPlus(),50)}};
-$('msh-del').onclick=()=>{const id=mEdit,m=S.menus[id];$('msh-bg').classList.remove('on');if(!m)return;const ds=Object.entries(S.dishes).filter(([,d])=>d.m===id);
+$('msh-del').onclick=async()=>{const id=mEdit,m=S.menus[id];
+ if(m&&gast('menus',id)){const b=$('msh-del');if(b.textContent!=='Säker?'){b.textContent='Säker?';return}
+  const r=await sb.rpc('lamna_delning',{hem:hemNu('menus/'+id),sort:'menus',dok:id});if(r.error)return toast('Det gick inte att ta bort. Försök igen.');
+  $('msh-bg').classList.remove('on');curMenu=null;try{await fetchAll()}catch(e){}return toast(m.name+' är borttaget för dig.')}
+ $('msh-bg').classList.remove('on');if(!m)return;const ds=Object.entries(S.dishes).filter(([,d])=>d.m===id);
  write('menus',id,null);ds.forEach(([did])=>write('dishes',did,null));curMenu=null;renderMenu();
  toast(m.name+' borttaget.',()=>{write('menus',id,m);ds.forEach(([did,d])=>write('dishes',did,d));setMenu(id)})};
 $('maddf').onsubmit=e=>{e.preventDefault();const v=$('madd').value.trim(),u=v.match(/^(https?:\/\/\S+)$/i)||v.match(/(https?:\/\/[^\s]+)/i);if(u&&/^https?:\/\//i.test(v)){$('madd').value='';closeMadd();openRec(u[1])}else if(v){addDish(v);closeMadd()}else closeMadd()};
@@ -3070,14 +3076,25 @@ const inOut=k=>!!outbox[k];
 // Varje rad sparas i den familj där listan eller kostnadsgruppen finns (HEM). Där heter grundlistan också 'main', så den får ett eget id här.
 const locId=(h,col,id)=>h!==hh.id&&col==='lists'&&id==='main'?'main@'+h:id;
 const remId=(col,id)=>col==='lists'&&id.startsWith('main@')?'main':id;
+// Listan man skickar rätter till är personlig för en gäst: den ligger i gl (tillfället) och gs (rätten) under gästens id,
+// så att varken listan som familjen valt eller vad den redan har skickat ändras. og = familjens eget värde.
+const lIn=(h,l)=>l==='main'?'main@'+h:l==='main@'+hh.id?'main':l,lUt=(h,l)=>l==='main'?'main@'+hh.id:l==='main@'+h?'main':l;
+const minLista=l=>!!l&&(l==='main'||!!S.lists[l])&&hemNu('lists/'+l)===hh.id;
+const gIn=(h,d,f,g,byt)=>{const v=d[g]&&d[g][meId]||d[f],{og,...r}=d;if(v!=null)r[f]=byt(v);if(d[f]!=null)r.og=d[f];return r};
+const gUt=(d,f,g,lista,byt)=>{const{og,...r}=d,o={...(r[g]||{})},v=r[f];delete o[meId];if(v!=null&&minLista(lista(v))){o[meId]=byt(v);if(og!=null)r[f]=og;else delete r[f]}else if(v!=null)r[f]=byt(v);
+ if(Object.keys(o).length)r[g]=o;else delete r[g];return r};
 const inData=(h,col,d)=>{if(h===hh.id||!d)return d;
+ if(col==='menus')return gIn(h,d,'l','gl',l=>lIn(h,l));
+ if(col==='dishes')return gIn(h,d,'sent','gs',x=>({...x,l:lIn(h,x.l)}));
  if(col==='items'&&(d.list||'main')==='main')return{...d,list:'main@'+h};
  if(col==='costs'&&(d.l==='main'||d.l==='main@'+hh.id))return{...d,l:d.l==='main'?'main@'+h:'main'};return d};
 const utData=(h,col,d)=>{if(h===hh.id||!d)return d;
+ if(col==='menus')return gUt(d,'l','gl',l=>l,l=>lUt(h,l));
+ if(col==='dishes')return gUt(d,'sent','gs',x=>x.l,x=>({...x,l:lUt(h,x.l)}));
  if(col==='items'&&d.list==='main@'+h)return{...d,list:'main'};
  if(col==='costs'&&(d.l==='main'||d.l==='main@'+h))return{...d,l:d.l==='main'?'main@'+hh.id:'main'};return d};
 const hemNu=k=>HEM[k]||hh.id,satHem=(k,h)=>{if(h&&h!==hh.id)HEM[k]=h;else delete HEM[k]};
-const hemFor=(col,id,d)=>col==='items'?hemNu('lists/'+itemList(d)):col==='costs'?hemNu('pots/'+d.g):hemNu(col+'/'+id);
+const hemFor=(col,id,d)=>col==='items'?hemNu('lists/'+itemList(d)):col==='costs'?hemNu('pots/'+d.g):col==='dishes'?hemNu('menus/'+d.m):hemNu(col+'/'+id);
 // visas bara när något har väntat en stund, så att det inte blinkar till vid varje bock
 const drawPend=()=>{clearTimeout(pendT);const ks=Object.values(outbox),n=ks.length,old=ks.filter(e=>Date.now()-e.t>2500).length;
  document.querySelectorAll('.pendn').forEach(el=>{el.hidden=!old;el.innerHTML=old?`<i>⏳</i> ${n===1?'1 ändring väntar':n+' ändringar väntar'} på att sparas`:''});
@@ -3114,7 +3131,7 @@ const flush=async()=>{if(flushing||!sb||!hh||mode!=='db'||!meId)return;flushing=
     if(data===SKIP){if(outbox[k]===e){delete outbox[k];obSave();if(cur)S[e.col][e.id]=cur;else delete S[e.col][e.id];soon()}continue}}
    const rad={...nyckel,data:utData(h,e.col,data),updated_at:new Date().toISOString(),updated_by:meId};
    // en lista eller grupp från en annan familj går bara att ändra, inte skapa
-   let r=!data?await sb.from('docs').delete().match(nyckel):h!==hh.id&&(e.col==='lists'||e.col==='pots')?await sb.from('docs').update(rad).match(nyckel).select('id'):await sb.from('docs').upsert(rad);
+   let r=!data?await sb.from('docs').delete().match(nyckel):h!==hh.id&&['lists','pots','menus'].includes(e.col)?await sb.from('docs').update(rad).match(nyckel).select('id'):await sb.from('docs').upsert(rad);
    if(!r.error&&data&&Array.isArray(r.data)&&!r.data.length)r={status:403,error:{code:'42501'}};
    for(const x of e.d||[])if(!r.error)r=await sb.from('docs').delete().match({...nyckel,household_id:x});
    if(r.error){if(netErr(r)){e.n++;obSave();throw r}drop(k,r);continue}
@@ -3128,7 +3145,7 @@ const flush=async()=>{if(flushing||!sb||!hh||mode!=='db'||!meId)return;flushing=
 db={doc:k=>{const[col,id]=k.split('/');return{set:(d,o)=>{pushDoc(col,id,d,o);return Promise.resolve()},delete:o=>{pushDoc(col,id,null,o);return Promise.resolve()}}}};
 addEventListener('online',()=>{if(mode==='db'&&hh){backoff=0;flushSoon(0);if(sb&&(!chan||chan.state!=='joined')&&meId&&!offStart)subscribe();if(offStart)start()}});
 
-const GCOL=['lists','items','pots','costs'];
+const GCOL=['lists','items','pots','costs','menus','dishes'];
 const applyRow=(col,id0,d0,h)=>{if(!S[col]||h!==hh.id&&!GCOL.includes(col))return;const id=locId(h,col,id0),k=col+'/'+id,data=inData(h,col,d0);if(inOut(k))return;
  if(data){S[col][id]=data;satHem(k,h)}else{if(hemNu(k)!==h)return;delete S[col][id];delete HEM[k]}saveCache()};
 let rT=null;const soon=()=>{clearTimeout(rT);rT=setTimeout(render,30)};
@@ -3262,12 +3279,12 @@ $('inv').onsubmit=e=>{e.preventDefault();$('invbg').classList.remove('on')};
 // Att byta familjens namn kräver funktionen familjenamn i databasen. Saknas den syns inte knappen.
 const famNamn=async nytt=>{const r=await sb.rpc('familjenamn',{hem:hh.id,nytt:nytt||null});if(r.error||!r.data)return false;
  hh.name=r.data;lsSet('okd.hh',JSON.stringify({id:hh.id,code:hh.code,name:hh.name}));return true};
-const listorMed=u=>Object.keys(S.lists).filter(id=>!arkMe(id)&&(shOf(id)||[]).includes(u)).map(listName);
+const listorMed=u=>Object.keys(S.lists).filter(id=>!arkMe(id)&&(shOf(id)||[]).includes(u)).map(listName).concat(Object.keys(S.menus).filter(id=>(menuSh(id)||[]).includes(u)).map(id=>S.menus[id].name));
 const drawPers=()=>{const L=Object.entries(members).filter(([u,n])=>n).sort((a,b)=>a[0]===meId?-1:b[0]===meId?1:a[1].localeCompare(b[1],'sv')),en=L.length<2,A=andraMina();
  $('pers-fn').textContent=Fam();$('pers-fb').textContent='Bjud in till '+fam();
  $('pers-fp').textContent=en?'Bara du än så länge. Bjud in dem du delar det mesta med.':'Ni som delar det mesta. En lista kan delas med alla här på en gång.';
  $('pers-fl').innerHTML=L.map(([u,n])=>`<div class="irow"><span class="it">${esc(n)}${u===meId?' (du)':''}</span>${u===meId?'<button type="button" class="qlink" data-jag>Ändra</button>':''}</div>`).join('');
- $('an-l').innerHTML=A.length?A.map(([u,n])=>{const l=listorMed(u);return `<div class="irow"><span class="it">${esc(n)}<span class="was">${l.length?esc(l.join(', ')):'Ingen delad lista just nu'}</span></span><button type="button" class="qlink" data-bort="${esc(u)}">Ta bort</button></div>`}).join(''):'<div class="irow"><span class="it tom">Ingen än</span></div>';
+ $('an-l').innerHTML=A.length?A.map(([u,n])=>{const l=listorMed(u);return `<div class="irow"><span class="it">${esc(n)}<span class="was">${l.length?esc(l.join(', ')):'Inget delat just nu'}</span></span><button type="button" class="qlink" data-bort="${esc(u)}">Ta bort</button></div>`}).join(''):'<div class="irow"><span class="it tom">Ingen än</span></div>';
  $('an').hidden=!delaOn};
 const openPers=()=>{if(mode!=='db'||!hh)return;$('pers-ff').hidden=$('pers-jf').hidden=true;$('pers-fh').hidden=false;$('an-u').value='';drawPers();$('persbg').classList.add('on');
  famNamn().then(ok=>{$('pers-byt').hidden=!ok;if(ok)drawPers()}).catch(()=>{})};
@@ -3285,9 +3302,10 @@ $('pers-jf').onsubmit=async e=>{e.preventDefault();const n=$('pers-ji').value.tr
 $('pers-fb').onclick=()=>{$('persbg').classList.remove('on');openInvite('fam')};
 // utanför familjen delar man enstaka listor, så där börjar man med att välja lista
 $('pers-ab').onclick=()=>{$('persbg').classList.remove('on');if(!delaOn)return openInvite('kompis');
- const L=allLists().filter(([id])=>S.lists[id]&&!gast('lists',id)&&!arkMe(id));$('any-p').textContent=L.length?'Vilken lista vill du dela? Personen ser bara den.':'Du har ingen lista att dela än.';
- $('any-l').innerHTML=L.map(([id])=>`<button type="button" data-l="${esc(id)}">${esc(listName(id))}</button>`).join('');$('anbg').classList.add('on')};
-$('any-l').onclick=e=>{const b=e.target.closest('[data-l]');if(!b)return;$('anbg').classList.remove('on');bjudIn('lists',b.dataset.l)};
+ const L=allLists().filter(([id])=>S.lists[id]&&!gast('lists',id)&&!arkMe(id));MT=Object.keys(S.menus).filter(id=>!gast('menus',id)),knapp=(k,id,n)=>`<button type="button" data-k="${k}" data-l="${esc(id)}">${esc(n)}</button>`;
+ $('any-p').textContent=L.length||MT.length?'Vad vill du dela? Personen ser bara det du väljer.':'Du har ingen lista att dela än.';
+ $('any-l').innerHTML=(MT.length&&L.length?'<div class="lab">Listor</div>':'')+L.map(([id])=>knapp('lists',id,listName(id))).join('')+(MT.length?'<div class="lab">Tillfällen i Meny</div>'+MT.map(id=>knapp('menus',id,S.menus[id].name)).join(''):'');$('anbg').classList.add('on')};
+$('any-l').onclick=e=>{const b=e.target.closest('[data-l]');if(!b)return;$('anbg').classList.remove('on');bjudIn(b.dataset.k,b.dataset.l)};
 $('any-app').onclick=()=>{$('anbg').classList.remove('on');openInvite('kompis')};
 // den som är ensam får en påminnelse på startsidan om att familjen går att fylla på
 const drawSolo=()=>{$('solo').hidden=mode!=='db'||!hh||Object.keys(members).length!==1||!!lsGet('okd.solo');$('solo-t').textContent=Fam();$('solo-b').textContent='Bjud in till '+fam()};
@@ -3300,12 +3318,12 @@ $('inv-copy').onclick=async()=>{try{await navigator.clipboard.writeText(invUrl()
 // ---------- dela utanför familjen ----------
 let bjUrl='',bjNamn='';
 const bjudIn=async(col,id,person)=>{if(mode!=='db'||!hh||!delaOn)return toast('Det går inte att bjuda in just nu.');
- const k=col+'/'+id,nm=col==='lists'?listName(id):(S.pots[id]||{}).n||'';if(gast(col,id))return toast('Bara de som har '+(col==='lists'?'listan':'gruppen')+' kan bjuda in till den.');
+ const k=col+'/'+id,nm=col==='lists'?listName(id):col==='menus'?(S.menus[id]||{}).name||'':(S.pots[id]||{}).n||'';if(gast(col,id))return toast('Bara de som har '+({lists:'listan',menus:'tillfället'}[col]||'gruppen')+' kan bjuda in till den.');
  for(let i=0;i<25&&inOut(k);i++){flushSoon(0);await new Promise(r=>setTimeout(r,200))}
  const r=inOut(k)?{error:{}}:await sb.rpc('skapa_inbjudan',{hem:hh.id,sort:col,dok:id,person:person||null});
  if(r.error||!r.data)return toast('Länken gick inte att skapa. Försök igen när du har nät.');
  const u=new URL(location.href);u.search='';u.hash='';u.searchParams.set('bjud',r.data);bjUrl=u.toString();bjNamn=nm;
- $('bj-t').textContent='Bjud in till '+nm;$('bj-p').textContent='Den som öppnar länken ser bara '+nm+', inte din familj eller dina andra '+(col==='lists'?'listor':'grupper')+'.';
+ $('bj-t').textContent='Bjud in till '+nm;$('bj-p').textContent='Den som öppnar länken ser bara '+nm+', inte din familj eller dina andra '+({lists:'listor',menus:'tillfällen'}[col]||'grupper')+'.';
  $('bj-u').value=bjUrl;$('bj-share').hidden=!navigator.share;$('bjbg').classList.add('on')};
 $('bj').onsubmit=e=>{e.preventDefault();$('bjbg').classList.remove('on')};
 $('bj-share').onclick=()=>{navigator.share({title:'OK, done',text:'Jag vill dela '+bjNamn+' med dig i OK, done.',url:bjUrl}).catch(()=>{})};
@@ -3318,7 +3336,7 @@ const tagEmot=async kod=>{let r;try{r=await sb.rpc('ta_emot_inbjudan',{kod})}cat
  try{await loadAndra();await fetchAll()}catch(e){}
  const id=d.hem===hh.id?d.dok:locId(d.hem,d.sort,d.dok),finns=!!S[d.sort][id];
  if(!finns){toast('Du har inte kvar den. Be om en ny länk.');return false}
- if(d.sort==='lists'){if(arkMe(id))unark(id);setCur(id);go('list')}else if(window.KOST)KOST.oppna(id);
+ if(d.sort==='lists'){if(arkMe(id))unark(id);setCur(id);go('list')}else if(d.sort==='menus'){go('meny');openMenu(id)}else if(window.KOST)KOST.oppna(id);
  if(d.lage==='ny')toast((d.av||'Någon')+' delar '+d.namn+' med dig.');return true};
 $('an-x').onclick=()=>$('anbg').classList.remove('on');
 $('an-l').onclick=async e=>{const b=e.target.closest('[data-bort]');if(!b)return;const u=b.dataset.bort,n=(andra[u]||{}).n||'Personen';

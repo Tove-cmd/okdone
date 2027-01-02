@@ -1,4 +1,4 @@
--- Dela listor och kostnadsgrupper med personer utanför familjen (1 jan 2027).
+-- Dela listor, kostnadsgrupper och tillfällen i Meny med personer utanför familjen (2 jan 2027).
 -- Kör en gång i Supabase > SQL Editor > New query > Run.
 -- Inget raderas eller ändras i det som redan finns. Går att köra igen. Ingår även sist i schema.sql.
 begin;
@@ -10,17 +10,19 @@ create table if not exists public.contacts (
   at timestamptz not null default now(),
   primary key (a, b)
 );
--- En inbjudan gäller en person och en lista eller kostnadsgrupp (who = personen i gruppen som ska kopplas, om någon).
+-- En inbjudan gäller en person och en lista, en kostnadsgrupp eller ett tillfälle i Meny (who = personen i gruppen som ska kopplas, om någon).
 create table if not exists public.invites (
   code text primary key,
   household_id uuid not null,
-  col text not null check (col in ('lists', 'pots')),
+  col text not null,
   doc_id text not null,
   who text,
   inviter uuid not null references auth.users on delete cascade,
   at timestamptz not null default now(),
   used_by uuid references auth.users on delete cascade
 );
+alter table public.invites drop constraint if exists invites_col_check;
+alter table public.invites add constraint invites_col_check check (col in ('lists', 'pots', 'menus'));
 alter table public.contacts enable row level security;
 alter table public.invites enable row level security; -- inga regler: nås bara via funktionerna nedan
 drop policy if exists "contacts read" on public.contacts;
@@ -34,13 +36,15 @@ language sql stable security definer set search_path = public as $$
   select not is_member(h) and exists (
     select 1 from contacts c join members m on m.user_id = c.b where c.a = auth.uid() and m.household_id = h);
 $$;
--- En gäst ser bara listor och grupper där gästens id står i "sh", och det som ligger i dem. Allt annat är stängt.
+-- En gäst ser bara listor, grupper och tillfällen där gästens id står i "sh", och det som ligger i dem. Allt annat är stängt.
 create or replace function public.guest_sees(h uuid, c text, d jsonb) returns boolean
 language sql stable security definer set search_path = public as $$
   select is_guest(h) and coalesce(case
-    when c in ('lists', 'pots') then jsonb_typeof(d->'sh') = 'array' and (d->'sh') ? auth.uid()::text
+    when c in ('lists', 'pots', 'menus') then jsonb_typeof(d->'sh') = 'array' and (d->'sh') ? auth.uid()::text
     when c = 'items' then (select jsonb_typeof(l.data->'sh') = 'array' and (l.data->'sh') ? auth.uid()::text
       from docs l where l.household_id = h and l.col = 'lists' and l.id = coalesce(d->>'list', 'main'))
+    when c = 'dishes' then (select jsonb_typeof(t.data->'sh') = 'array' and (t.data->'sh') ? auth.uid()::text
+      from docs t where t.household_id = h and t.col = 'menus' and t.id = d->>'m')
     when c in ('costs', 'receipts') then pot_open(h, d->>'g')
     else false end, false);
 $$;
@@ -60,13 +64,13 @@ $$;
 -- Gäster får ändra listan och lägga till, ändra och ta bort det som ligger i den, men inte skapa eller ta bort själva listan.
 drop policy if exists "docs insert" on public.docs;
 create policy "docs insert" on public.docs for insert to authenticated
-  with check (is_member(household_id) or (col in ('items', 'costs', 'receipts') and guest_sees(household_id, col, data)));
+  with check (is_member(household_id) or (col in ('items', 'dishes', 'costs', 'receipts') and guest_sees(household_id, col, data)));
 drop policy if exists "docs update" on public.docs;
 create policy "docs update" on public.docs for update to authenticated
   using (can_see(household_id, col, id, data)) with check (is_member(household_id) or guest_sees(household_id, col, data));
 drop policy if exists "docs delete" on public.docs;
 create policy "docs delete" on public.docs for delete to authenticated
-  using (can_see(household_id, col, id, data) and (is_member(household_id) or col in ('items', 'costs', 'receipts')));
+  using (can_see(household_id, col, id, data) and (is_member(household_id) or col in ('items', 'dishes', 'costs', 'receipts')));
 
 -- Bara familjen som har listan väljer vem som ser den, och ingen kan flytta en rad till en annan familj.
 -- Körs med användarens egna rättigheter (inte security definer), så att funktionerna nedan får ändra "sh".
@@ -77,7 +81,7 @@ begin
     if new.household_id <> old.household_id or new.col <> old.col or new.id <> old.id then
       raise exception 'raden kan inte flyttas' using errcode = '42501';
     end if;
-    if new.col in ('lists', 'pots') and not is_member(old.household_id) then
+    if new.col in ('lists', 'pots', 'menus') and not is_member(old.household_id) then
       new.data := new.data || jsonb_build_object('sh', old.data->'sh');
     end if;
   end if;
@@ -97,7 +101,7 @@ language sql stable security definer set search_path = public as $$
     select m.user_id, false from docs d
       cross join lateral jsonb_array_elements_text(case when jsonb_typeof(d.data->'sh') = 'array' then d.data->'sh' else '[]'::jsonb end) s
       join members m on m.user_id::text = s
-      where d.household_id in (select household_id from my) and d.col in ('lists', 'pots') and (d.data->'sh') ? auth.uid()::text
+      where d.household_id in (select household_id from my) and d.col in ('lists', 'pots', 'menus') and (d.data->'sh') ? auth.uid()::text
         and exists (select 1 from contacts c join members f on f.user_id = c.a where c.b = m.user_id and f.household_id = d.household_id)
   )
   select ut.u, (select m.name from members m where m.user_id = ut.u order by m.joined_at desc limit 1), bool_or(ut.mine),
@@ -111,7 +115,7 @@ create or replace function public.skapa_inbjudan(hem uuid, sort text, dok text, 
 language plpgsql security definer set search_path = public as $$
 declare k text;
 begin
-  if not is_member(hem) or sort not in ('lists', 'pots') or not exists (
+  if not is_member(hem) or sort not in ('lists', 'pots', 'menus') or not exists (
     select 1 from docs d where d.household_id = hem and d.col = sort and d.id = dok and can_see(hem, d.col, d.id, d.data)) then
     raise exception 'finns inte' using errcode = 'P0002';
   end if;
@@ -160,7 +164,7 @@ begin
     d.data := d.data || jsonb_build_object('log', coalesce(d.data->'log', '[]'::jsonb) || jsonb_build_array(jsonb_build_object(
       'i', 'b' || substr(kod, 1, 10), 't', floor(extract(epoch from now()) * 1000)::bigint, 'u', i.inviter, 'n', av, 'a', 'dela',
       'p', jsonb_build_array(me), 'm', '[]'::jsonb)));
-  else
+  elsif i.col = 'pots' then
     -- i en kostnadsgrupp kopplas kontot till rätt person: den som valts, annars samma namn, annars en ny
     w := case when jsonb_typeof(d.data->'w') = 'array' then d.data->'w' else '[]'::jsonb end;
     if not exists (select 1 from jsonb_array_elements(w) x where x->>'u' = me) then
@@ -193,14 +197,34 @@ begin
         from jsonb_array_elements(d.data->'w') with ordinality e(p, nr))) else '{}'::jsonb end
     from (select m.household_id, vem as ut from members m where m.user_id = me
           union select m.household_id, me from members m where m.user_id = vem) x
-    where d.household_id = x.household_id and d.col in ('lists', 'pots') and jsonb_typeof(d.data->'sh') = 'array'
+    where d.household_id = x.household_id and d.col in ('lists', 'pots', 'menus') and jsonb_typeof(d.data->'sh') = 'array'
       and (d.data->'sh') ? me::text and (d.data->'sh') ? vem::text
       and not exists (select 1 from members m where m.household_id = d.household_id and m.user_id = x.ut);
 end $$;
 
-revoke all on function public.personer(), public.skapa_inbjudan(uuid, text, text, text), public.visa_inbjudan(text),
+-- En gäst tar bort ett tillfälle för egen del. Familjen som har det behåller det.
+create or replace function public.lamna_delning(hem uuid, sort text, dok text) returns void
+language sql security definer set search_path = public as $$
+  update docs set data = data || jsonb_build_object('sh', (data->'sh') - auth.uid()::text)
+    where household_id = hem and col = sort and id = dok and col in ('lists', 'menus') and guest_sees(hem, col, data);
+$$;
+
+-- Familjens namn: alla i familjen kan läsa och ändra det (sidan Personer).
+create or replace function public.familjenamn(hem uuid, nytt text default null) returns text
+language plpgsql security definer set search_path = public as $$
+declare n text;
+begin
+  if auth.uid() is null or not is_member(hem) then raise exception 'inte medlem'; end if;
+  if nullif(trim(nytt), '') is not null then update households set name = left(trim(nytt), 40) where id = hem; end if;
+  select name into n from households where id = hem;
+  return n;
+end $$;
+revoke all on function public.familjenamn(uuid, text) from public, anon;
+grant execute on function public.familjenamn(uuid, text) to authenticated;
+
+revoke all on function public.lamna_delning(uuid, text, text), public.personer(), public.skapa_inbjudan(uuid, text, text, text), public.visa_inbjudan(text),
   public.ta_emot_inbjudan(text), public.ta_bort_person(uuid) from public, anon;
-grant execute on function public.is_guest(uuid), public.guest_sees(uuid, text, jsonb), public.personer(),
+grant execute on function public.is_guest(uuid), public.guest_sees(uuid, text, jsonb), public.lamna_delning(uuid, text, text), public.personer(),
   public.skapa_inbjudan(uuid, text, text, text), public.visa_inbjudan(text), public.ta_emot_inbjudan(text),
   public.ta_bort_person(uuid) to authenticated;
 do $$ begin
@@ -215,4 +239,5 @@ select case when exists (select 1 from pg_trigger where tgname = 'docs_guard')
   and exists (select 1 from pg_policies where tablename = 'docs' and policyname = 'docs insert' and with_check like '%guest_sees%')
   and has_function_privilege('authenticated', 'public.ta_emot_inbjudan(text)', 'execute')
   and not has_table_privilege('authenticated', 'public.invites', 'select')
+  and has_function_privilege('authenticated', 'public.lamna_delning(uuid, text, text)', 'execute')
   then 'KLART' else 'NÅGOT GICK FEL' end as svar;
