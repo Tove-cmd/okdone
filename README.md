@@ -42,7 +42,7 @@ Appen ligger på GitHub Pages. Varje ändring som Claude skickar till GitHub är
 
 ## Använda appen
 - Första gången: skriv ditt namn. Då skapas era gemensamma listor.
-- **Mer › Bjud in** ger en länk att skicka i t.ex. Messenger eller sms. Välj Till familjen eller En kompis. En kompis får en egen familj.
+- **Mer › Personer** visar familjen, som man kan ge ett eget namn, och Andra som man delar enstaka listor med. Båda har en egen knapp för att bjuda in.
 - Den som öppnar länken skriver sitt namn och är med. På iPhone: öppna länken i Safari, tryck på Dela och välj **Lägg till på hemskärmen**.
 - **Meny**: lägg in rätter och varor per rätt (eller tryck ✨ Föreslå varor) och skicka allt till en inköpslista. Samma vara från flera rätter läggs ihop.
 - **Butiker** på startsidan visar allt som ska köpas i en butik från alla listor, med listornas namn som rubriker.
