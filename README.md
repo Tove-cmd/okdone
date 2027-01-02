@@ -35,6 +35,9 @@ Klart. Ett recept kostar ungefär en krona. Sidor som kräver inloggning går in
 ### 2d. Dela med kompisar utanför familjen
 **SQL Editor** › **New query**: klistra in `supabase/2027-01-01-dela-utanfor-familjen.sql` och tryck **Run**. Svaret ska vara KLART. Knappen "Bjud in någon utanför familjen" syns i appen först efter det. Personen får en egen familj och ser bara de listor, kostnadsgrupper och tillfällen i Meny som delas.
 
+### 2e. Gå med i en annan familj
+**SQL Editor** › **New query**: klistra in `supabase/2027-01-02-byt-familj.sql` och tryck **Run**. Svaret ska vara KLART. Den som redan har egna listor kan då öppna en familjs länk och välja Gå med. De egna listorna följer med.
+
 Valutakurser hämtas från api.frankfurter.dev (Europeiska centralbanken, utan nyckel).
 
 ### 3. Publicering

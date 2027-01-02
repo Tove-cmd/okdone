@@ -696,6 +696,7 @@ body.madding nav.tabs{display:none}
 .sug .rawrow b{font-weight:700}
 
 #mersh h5,#pers h5{padding-right:60px}
+.gmp{margin:0 0 12px;font-size:17px}
 .krets{margin:0 0 18px;padding:0 0 22px;border-bottom:2px solid var(--ink)}.krh{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 6px}.krh h6{margin:0;font-family:var(--h);font-weight:700;letter-spacing:-.035em;line-height:1.05;font-size:24px;overflow-wrap:anywhere}.krh .qlink{flex:none}.krets .btn.wide{margin-top:14px}.krets .irow .tom{color:var(--mute)}.krf{display:flex;gap:8px;margin:0 0 10px}.krf[hidden]{display:none}.krf input{flex:1;min-width:0}.krf .btn{min-height:52px;flex:none}.anv{margin:12px 0 16px}
 #solo{margin:0 0 24px}#solo .avd{margin-bottom:10px}#solo .sub{margin-top:0}.anv .lab{flex-basis:100%;margin:6px 0 0}#solo .qlink{margin-top:10px}
 .mersync{margin:14px 0 0;font-size:14px}
@@ -1051,6 +1052,14 @@ body.radfalt.adding #lfast{visibility:hidden}
     <div class="acts"><span></span><button class="btn" id="bj-x">Stäng</button></div>
   </form>
 </div>
+<div class="sheet-bg" id="gmbg">
+  <form class="sheet" id="gm" role="dialog" aria-modal="true" aria-labelledby="gm-t">
+    <h5 id="gm-t">Gå med?</h5>
+    <p class="gmp" id="gm-p"></p>
+    <p class="gmp" id="gm-p2"></p>
+    <div class="acts"><button type="button" class="btn" id="gm-x">Inte nu</button><button class="btn pri" id="gm-ok">Gå med</button></div>
+  </form>
+</div>
 <div class="sheet-bg" id="persbg">
   <div class="sheet" id="pers" role="dialog" aria-modal="true" aria-labelledby="pers-t">
     <button type="button" class="sq shx" id="pers-x" aria-label="Stäng"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button><h5 id="pers-t">Personer</h5>
@@ -1068,7 +1077,7 @@ body.radfalt.adding #lfast{visibility:hidden}
       <div id="an-l"></div>
       <button type="button" class="btn wide" id="pers-ab">Dela med någon ny</button>
     </section>
-    <form id="an" hidden><label for="an-u">Har du fått en länk till en lista? Klistra in den här</label><div class="krf"><input id="an-u" autocomplete="off" inputmode="url" placeholder="https://…"><button class="btn">Öppna</button></div></form>
+    <form id="an" hidden><label for="an-u">Har du fått en länk? Klistra in den här</label><div class="krf"><input id="an-u" autocomplete="off" inputmode="url" placeholder="https://…"><button class="btn">Öppna</button></div></form>
   </div>
 </div>
 <div class="sheet-bg" id="anbg">
@@ -3343,14 +3352,43 @@ $('an-l').onclick=async e=>{const b=e.target.closest('[data-bort]');if(!b)return
  if(!b.dataset.ja){b.dataset.ja=1;b.textContent='Ja, ta bort';return}
  const r=await sb.rpc('ta_bort_person',{vem:u});if(r.error)return toast('Det gick inte att ta bort. Försök igen.');
  try{await loadAndra();await fetchAll()}catch(e){}drawPers();toast(n+' är borttagen.')};
-$('an').onsubmit=async e=>{e.preventDefault();const t=$('an-u').value.trim(),k=bjudKod(t);
+$('an').onsubmit=async e=>{e.preventDefault();const t=$('an-u').value.trim(),k=bjudKod(t),f=(t.match(/[?&]hem=([^&#\s]+)/)||[])[1];
  if(!t)return $('an-u').focus();
- if(!k)return toast(/[?&]hem=/.test(t)?'Den länken är till en hel familj, inte till en lista.':'Det där är ingen inbjudningslänk.');
+ if(!k&&f){$('persbg').classList.remove('on');return fragaFamilj(decodeURIComponent(f),true)}
+ if(!k)return toast('Det där är ingen inbjudningslänk.');
  $('persbg').classList.remove('on');tagEmot(k)};
+
+// ---------- gå med i en annan familj när man redan har egna listor ----------
+// Ikonen på hemskärmen kan ha kvar en gammal adress med ?hem=. Familjer man har lämnat, och sådana man har tackat nej till
+// i appen på hemskärmen, frågar därför inte igen vid start. Klistrar man in länken under Personer frågar appen alltid.
+const GAMLA='okd.gamla',gamla=()=>{try{return JSON.parse(lsGet(GAMLA)||'[]')}catch(e){return[]}},laggGammal=k=>lsSet(GAMLA,JSON.stringify([...new Set([...gamla(),k])].slice(-20)));
+let gmKod='',gmFragad=false;
+const fragaFamilj=async(kod,sjalv)=>{if(!sjalv&&gamla().includes(kod))return;let f;try{f=await sb.rpc('visa_familj',{kod})}catch(e){f={error:e}}
+ if(f.error)return toast(f.error.code==='PGRST202'?'Det går inte att byta familj än.':'Ingen anslutning. Öppna länken igen när du har nät.');
+ const d=f.data;if(!d)return toast('Länken fungerar inte. Be om en ny.');
+ if(d.hem===hh.id)return sjalv?toast('Du är redan med i '+fam()+'.'):0;
+ const n=/^familjen$/i.test(d.namn||'')?'familjen':d.namn,kvar=Object.entries(members).filter(([u,x])=>u!==meId&&x).map(([,x])=>x);
+ gmKod=kod;$('gm-t').textContent='Gå med i '+n+'?';
+ $('gm-p').textContent=(d.med.length?och(d.med)+' är med. ':'')+'Dina egna listor följer med, och ingen ny ser dem förrän du delar.';
+ $('gm-p2').textContent=kvar.length?'Du lämnar samtidigt '+(fam()==='familjen'?'din nuvarande familj':fam())+'. Det ni delar där har du kvar, och personerna hamnar under Andra.':'';$('gm-p2').hidden=!kvar.length;
+ document.querySelectorAll('.sheet-bg.on').forEach(x=>x.classList.remove('on'));$('gmbg').classList.add('on')};
+$('gm-x').onclick=()=>{$('gmbg').classList.remove('on');if(isStandalone())laggGammal(gmKod)};
+$('gm').onsubmit=async e=>{e.preventDefault();const b=$('gm-ok');if(b.disabled)return;b.disabled=true;b.textContent='Flyttar…';
+ try{
+  // allt osparat ska vara sparat i den gamla familjen innan listorna flyttas
+  for(let i=0;i<40&&(flushing||Object.keys(outbox).length);i++){flushSoon(0);await new Promise(r=>setTimeout(r,200))}
+  if(flushing||Object.keys(outbox).length)return toast('Några ändringar är inte sparade än. Försök igen när du har nät.');
+  const fran=hh,r=await sb.rpc('byt_familj',{kod:gmKod,fran:fran.id});
+  if(r.error||!r.data||!r.data[0])return toast('Det gick inte att gå med. Försök igen när du har nät.');
+  laggGammal(fran.code);hh=r.data[0];lsSet(GAMLA,JSON.stringify(gamla().filter(k=>k!==hh.code)));
+  lsSet(HKEY,hh.code);lsSet('okd.hh',JSON.stringify({id:hh.id,code:hh.code,name:hh.name||''}));lsSet('okd.cache.'+fran.id,null);lsSet('okd.bytt','1');
+  mode='wait';keepUrl();location.reload()}
+ catch(x){toast('Det gick inte att gå med. Försök igen när du har nät.')}
+ finally{b.disabled=false;b.textContent='Gå med'}};
 
 // senast kända listor + egna osparade ändringar, så att appen fungerar utan nät
 let offStart=false,starting=false;
-const bootCache=()=>{let c=null;try{c=JSON.parse(lsGet('okd.hh')||'null')}catch(e){}const code0=qs.get('hem')||lsGet(HKEY);
+const bootCache=()=>{let c=null;try{c=JSON.parse(lsGet('okd.hh')||'null')}catch(e){}const url0=qs.get('hem'),code0=url0&&!gamla().includes(url0)?url0:lsGet(HKEY);
  if(!c||!c.id||(code0&&c.code!==code0))return false;
  hh=c;meId=lsGet('okd.me')||null;obLoad();
  try{const d=JSON.parse(lsGet('okd.cache.'+hh.id)||'null');if(d)for(const col in S)S[col]=d[col]||{}}catch(e){}
@@ -3380,7 +3418,8 @@ const start0=async()=>{
   const{data:mine,error:mErr}=await sb.from('members').select('household_id,name,households(id,code,name)').eq('user_id',meId);
   if(mErr)throw mErr;
   const hh0=hh;hh=((mine||[]).map(m=>m.households).find(h=>h&&(!code||h.code===code)))||null;
-  if(!hh&&code&&(mine||[]).length&&!isAnon)hh=(mine.find(m=>m.households)||{}).households||null;// inloggad men med en annan länk: ta hushållet man redan är med i
+  // har redan en familj men öppnade en annans länk: behåll den egna och fråga om man vill byta
+  let nyFam='';if(!hh&&code&&(mine||[]).length){hh=(mine.find(m=>m.households)||{}).households||null;if(hh&&urlCode){if(urlCode===lsGet(HKEY))laggGammal(urlCode);else nyFam=urlCode}}
   {const me0=hh&&(mine||[]).find(m=>m.households&&m.households.id===hh.id);if(me0&&me0.name&&!lsGet(NKEY))lsSet(NKEY,me0.name)}
   if(!hh){
    const nm=lsGet(NKEY);let w=nm?{name:nm,hname:''}:null;
@@ -3400,14 +3439,15 @@ const start0=async()=>{
   sampler=makeSampler();
   await loadMembers();await loadAndra(true);
   subscribe();flushSoon(0);if(window.KOST)KOST.kolla();
-  if(BJUD)tagEmot(BJUD);else setTimeout(promptAcc,1200);
+  if(lsGet('okd.bytt')){lsSet('okd.bytt',null);toast('Nu är du med i '+fam()+'.')}
+  if(BJUD)tagEmot(BJUD);else if(nyFam&&!gmFragad){gmFragad=true;fragaFamilj(nyFam)}else setTimeout(promptAcc,1200);
  }catch(e){console.warn(e);clearTimeout(timer);if(hh&&mode==='db'&&booted){goOffline();return}goLocal('Kunde inte ansluta: listorna sparas bara på den här enheten just nu')}
 };
 // ---------- Androids bakåtknapp ----------
 // Bakåt stänger det som ligger överst (ruta, skrivfält, val av rader) och går sedan till Listor. Först därifrån lämnar man appen.
 // Varje steg in motsvaras av en post i webbläsarens historik. Bara Android: iPhone har ingen bakåtknapp och påverkas inte.
 if(/Android/i.test(navigator.userAgent)){
- const shut={sheetbg:'sh-x',pickbg:'qp-x',recbg:'rec-x',impbg:'imp-x',mvbg:'mv-x',merbg:'mer-x',accbg:'acc-x',invbg:'inv-x',dshbg:'dsh-x','msh-bg':'msh-x',symbg:'sym-x','ssh-bg':'ssh-x',bjbg:'bj-x',anbg:'an-x',persbg:'pers-x'};
+ const shut={sheetbg:'sh-x',pickbg:'qp-x',recbg:'rec-x',impbg:'imp-x',mvbg:'mv-x',merbg:'mer-x',accbg:'acc-x',invbg:'inv-x',dshbg:'dsh-x','msh-bg':'msh-x',symbg:'sym-x','ssh-bg':'ssh-x',bjbg:'bj-x',anbg:'an-x',persbg:'pers-x',gmbg:'gm-x'};
  const isOn=id=>$(id).classList.contains('on'),has=c=>document.body.classList.contains(c);
  // allt som går att backa ur just nu, det översta först
  const steps=()=>{const v=document.body.dataset.v,a=[];
